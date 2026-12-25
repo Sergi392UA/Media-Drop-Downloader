@@ -29,6 +29,11 @@ public partial class VentanaPrincipal : Window
             return d.ShowDialog(this) == true ? d.FileName : null;
         };
         modelo.Historial.Confirmar = (titulo, texto, boton) => Dialogo.Preguntar(this, titulo, texto, boton);
+        modelo.Historial.Etiquetas.ElegirImagen = () =>
+        {
+            var d = new OpenFileDialog { Title = Tr("Elige la carátula"), Filter = Tr("Imágenes") + " (*.jpg, *.png, *.webp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp" };
+            return d.ShowDialog(this) == true ? d.FileName : null;
+        };
         modelo.Historial.PedirNombre = (titulo, valor) => Dialogo.Pedir(this, titulo, valor, Tr("Guardar"));
         modelo.Historial.ALaPapelera = f => Papelera.Enviar(new System.Windows.Interop.WindowInteropHelper(this).Handle, f);
         alTerminar = (bien, mal) =>

@@ -24,6 +24,7 @@ que es de pago. En «Windows protegió su PC» pulsa «Más información» y «E
 - Listas, perfiles, historias y directos.
 - Historial con búsqueda y colecciones. Se puede borrar desde ahí, y va a la Papelera.
 - Cada lista, álbum o perfil tiene su colección y su carpeta. Guarda el orden, recuerda lo que falta y busca lo nuevo.
+- Etiquetas y carátula de tu música, canción a canción o de toda la colección, sin volver a codificar el audio.
 - Listas, álbumes y canciones públicas de Spotify: lee los títulos, busca cada canción en YouTube Music y te deja revisar
   las dudosas antes de descargar. Lee las 100 primeras de cada lista.
 - Nombres de archivo a medida y siete temas de color, en claro y en oscuro.

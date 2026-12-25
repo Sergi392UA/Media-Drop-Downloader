@@ -9,7 +9,7 @@ using System.Windows.Threading;
 
 namespace MediaDropDownloader.Tests;
 
-public sealed class PruebasTeclado
+public sealed partial class PruebasTeclado
 {
     /// <summary>Abre la pantalla fuera de la vista y la recorre con el tabulador.</summary>
     [Fact]
@@ -78,7 +78,25 @@ public sealed class PruebasTeclado
         RecorrerPantalla("historial con colecciones", v.PHistorial, () => v.PHistorial.Caja.Focus(), 5);
         h.AbrirColeccion(c.Id);
         await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-        RecorrerPantalla("colección", v.PHistorial, () => v.PHistorial.BotonVolver.Focus(), 8);
+        RecorrerPantalla("colección", v.PHistorial, () => v.PHistorial.BotonVolver.Focus(), 14);
+        h.Etiquetas.Modo = h.Etiquetas.Modos[1];
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        RecorrerPantalla("colección entera", v.PHistorial, () => v.PHistorial.BotonVolver.Focus(), 13);
+        // En la ventana más pequeña no caben la tabla y el panel: al pedirlo desde el menú, ocupa su sitio, y al cerrarlo vuelve la tabla.
+        var (an, al) = (v.Width, v.Height);
+        (v.Width, v.Height) = (v.MinWidth, v.MinHeight);
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        Assert.False(v.PHistorial.CabePanel);
+        h.SoloEtiquetas = true;
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        Assert.True(v.PHistorial.Detalle.ActualHeight > 150 && !v.PHistorial.Galeria.IsVisible && v.PHistorial.GuardarEtiquetas.IsVisible);
+        Fotografiar(v, "es-etiquetas-minima");
+        RecorrerPantalla("etiquetas en la ventana mínima", v.PHistorial, () => v.PHistorial.BotonVolver.Focus(), 8);
+        v.PHistorial.CerrarDetalle.Command.Execute(null);
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        Assert.True(v.PHistorial.Galeria.IsVisible && h.HayElegida);
+        (v.Width, v.Height) = (an, al);
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         h.Volver.Execute(null);
         h.Vista = h.Vistas[1];
         h.Elegida = h.Entradas.First(t => !t.EsMonton);
@@ -154,11 +172,11 @@ public sealed class PruebasTeclado
             System.Globalization.CultureInfo.CurrentCulture = Idiomas.Cultura; // Como hace App: WPF la usa para dibujar las cifras.
             v = v.Rehacer();
             Assert.Equal((fichas, tarjetas, i.DeDerechaAIzquierda), (m.Fichas.Count, m.Tarjetas.Count, v.FlowDirection == FlowDirection.RightToLeft));
-            foreach (var (nombre, poner) in new (string, Action)[] { ("lista", () => p.EnDescargar = true), ("aviso", () => m.ListaAbierta!.Volver.Execute(null)), ("descargar", () => m.Siguiente.Execute(null)), ("spotify", () => { m.Siguiente.Execute(null); m.AbrirLista.Execute(null); }), ("por día", () => p.EnHistorial = true), ("historial", () => h.Vista = h.Vistas[0]), ("colección", () => h.AbrirColeccion(c.Id)), ("ajustes", () => p.EnAjustes = true) })
+            foreach (var (nombre, poner) in new (string, Action)[] { ("lista", () => p.EnDescargar = true), ("aviso", () => m.ListaAbierta!.Volver.Execute(null)), ("descargar", () => m.Siguiente.Execute(null)), ("spotify", () => { m.Siguiente.Execute(null); m.AbrirLista.Execute(null); }), ("por día", () => p.EnHistorial = true), ("historial", () => h.Vista = h.Vistas[0]), ("colección", () => h.AbrirColeccion(c.Id)), ("colección entera", () => h.Etiquetas.Modo = h.Etiquetas.Modos[1]), ("ajustes", () => p.EnAjustes = true) })
             {
                 poner();
                 // Nada de lo que ya estaba escrito se queda en el idioma anterior.
-                foreach (var t in i.Codigo == "es" ? [] : Hijos(v).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0))
+                foreach (var t in i.Codigo == "es" ? [] : Hijos(v).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0 && !Inventado().IsMatch(t.Text)))
                     if (Idiomas.Leer(i.Codigo).FirstOrDefault(f => f.Key.Split('{')[0] is { Length: > 5 } c && t.Text.StartsWith(c) && !f.Value.StartsWith(c)).Key != null) cortados.Add($"{i.Codigo}, {nombre}, sin traducir: {t.Text}");
                 foreach (int ancho in new[] { 760, 1280 })
                 {
@@ -190,6 +208,9 @@ public sealed class PruebasTeclado
         await Task.Delay(300);
         paso = "borrar";
     }
+
+    /// <summary>Los nombres de mentira que empiezan como un texto de la aplicación.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex(@"^(Título ñ|Canción \d)")] private static partial System.Text.RegularExpressions.Regex Inventado();
 
     /// <summary>Si a un texto de una sola línea le falta sitio a lo ancho en alguno de sus padres.</summary>
     static bool Recortado(TextBlock t)

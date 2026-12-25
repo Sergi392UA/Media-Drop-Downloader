@@ -42,7 +42,7 @@ public sealed class ModeloPrincipal : Observable
     }
 
     /// <summary>Lo que ya estaba escrito se vuelve a escribir. Lo demás se traduce al enseñarlo.</summary>
-    public void CambiarIdioma() { Descargar.CambiarIdioma(); Historial.Refrescar(); Ajustes.CambiarIdioma(); Avisar(); }
+    public void CambiarIdioma() { Descargar.CambiarIdioma(); Historial.Etiquetas.CambiarIdioma(); Historial.Refrescar(); Ajustes.CambiarIdioma(); Avisar(); }
 
     public void Anotar(string que) => servicios.Registro.Anotar(que, "");
 

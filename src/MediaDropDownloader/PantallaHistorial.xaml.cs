@@ -26,16 +26,17 @@ public partial class PantallaHistorial : UserControl
 
     void AlCambiar(object? s, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is "" or nameof(ModeloHistorial.HayElegida) or nameof(ModeloHistorial.VariasElegidas)) Colocar();
+        if (e.PropertyName is "" or nameof(ModeloHistorial.HayPanel) or nameof(ModeloHistorial.VariasElegidas) or nameof(ModeloHistorial.SoloEtiquetas)) Colocar();
     }
 
     bool conDetalle, enAbierta;
+    internal bool CabePanel { get; private set; } = true;
     /// <summary>El detalle sale al elegir algo, al lado de la galería. Si no hay ancho, va debajo y más bajo, para que se sigan viendo las dos cosas.</summary>
     void Colocar()
     {
         if (DataContext is not ModeloHistorial m) return;
         double ancho = ActualWidth, alto = ActualHeight;
-        bool estrecha = ancho < 540, hay = m.HayElegida || m.VariasElegidas;
+        bool estrecha = ancho < 540, hay = m.HayPanel;
         ColHueco.Width = new GridLength(estrecha || !hay ? 0 : 20);
         ColDetalle.Width = new GridLength(estrecha || !hay ? 0 : ancho < 760 ? 272 : 344);
         Grid.SetColumnSpan(Galeria, estrecha ? 3 : 1);
@@ -44,7 +45,17 @@ public partial class PantallaHistorial : UserControl
         Grid.SetRow(Detalle, estrecha ? 1 : 0);
         Detalle.Margin = new Thickness(0, estrecha ? 12 : 0, 0, 0);
         // En una ventana mínima no caben los dos: queda la galería, y todo está en su menú del botón derecho.
-        Detalle.MaxHeight = !estrecha ? double.PositiveInfinity : alto < 480 ? 0 : (alto - 200) * .5;
+        CabePanel = !estrecha || alto >= 480;
+        bool solo = m.SoloEtiquetas && m.EnEtiquetas && !CabePanel;
+        Detalle.MaxHeight = !estrecha || solo ? double.PositiveInfinity : alto < 480 ? 0 : (alto - 200) * .5;
+        Galeria.Visibility = Cabecera.Visibility = solo ? Visibility.Collapsed : Visibility.Visible;
+        if (solo) Grid.SetRow(Detalle, 0);
+        // Al lado, el botón de guardar se queda siempre a la vista. Debajo no hay alto para eso y va detrás de las casillas.
+        var (pie, otro) = estrecha && !solo ? (PieDentro, PieFuera) : (PieFuera, PieDentro);
+        if (pie.Child is null) { otro.Child = null; pie.Child = PieEtiquetas; }
+        DeslizarDetalle.Margin = new Thickness(-12, -12, -12, m.EnEtiquetas && pie == PieFuera ? 0 : -12);
+        CerrarDetalle.Visibility = !m.EnEtiquetas || solo ? Visibility.Visible : Visibility.Collapsed;
+        MenuCancion.Visibility = m.EnEtiquetas && !solo && m.HayElegida ? Visibility.Visible : Visibility.Collapsed;
         // Con menos sitio se quita lo que se puede quitar, para que la lista siga siendo lo que más ocupa.
         bool angosta = ancho < 700, baja = alto < 520;
         m.Sitio = ancho < 460 ? 0 : angosta ? 1 : 2;
@@ -97,7 +108,7 @@ public partial class PantallaHistorial : UserControl
 
     void AlTeclear(object s, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && (M.HayElegida || M.VariasElegidas)) { e.Handled = true; Fotos.UnselectAll(); M.QuitarEleccion.Execute(null); return; }
+        if (e.Key == Key.Escape && (M.HayElegida || M.VariasElegidas) && !M.EnEtiquetas) { e.Handled = true; Fotos.UnselectAll(); M.QuitarEleccion.Execute(null); return; }
         if (e.Key is not (Key.Delete or Key.Enter) || Keyboard.Modifiers != ModifierKeys.None) return;
         e.Handled = true;
         (e.Key == Key.Delete ? M.Borrar : M.Abrir).Execute(null);
@@ -167,6 +178,7 @@ public partial class PantallaHistorial : UserControl
             if (hay) menu.Add(Accion(Tr("Descargar en otro formato"), M.OtroFormato));
             menu.Add(new Separator());
         }
+        if (una && hay && M.EnEtiquetas && !CabePanel) menu.Add(Accion(Tr("Editar las etiquetas"), EditarEtiquetas));
         var colecciones = new MenuItem { Header = Tr("Añadir a una colección") };
         PonerColecciones(colecciones.Items);
         menu.Add(colecciones);
@@ -201,6 +213,21 @@ public partial class PantallaHistorial : UserControl
         var m = new ContextMenu { PlacementTarget = (UIElement)s, Placement = PlacementMode.Bottom, VerticalOffset = 6 };
         PonerColecciones(m.Items);
         m.IsOpen = true;
+    }
+
+    /// <summary>Lo mismo que el botón derecho en la tabla.</summary>
+    void AlPedirMenu(object s, RoutedEventArgs e)
+    {
+        if (M.Elegida is not { } t) return;
+        var m = new ContextMenu { PlacementTarget = (UIElement)s, Placement = PlacementMode.Bottom, VerticalOffset = 6 };
+        Rellenar(m.Items, t);
+        m.IsOpen = true;
+    }
+
+    void EditarEtiquetas()
+    {
+        M.SoloEtiquetas = true;
+        Dispatcher.InvokeAsync(() => PanelEtiquetas.MoveFocus(new(FocusNavigationDirection.First)), System.Windows.Threading.DispatcherPriority.Background);
     }
 
     void AlMedir(object s, SizeChangedEventArgs e) => ((UIElement)s).Clip = new RectangleGeometry(new Rect(e.NewSize), 11, 11);

@@ -167,12 +167,13 @@
 
   <!-- ==================== Conmutador: dos o más vistas de lo mismo ==================== -->
   <Style x:Key="VistaItem" TargetType="ListBoxItem">
+    <Setter Property="Padding" Value="18,0" />
     <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}" /><Setter Property="MinHeight" Value="38" /><Setter Property="Margin" Value="2,0" /><Setter Property="Cursor" Value="Hand" />
     <Setter Property="Foreground" Value="{DynamicResource Texto3}" /><Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ListBoxItem">
-          <Border x:Name="F" CornerRadius="9" Background="Transparent" Padding="18,0"><ContentPresenter VerticalAlignment="Center" /></Border>
+          <Border x:Name="F" CornerRadius="9" Background="Transparent" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="F" Property="Background" Value="{DynamicResource Panel}" /></Trigger>
             <Trigger Property="IsSelected" Value="True"><Setter TargetName="F" Property="Background" Value="{DynamicResource TipoOn}" /><Setter Property="Foreground" Value="{DynamicResource TipoOnTexto}" /></Trigger>

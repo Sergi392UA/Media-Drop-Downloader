@@ -113,7 +113,7 @@ Resultados por red: `docs/compatibility.md`.
 - Rangos: `-I 1:30` en yt-dlp incluye el 30; en gallery-dl `--post-range 1:30` no: escribir `1-30`.
 - En las pruebas de ventana, no pulsar «Pegar y buscar»: lee el portapapeles de quien las ejecuta.
 
-## Spotify (1.3, en marcha: apartado 13 de la especificación; hechas las fases A, B y C)
+## Spotify (1.3, en marcha: apartado 13 de la especificación; hechas las fases A, B, C y D)
 
 - `LectorSpotify` lee solo los títulos en `open.spotify.com/embed/...`: una petición, sin cookies y sin usar ni guardar la
   clave que trae la página. Contesta 200 aunque la lista no exista o sea privada: el 404 va dentro, en `pageProps.status`.
@@ -158,6 +158,18 @@ Resultados por red: `docs/compatibility.md`.
 - `ModeloHistorial` lleva las dos vistas y la colección abierta. `Fotos` es la misma lista para todas y cambia de estilo; dentro de una
   colección se agrupa por `Grupo` vacío, porque al quitar los grupos WPF no cambia de panel.
 - Windows 11 no trae programa para .m3u8 y sí para .wpl: «Escuchar en orden» usa el que haya (`Carpetas.HayPrograma`).
+
+## Etiquetas (1.3)
+
+- `EditorEtiquetas` (núcleo) lee con ffprobe y escribe con FFmpeg y `-c copy` en otro archivo de la misma carpeta. Antes de cambiarlo compara
+  la huella del audio de los dos: si no es la misma, no se toca el original. Nunca recodificar.
+- OPUS y OGG llevan las etiquetas en la pista y FFmpeg no sabe ponerles carátula: se escriben todas de nuevo desde un archivo FFMETADATA,
+  con la imagen en `METADATA_BLOCK_PICTURE`. A WAV no le caben ni la carátula ni el artista del álbum.
+- La imagen elegida se convierte siempre: así pierde los datos de la foto (dónde se hizo).
+- `ModeloEtiquetas` es el panel y cada `HojaEtiquetas`, unas casillas. Lo escrito y sin guardar se conserva al mirar otra canción.
+  En una canción, vaciar una casilla quita la etiqueta; en toda la colección, lo vacío no se toca.
+- En una colección de música el panel sustituye al detalle; las acciones están en su botón «…» y en el botón derecho.
+- `PruebasEtiquetas` usa el FFmpeg de `engines/bin` y se salta si no está. El resto de pruebas no lo necesita.
 
 ## Datos (`data/`)
 

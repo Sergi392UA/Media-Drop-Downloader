@@ -35,6 +35,7 @@ public sealed class TarjetaHistorial(Entrada e, string miniatura, Func<string, s
     public override string ToString() => EnTabla ? Textos.Unir(Numero, Titulo, Interprete, Album, Dura) : $"{Titulo}. {Dato}" + (Falta ? ". " + Tr("El archivo ya no está") : "");
 
     ImageSource? imagen;
+    /// <summary>Al ponerla a null se vuelve a leer del disco la próxima vez.</summary>
     public ImageSource? Imagen { get => imagen; set => Poner(ref imagen, value); }
     bool falta;
     public bool Falta { get => falta; private set { if (Poner(ref falta, value)) Avisar(); } }
@@ -85,6 +86,7 @@ public sealed class ModeloHistorial : Observable
         servicios = s;
         vista = Vistas.First(v => v.Valor == s.Ajustes.Vista);
         filtro = Filtros[0];
+        Etiquetas = new(s, OlvidarImagenes);
         Mas = new(() => Traer(Entradas.Count));
         Abrir = new(() => { if (Elegida is { EsMonton: true } m) AbrirColeccion(m.Monton!.Id); else if (Elegida is { } t) { if (t.Primero is { } f) Carpetas.Abrir(f); else buscarEnlace(t.E.Enlace); } });
         Ensenar = new(() => { if (Elegida is { } t) Carpetas.Ensenar(t.Primero ?? t.E.Archivos.FirstOrDefault() ?? ""); });
@@ -94,7 +96,7 @@ public sealed class ModeloHistorial : Observable
         CopiarArchivo = new(() => { if (Elegidas.SelectMany(t => t.E.Archivos).Where(File.Exists).ToArray() is { Length: > 0 } f) Carpetas.CopiarArchivos(f); });
         Quitar = new(() => Retirar(Elegidas));
         Borrar = new(BorrarElegidas);
-        QuitarEleccion = new(() => { varias = []; Elegida = null; Marcar([]); });
+        QuitarEleccion = new(() => { if (SoloEtiquetas) { SoloEtiquetas = false; return; } varias = []; Elegida = null; Marcar([]); });
         NuevaColeccion = new(() => { if (PedirNombre(Tr("Nueva colección"), "") is { } n) { servicios.Historial.CrearColeccion(n); Refrescar(); } });
         VerColeccion = new(c => { if (c is TarjetaColeccion t) AbrirColeccion(t.C.Id); });
         VerSueltas = new(c => { enSueltas = true; buscandoSueltas = Texto.Trim().Length > 0; Entrar(null, (c as TarjetaHistorial)?.E.Id); });
@@ -110,6 +112,25 @@ public sealed class ModeloHistorial : Observable
             foreach (var f in faltas) servicios.Historial.QuitarFalta(c.Id, f.Clave);
             Refrescar();
         });
+    }
+
+    public ModeloEtiquetas Etiquetas { get; }
+    /// <summary>En una colección de música, el panel de las etiquetas está siempre; en lo demás sale el detalle de lo elegido.</summary>
+    public bool EnEtiquetas => EnTabla && Entradas.Count > 0 && !VariasElegidas;
+    public bool EnDetalle => !EnTabla && !VariasElegidas;
+    public bool HayPanel => HayElegida || VariasElegidas || EnEtiquetas;
+    bool soloEtiquetas;
+    /// <summary>En una ventana mínima no caben la tabla y el panel: se ve uno de los dos.</summary>
+    public bool SoloEtiquetas { get => soloEtiquetas; set => Poner(ref soloEtiquetas, value); }
+
+    void OlvidarImagenes(bool conCaratula)
+    {
+        if (conCaratula)
+        {
+            foreach (var t in Entradas.Concat(Sueltas)) t.Imagen = null;
+            (PortadaAbierta, Tarjetas) = (null, []);
+        }
+        Refrescar();
     }
 
     public Orden Mas { get; }
@@ -202,11 +223,15 @@ public sealed class ModeloHistorial : Observable
         Aviso = "";
         Leer();
         if (elegir is { } id) Elegida = Entradas.FirstOrDefault(t => t.E.Id == id);
+        // En la tabla se empieza por la primera, para que el panel no salga vacío.
+        else if (EnTabla && Entradas.Count > 0) Elegida = Entradas[0];
+        else Etiquetas.Ver(null, null);
     }
 
     void Salir()
     {
         abierta = null;
+        SoloEtiquetas = false;
         enSueltas = buscandoSueltas = false;
         Poner(ref texto, textoAntes, nameof(Texto));
         Elegida = null;
@@ -295,7 +320,7 @@ public sealed class ModeloHistorial : Observable
     /// <summary>Sobre lo que actúan el menú y los botones. Un montón solo se abre.</summary>
     public IReadOnlyList<TarjetaHistorial> Elegidas => varias.Count > 1 ? varias : Elegida is { EsMonton: false } t ? [t] : [];
     /// <summary>La lista avisa de todo lo que hay marcado.</summary>
-    public void Marcar(IEnumerable<TarjetaHistorial> cuales) { varias = [.. cuales.Where(t => !t.EsMonton)]; Avisar(nameof(VariasElegidas)); Avisar(nameof(TextoVarias)); }
+    public void Marcar(IEnumerable<TarjetaHistorial> cuales) { varias = [.. cuales.Where(t => !t.EsMonton)]; foreach (var p in new[] { nameof(VariasElegidas), nameof(TextoVarias), nameof(EnEtiquetas), nameof(EnDetalle), nameof(HayPanel) }) Avisar(p); }
     public bool VariasElegidas => varias.Count > 1;
     public string TextoVarias => VariasElegidas ? Cuantos(varias.Count, "{0} descarga elegida", "{0} descargas elegidas") : "";
 
@@ -433,7 +458,9 @@ public sealed class ModeloHistorial : Observable
     string red = "";
     public string Red { get => red.Length == 0 ? Todas : red; set { if (value != null && Poner(ref red, value == Todas ? "" : value)) Leer(); } }
     TarjetaHistorial? elegida;
-    public TarjetaHistorial? Elegida { get => elegida; set { if (Poner(ref elegida, value)) { Avisar(nameof(HayElegida)); Aviso = ""; Avisar(nameof(DondeEsta)); } } }
+    /// <summary>Al vaciar la lista para llenarla otra vez, la ventana avisa de que no hay nada elegido: no es verdad.</summary>
+    bool releyendo;
+    public TarjetaHistorial? Elegida { get => elegida; set { if (Poner(ref elegida, value)) { Avisar(nameof(HayElegida)); Avisar(nameof(HayPanel)); Aviso = ""; Avisar(nameof(DondeEsta)); if (value != null || !releyendo) Etiquetas.Ver(EnTabla ? abierta : null, value?.E); } } }
     /// <summary>Hay algo de lo que enseñar el detalle.</summary>
     public bool HayElegida => elegida is { EsMonton: false };
 
@@ -461,7 +488,7 @@ public sealed class ModeloHistorial : Observable
     {
         var (h, antes) = (servicios.Historial, elegida);
         var viejas = Entradas.ToLookup(t => (t.E.Id, t.EsMonton));
-        if (desde == 0) Entradas.Clear();
+        if (desde == 0) { releyendo = true; Entradas.Clear(); }
         int van = 0;
         if (VerLista)
         {
@@ -475,7 +502,7 @@ public sealed class ModeloHistorial : Observable
         if (desde == 0) varias = [];
         HayMas = van > cuantas;
         // El detalle solo sale al elegir algo: al leer otra vez se conserva lo elegido, si sigue ahí.
-        if (desde == 0) { elegida = null; Elegida = antes is null ? null : Entradas.FirstOrDefault(t => t.E.Id == antes.E.Id && t.EsMonton == antes.EsMonton); Avisar(nameof(Elegida)); Avisar(nameof(HayElegida)); }
+        if (desde == 0) { elegida = null; Elegida = antes is null ? null : Entradas.FirstOrDefault(t => t.E.Id == antes.E.Id && t.EsMonton == antes.EsMonton); Avisar(nameof(Elegida)); Avisar(nameof(HayElegida)); releyendo = false; if (elegida is null) Etiquetas.Ver(EnTabla ? abierta : null, null); }
         Resumir();
     }
 
@@ -483,6 +510,6 @@ public sealed class ModeloHistorial : Observable
     {
         var (n, b) = servicios.Historial.EsteMes(DateTime.Now);
         Resumen = n == 0 ? Tr("Ninguna descarga este mes") : Cuantos(n, "{0} descarga este mes, {1}", "{0} descargas este mes, {1}", Textos.Tamano(b).Replace(' ', '\u00a0'));
-        foreach (var p in new[] { nameof(Resumen), nameof(HayMas), nameof(Vacio), nameof(TituloVacio), nameof(TextoVacio) }) Avisar(p);
+        foreach (var p in new[] { nameof(Resumen), nameof(HayMas), nameof(Vacio), nameof(TituloVacio), nameof(TextoVacio), nameof(EnEtiquetas), nameof(EnDetalle), nameof(HayPanel) }) Avisar(p);
     }
 }

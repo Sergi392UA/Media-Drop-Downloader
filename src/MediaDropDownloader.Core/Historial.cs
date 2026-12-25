@@ -126,7 +126,7 @@ public sealed partial class Historial : IDisposable
         string rutas = JsonSerializer.Serialize(e.Archivos.Select(f => RutaGuardada.De(f, programa)));
         long id = db.Insertar("INSERT INTO descargas(fecha, red, titulo, autor, enlace, clave, formato, detalle, bytes, archivos, busca, album, segundos, clase, origen) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             e.Fecha.ToUniversalTime().Ticks, e.Red, e.Titulo, e.Autor, e.Enlace, e.Clave, e.Formato, e.Detalle, e.Bytes, rutas,
-            SinTildes($"{e.Titulo} {e.Autor} {e.Enlace} {e.Album}".TrimEnd()), e.Album, e.Segundos, (long)e.Clase, e.Origen);
+            Buscable(e), e.Album, e.Segundos, (long)e.Clase, e.Origen);
         return e with { Id = id };
     }
 
@@ -214,6 +214,14 @@ public sealed partial class Historial : IDisposable
     public (long Cuantas, long Bytes) EsteMes(DateTime ahora) =>
         db.Pedir("SELECT COUNT(*), COALESCE(SUM(bytes), 0) FROM descargas WHERE fecha >= ?", l => (l.Numero(0), l.Numero(1)),
             new DateTime(ahora.Year, ahora.Month, 1, 0, 0, 0, DateTimeKind.Local).ToUniversalTime().Ticks)[0];
+
+    /// <summary>Apunta lo que se ha cambiado en las etiquetas del archivo. Lo que es null se queda como está.</summary>
+    public void CambiarDatos(Entrada e, string? titulo, string? autor, string? album)
+    {
+        e = e with { Titulo = titulo ?? e.Titulo, Autor = autor ?? e.Autor, Album = album ?? e.Album, Bytes = e.Archivos.Where(File.Exists).Sum(f => new FileInfo(f).Length) };
+        db.Hacer("UPDATE descargas SET titulo = ?, autor = ?, album = ?, bytes = ?, busca = ? WHERE id = ?", e.Titulo, e.Autor, e.Album, e.Bytes, Buscable(e), e.Id);
+    }
+    static string Buscable(Entrada e) => SinTildes($"{e.Titulo} {e.Autor} {e.Enlace} {e.Album}".TrimEnd());
 
     /// <summary>Solo quita la anotación y su miniatura. El archivo descargado no se toca.</summary>
     public void Quitar(long id)

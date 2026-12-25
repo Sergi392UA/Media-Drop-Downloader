@@ -25,6 +25,7 @@ signed (signing costs money). In “Windows protected your PC”, press “More 
 - A history you can search and sort into collections. Files deleted from there go to the Recycle Bin.
 - Lists, albums and profiles get their own collection and folder. It keeps their order, remembers what's missing and
   finds what's new.
+- Edit your music's tags and cover, one song at a time or the whole collection, without re-encoding the audio.
 - Public Spotify playlists, albums and songs: it reads the titles, looks for each song on YouTube Music and lets you
   review the unsure ones before downloading. It reads the first 100 songs of each playlist.
 - Custom file names and seven color themes, light and dark.

@@ -358,7 +358,7 @@ public sealed class PruebasColecciones : IDisposable
         h.AbrirColeccion(c.Id);
         Assert.True(h.EnTabla);
         Assert.Equal(["1, primera, Autora, 1:00", "2, segunda, Autora, 1:00", "3, tercera, Autora, 1:00"], h.Entradas.Select(t => t.ToString()));
-        Assert.False(h.HayElegida);
+        Assert.Equal("1", h.Elegida!.Numero); // La primera, para que el panel de etiquetas no salga vacío.
         // Lo que está en la cola no falta: viene de camino.
         Assert.Equal("Falta 1 canción", h.TextoFaltan);
         Assert.StartsWith("Cuarta: ", h.CualesFaltan);

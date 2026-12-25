@@ -257,6 +257,21 @@ Probado el 25-12-2026 en la ventana, con dos listas públicas de 30 y 98 cancion
   álbum, una canción suelta y un 429. Tienen pruebas sin red.
 - «Escuchar» y pegar un enlace a mano tampoco se han pulsado con el navegador de verdad: tienen pruebas sin red.
 
+## Etiquetas (fase D de la 1.3)
+
+Probado el 25-12-2026 en la ventana, con descargas reales de YouTube y YouTube Music.
+
+| Prueba | Resultado |
+|---|---|
+| Cambiar una canción y toda la colección en MP3, M4A, OPUS, FLAC y WAV | el audio queda igual, byte a byte; se conserva lo demás |
+| Verlas en las propiedades de Windows | salen en MP3, M4A, OPUS y FLAC; en WAV, Windows no enseña el título ni antes ni después |
+| Guardar con la canción abierta en otro programa | avisa y no toca el archivo |
+| Año mal escrito, título vacío | lo dice y no guarda |
+| Ventana de 775 x 525 a 1280 x 1150, y las pantallas en los diez idiomas | sin botones cortados |
+
+- Poner una carátula tiene pruebas con FFmpeg en los cinco formatos, pero no se ha elegido la imagen en el cuadro de Windows.
+- Sin probar en el móvil, en un coche ni en otros reproductores.
+
 ## Colecciones (fase B de la 1.3)
 
 Probado el 25-12-2026 en la ventana, con datos inventados y con dos descargas reales.

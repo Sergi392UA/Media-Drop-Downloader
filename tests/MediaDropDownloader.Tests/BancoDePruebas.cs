@@ -35,5 +35,6 @@ public sealed class BancoDePruebas : IDisposable
     public void PonerFfmpeg() => File.Copy(Path.Combine(AppContext.BaseDirectory, "FakeEngine.exe"), Path.Combine(Bin, "ffmpeg.exe"), true);
     public string[] Llamadas() => File.Exists(Path.Combine(Bin, "llamadas.txt")) ? File.ReadAllLines(Path.Combine(Bin, "llamadas.txt")) : [];
 
-    public void Dispose() { servicios?.Dispose(); Directory.Delete(raiz, true); }
+    /// <summary>Como al cerrar la aplicación: antes se espera a los motores que sigan leyendo algo.</summary>
+    public void Dispose() { servicios?.Motores.Ejecutor.Cerrar().Wait(); servicios?.Dispose(); Directory.Delete(raiz, true); }
 }
