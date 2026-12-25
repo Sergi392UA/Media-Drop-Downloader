@@ -7,7 +7,9 @@ Reddit y otras muchas webs. Pegas el enlace, eliges la calidad y descargas.
 
 **[Descargar la última versión](../../releases/latest)** (Windows 10 y 11 de 64 bits)
 
-![Pantalla para pegar los enlaces](docs/images/download.png)
+![Un vídeo listo para descargar, con sus calidades y la cola](docs/images/download.png)
+
+<sub>El vídeo es [Big Buck Bunny](https://peach.blender.org), © Blender Foundation, CC BY 3.0.</sub>
 
 ## Cómo se usa
 
@@ -36,6 +38,8 @@ que es de pago. En «Windows protegió su PC» pulsa «Más información» y «E
 - Avisa cuando hay una versión nueva y se actualiza sola si se lo pides, sin tocar tus descargas ni tus datos. Se puede
   volver a la anterior.
 - Todo queda en su carpeta: ajustes, historial y descargas.
+
+![Historial ordenado en colecciones](docs/images/collections.png)
 
 ![Temas de color en Ajustes](docs/images/settings.png)
 

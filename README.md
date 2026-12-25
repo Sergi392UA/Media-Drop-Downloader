@@ -7,7 +7,9 @@ many other sites. Paste the link, choose the quality and download.
 
 **[Download the latest version](../../releases/latest)** (Windows 10 and 11, 64-bit)
 
-![Screen for pasting links](docs/images/download.png)
+![A video ready to download, with its qualities and the queue](docs/images/download.png)
+
+<sub>The video is [Big Buck Bunny](https://peach.blender.org), © Blender Foundation, CC BY 3.0.</sub>
 
 ## How to use it
 
@@ -37,6 +39,8 @@ signed (signing costs money). In “Windows protected your PC”, press “More 
 - It tells you when there's a new version and updates itself if you ask it to, without touching your downloads or data.
   You can go back to the previous one.
 - Everything stays in its own folder: settings, history and downloads.
+
+![History sorted into collections](docs/images/collections.png)
 
 ![Color themes in Settings](docs/images/settings.png)
 
