@@ -81,7 +81,7 @@ public static class Textos
     }
 
     public static string Contenido(Analisis a) =>
-        a.EsLista ? $"lista de {a.Elementos} elementos"
+        a.EsLista ? "varias publicaciones"
         : a.Directo ? "en directo"
         : a.Elementos > 1 ? $"{a.Elementos} {(!a.TieneImagenes || a.SoloFotos.Count == 0 && a.TieneVideo ? "vídeos" : a.TieneVideo ? "fotos y vídeos" : "fotos")}"
         : a.SoloFotos.Count > 0 || a is { TieneVideo: false, TieneAudio: false } ? "foto"

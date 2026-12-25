@@ -66,6 +66,12 @@ public sealed class PruebasTeclado
         await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         RecorrerPantalla("ajustes", v.PAjustes, () => Hijos(v.PAjustes).OfType<Button>().First().Focus(), 12);
 
+        p.EnDescargar = true;
+        m.Texto = "https://falso.test/lista";
+        await m.Lanzar();
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        RecorrerPantalla("lista", v.Pantalla.PLista, () => v.Pantalla.PLista.Vuelta.Focus(), 7);
+
         // El aspecto claro tiene los mismos colores que el oscuro: si falta uno, el control se queda sin él.
         ResourceDictionary Tema(string t) => new() { Source = new Uri($"/Bajatodo;component/Temas/{t}.xaml", UriKind.Relative) };
         Assert.Equal(Tema("Oscuro").Keys.Cast<string>().Order(), Tema("Claro").Keys.Cast<string>().Order());

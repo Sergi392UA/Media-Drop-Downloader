@@ -11,7 +11,11 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
 {
     const int DiscoLleno = unchecked((int)0x80070070), DiscoLleno2 = unchecked((int)0x80070027);
     readonly Analisis a = b.Mejor;
+    readonly CancellationTokenSource parada = new();
     CarpetaTemporal? tmp;
+
+    /// <summary>Termina de grabar un directo y guarda lo que lleva.</summary>
+    public void Parar() { try { parada.Cancel(); } catch (ObjectDisposedException) { } }
 
     public async Task<Descarga> Continuar(Action<Avance>? alAvanzar = null, CancellationToken cancelar = default)
     {
@@ -29,6 +33,7 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
             }
             var (fallo, detalle) = a.Imagenes.Count > 0
                 ? await LectorReddit.DescargarImagenes(a, tmp.Ruta, alAvanzar, cancelar)
+                : a.Directo ? await Grabar(tmp.Ruta, alAvanzar, cancelar)
                 : await ConMotor(tmp.Ruta, alAvanzar, cancelar);
             motores.Freno.Anotar(b.Red.Nombre, fallo);
             if (fallo != Fallo.Ninguno) return new(fallo, detalle, []);
@@ -39,7 +44,7 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
                 alAvanzar?.Invoke(new(Etapa.Convirtiendo, null));
                 foreach (var f in tmp.Archivos()) await ConvertirFoto(f, cancelar);
             }
-            if (o is { Tipo: TipoDescarga.Video, Video: FormatoVideo.Mov })
+            if (!a.Directo && o is { Tipo: TipoDescarga.Video, Video: FormatoVideo.Mov })
                 foreach (var f in tmp.Archivos().Where(f => f.EndsWith(".mkv")))
                 {
                     alAvanzar?.Invoke(new(Etapa.Convirtiendo, null));
@@ -61,7 +66,7 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
         var errores = "";
         int hechos = 0;
         bool galeria = a.Motor == Argumentos.GalleryDl;
-        foreach (var paso in motores.Argumentos.Descargar(a, b.Enlace, o, carpeta))
+        foreach (var paso in motores.Argumentos.Descargar(a, a.Fuente ?? b.Enlace, o, carpeta))
         {
             var s = await motores.Lanzar(a.Motor, paso, b.Red, b.Sesion, alLeer: l =>
             {
@@ -73,6 +78,89 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
         }
         return (Fallo.Ninguno, Fallos.Limpiar(errores.Trim()));
     }
+
+    /// <summary>
+    /// Graba hasta que acabe la emisión o se llame a <see cref="Parar"/>. Parar mata el motor, que deja el vídeo sin
+    /// cerrar: por eso se rehace siempre con FFmpeg, copiando las pistas sin volver a comprimirlas.
+    /// </summary>
+    async Task<(Fallo, string)> Grabar(string carpeta, Action<Avance>? alAvanzar, CancellationToken cancelar)
+    {
+        // Al reintentar se empieza otra vez: lo emitido entre medias ya no está.
+        foreach (var f in Directory.EnumerateFiles(carpeta, "0.*")) File.Delete(f);
+        var reloj = System.Diagnostics.Stopwatch.StartNew();
+        string errores = "";
+        int codigo = 0;
+        using (var fin = CancellationTokenSource.CreateLinkedTokenSource(cancelar, parada.Token))
+        using (var cada = new Timer(_ => alAvanzar?.Invoke(new(Etapa.Grabando, null) { Lleva = reloj.Elapsed, Bytes = Pistas(carpeta).Sum(Ocupa) }), null, 0, 1000))
+        {
+            try
+            {
+                var s = await motores.Lanzar(a.Motor, motores.Argumentos.Grabar(a.Fuente ?? b.Enlace, o, carpeta), b.Red, b.Sesion, alLeer: _ => { }, cancelar: fin.Token);
+                (errores, codigo) = (s.Errores, s.Codigo);
+            }
+            catch (OperationCanceledException) when (parada.IsCancellationRequested && !cancelar.IsCancellationRequested) { }
+        }
+        alAvanzar?.Invoke(new(Etapa.Guardando, null));
+        var pistas = Pistas(carpeta).Where(f => Ocupa(f) > 0).ToArray();
+        // Si se ha cortado a mitad, lo grabado se guarda igual.
+        if (pistas.Length == 0) return (codigo != 0 ? Fallos.Clasificar(errores) : Fallo.SinContenido, Fallos.Limpiar(errores.Trim()));
+        if (!o.DesdeElPrincipio) foreach (var f in pistas) QuitarUltimoFotograma(f);
+        string nuevo = Path.Combine(carpeta, "0.temp.mp4");
+        var r = await motores.Ejecutor.Lanzar(motores.Sitio.Motor("ffmpeg"), ["-nostdin", "-v", "error", "-y",
+            .. pistas.SelectMany(f => new[] { "-fflags", "+discardcorrupt", "-i", f }),
+            .. pistas.SelectMany((_, i) => new[] { "-map", $"{i}:v?", "-map", $"{i}:a?" }),
+            "-c", "copy", .. pistas.Length > 1 ? ["-shortest"] : Array.Empty<string>(), "-movflags", "+faststart", nuevo], cancelar: cancelar);
+        if (r.Codigo == 0 && File.Exists(nuevo))
+        {
+            foreach (var f in Directory.EnumerateFiles(carpeta, "0.*").Where(f => f != nuevo)) File.Delete(f);
+            File.Move(nuevo, Path.Combine(carpeta, "0.mp4"));
+        }
+        // Una grabación no se puede repetir: si no se ha podido rehacer, se entrega tal como quedó.
+        else foreach (var f in pistas) File.Move(f, Path.Combine(carpeta, Path.GetFileName(f).Replace(".part", "") is "0.mp4" ? "0.ts" : Path.GetFileName(f).Replace(".part", "")), true);
+        return (Fallo.Ninguno, Fallos.Limpiar((errores + "\n" + r.Errores).Trim()));
+    }
+
+    /// <summary>
+    /// Al matar el motor, el último fotograma queda a medias y FFmpeg no lo nota, porque en MPEG-TS no se dice cuánto mide.
+    /// Se corta el archivo justo donde empieza. Va en paquetes de 188 bytes: el que abre un fotograma lleva una marca.
+    /// </summary>
+    internal static void QuitarUltimoFotograma(string archivo)
+    {
+        const int Paquete = 188;
+        using var f = new FileStream(archivo, FileMode.Open, FileAccess.ReadWrite);
+        if (f.ReadByte() != 0x47) return; // No es MPEG-TS.
+        // Un fotograma de 4K no llega a estos 16 MB.
+        long inicio = Math.Max(0, f.Length - Paquete * 90_000L) / Paquete * Paquete;
+        var b = new byte[(f.Length - inicio) / Paquete * Paquete];
+        f.Position = inicio;
+        f.ReadExactly(b);
+        for (int i = b.Length - Paquete; i >= 0; i -= Paquete)
+        {
+            if (b[i] != 0x47 || (b[i + 1] & 0x40) == 0 || (b[i + 3] & 0x10) == 0) continue;
+            int datos = i + 4 + ((b[i + 3] & 0x20) != 0 ? 1 + b[i + 4] : 0);
+            // 00 00 01 Ex: empieza un trozo de vídeo.
+            if (datos + 4 > i + Paquete || b[datos] != 0 || b[datos + 1] != 0 || b[datos + 2] != 1 || (b[datos + 3] & 0xF0) != 0xE0) continue;
+            if (inicio + i > 0) f.SetLength(inicio + i);
+            return;
+        }
+    }
+
+    /// <summary>Los archivos con imagen o sonido que ha dejado el motor. Si aún están las pistas sueltas, son lo completo.</summary>
+    static string[] Pistas(string carpeta)
+    {
+        var todas = Directory.EnumerateFiles(carpeta).Where(f => Pista().IsMatch(Path.GetFileName(f))).ToArray();
+        var sueltas = todas.Where(f => Path.GetFileName(f).StartsWith("0.f")).ToArray();
+        return sueltas.Length > 0 ? sueltas : todas;
+    }
+
+    /// <summary>Lo que ocupa de verdad: mientras está abierto, la carpeta enseña un tamaño atrasado.</summary>
+    static long Ocupa(string archivo)
+    {
+        try { using var f = new FileStream(archivo, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); return f.Length; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return 0; }
+    }
+
+    [GeneratedRegex(@"^0(\.f[\w-]+)?\.(mp4|ts|m4a|webm|mkv|aac)(\.part)?$")] private static partial Regex Pista();
 
     /// <summary>Convierte una foto a JPG o PNG. Los GIF se dejan como están, porque perderían la animación.</summary>
     async Task ConvertirFoto(string archivo, CancellationToken cancelar)
@@ -131,5 +219,5 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
 
     [GeneratedRegex(@"^(\d+)(\..+)$")] private static partial Regex Numerado();
 
-    public void Dispose() => tmp?.Dispose();
+    public void Dispose() { tmp?.Dispose(); parada.Dispose(); }
 }

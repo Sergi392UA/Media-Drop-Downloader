@@ -27,8 +27,33 @@ public sealed class Argumentos(Ubicaciones sitio)
         : ["--config-ignore", "--no-input", "--no-colors", "-o", "cache.file=:memory:",
            "--http-timeout", "20", "--retries", "2"];
 
-    public IReadOnlyList<string> Analizar(string motor, Uri enlace) =>
-        [.. Comunes(motor), .. EsYtDlp(motor) ? new[] { "--flat-playlist", "-J" } : ["-j"], "--", enlace.AbsoluteUri];
+    /// <param name="desde">Primera publicación que se quiere de una lista. Nunca se pide entera, sino por páginas.</param>
+    /// <param name="porArchivos">Contar archivos y no publicaciones: es un álbum.</param>
+    public IReadOnlyList<string> Analizar(string motor, Uri enlace, int desde = 1, bool porArchivos = false)
+    {
+        // En yt-dlp «1:30» llega hasta el 30; en gallery-dl se queda en el 29 y hay que escribir «1-30».
+        int hasta = desde + LectorListas.Pagina - 1;
+        string tramo = $"{desde}-{hasta}";
+        return [.. Comunes(motor), .. EsYtDlp(motor)
+            // YouTube no da la fecha en las listas, pero sí «hace 3 semanas»: yt-dlp la calcula a partir de eso.
+            ? new[] { "--flat-playlist", "-I", $"{desde}:{hasta}", "--extractor-args", "youtubetab:approximate_date", "-J" }
+            : porArchivos ? ["--range", tramo, "-j"]
+            : desde > 1 ? ["--post-range", tramo, "-j"] : ["--post-range", tramo, "--range", $"1-{LectorListas.TopeArchivos}", "-j"],
+            "--", enlace.AbsoluteUri];
+    }
+
+    /// <summary>
+    /// Graba un directo. «Desde ahora» se guarda en MPEG-TS, que se puede leer aunque se corte de golpe;
+    /// «desde el principio» va en dos pistas por trozos. Al parar, DescargaActiva lo convierte en un MP4 normal.
+    /// </summary>
+    public IReadOnlyList<string> Grabar(Uri enlace, Opciones o, string carpeta)
+    {
+        string orden = (o.Alto is { } h ? "res:" + h : "res") + ",fps,vcodec:h264,acodec:aac";
+        return [.. Comunes(YtDlp), "--newline", "--progress-delta", "5", "-S", orden, "-P", carpeta, "-o", "0.%(ext)s",
+            .. o.DesdeElPrincipio ? new[] { "--live-from-start", "-f", "bv*+ba/b", "--merge-output-format", "mp4" }
+                : ["-f", "b/bv*+ba", "--hls-use-mpegts", "--no-part", "--downloader-args", "ffmpeg:-nostats -loglevel error"],
+            "--", enlace.AbsoluteUri];
+    }
 
     /// <summary>
     /// Las llamadas necesarias para descargar. Casi siempre es una; en un carrusel de Instagram, las fotos y
@@ -38,8 +63,8 @@ public sealed class Argumentos(Ubicaciones sitio)
     {
         string? limite = o.BytesPorSegundo?.ToString(CultureInfo.InvariantCulture);
         if (!EsYtDlp(a.Motor) && a.Video is null)
-            return [[.. Comunes(GalleryDl), .. limite is null ? Array.Empty<string>() : ["-r", limite],
-                "-D", carpeta, "-f", "{num:>05}_{filename[:40]}.{extension}", "--", enlace.AbsoluteUri]];
+            return [[.. Comunes(GalleryDl), .. a.Solo is null ? Array.Empty<string>() : [a.PorArchivos ? "--range" : "--post-range", a.Solo], .. limite is null ? Array.Empty<string>() : ["-r", limite],
+                "-D", carpeta, "-f", a.Solo is null ? "{num:>05}_{filename[:40]}.{extension}" : "{filename[:60]}_{num:>05}.{extension}", "--", enlace.AbsoluteUri]];
 
         IReadOnlyList<string> Con(params IEnumerable<string>[] partes) =>
             [.. Comunes(a.Video is null ? a.Motor : YtDlp), .. limite is null ? Array.Empty<string>() : ["-r", limite],

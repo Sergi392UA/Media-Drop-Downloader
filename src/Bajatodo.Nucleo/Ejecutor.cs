@@ -87,8 +87,8 @@ public sealed class Ejecutor(string carpetaTemporal)
         var sb = new StringBuilder();
         while (await r.ReadLineAsync() is { } l)
         {
-            alLeer?.Invoke(l);
-            sb.Append(l).Append('\n');
+            // Lo que ya se lee sobre la marcha no se guarda: un directo escribe durante horas.
+            if (alLeer != null) alLeer(l); else sb.Append(l).Append('\n');
         }
         return sb.ToString();
     }

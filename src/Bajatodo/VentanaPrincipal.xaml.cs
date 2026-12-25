@@ -53,7 +53,7 @@ public partial class VentanaPrincipal : Window
         base.OnClosing(e);
         if (cerrada) return;
         e.Cancel = true;
-        if (modelo.Descargar.Cola.HayActivas && MessageBox.Show(this, "Hay descargas sin terminar. Si cierras, se pierde lo que llevan.\n\n¿Cerrar de todas formas?",
+        if (modelo.Descargar.Cola.HayActivas && MessageBox.Show(this, (modelo.Descargar.Cola.HayGrabaciones ? "Se está grabando un directo. Si cierras, se guarda lo grabado y se pierde cualquier otra descarga a medias." : "Hay descargas sin terminar. Si cierras, se pierde lo que llevan.") + "\n\n¿Cerrar de todas formas?",
             "Bajatodo", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         IsEnabled = false;
         await modelo.Cerrar();

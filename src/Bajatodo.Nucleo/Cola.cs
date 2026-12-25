@@ -15,6 +15,9 @@ public sealed class ElementoCola
     public Descarga? Resultado { get; internal set; }
     public event Action? Cambio;
 
+    /// <summary>Se está grabando un directo: no se pausa, se para y se guarda.</summary>
+    public bool Grabando => Busqueda.Mejor.Directo && Estado == EstadoCola.Descargando;
+
     // El estado es lo que ha pedido el usuario; EnMarcha, si el motor sigue vivo. Al pausar tardan un
     // momento en coincidir, y no se puede volver a arrancar hasta que el anterior haya terminado.
     internal bool EnMarcha, Quitado;
@@ -33,6 +36,7 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
     bool detenida;
     /// <summary>Mientras se actualizan los motores no arranca nada nuevo.</summary>
     public bool Detenida { get => detenida; set { detenida = value; if (!value) Arrancar(); } }
+    public bool HayGrabaciones { get { lock (elementos) return elementos.Any(e => e.Grabando); } }
     public bool HayEnMarcha { get { lock (elementos) return elementos.Any(e => e.EnMarcha); } }
 
     readonly List<ElementoCola> elementos = [];
@@ -55,12 +59,12 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
         lock (elementos)
             foreach (var e in elementos.Where(e => e.Estado == EstadoCola.Esperando && !e.EnMarcha).ToArray())
             {
-                if (elementos.Count(x => x.EnMarcha) >= aLaVez) break;
+                // Un directo puede durar horas: no ocupa sitio ni espera turno.
+                if (!e.Busqueda.Mejor.Directo && elementos.Count(x => x.EnMarcha && !x.Busqueda.Mejor.Directo) >= aLaVez) continue;
                 e.EnMarcha = true;
                 e.Estado = EstadoCola.Descargando;
                 e.Resultado = null;
                 e.Testigo = new();
-                e.Descarga ??= motores.Preparar(e.Busqueda, e.Opciones, e.Destino);
                 nuevos.Add(e);
             }
         foreach (var e in nuevos) { e.Avisar(); _ = Task.Run(() => Ejecutar(e)); }
@@ -69,9 +73,13 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
     async Task Ejecutar(ElementoCola e)
     {
         Descarga? r = null;
+        List<ElementoCola> paradas = [];
         try
         {
-            r = await e.Descarga!.Continuar(v => { if (e.Estado == EstadoCola.Descargando) { e.Avance = v; e.Avisar(); } }, e.Testigo!.Token);
+            if (e.Busqueda.Mejor.SinAbrir) r = await Abrir(e);
+            // Se prepara dentro del cerrojo: podrían quitarla de la cola en este momento.
+            lock (elementos) if (r is null && !e.Quitado) e.Descarga ??= motores.Preparar(e.Busqueda, e.Opciones, e.Destino);
+            r ??= await (e.Descarga ?? throw new OperationCanceledException()).Continuar(v => { if (e.Estado == EstadoCola.Descargando) { e.Avance = v; e.Avisar(); } }, e.Testigo!.Token);
         }
         catch (OperationCanceledException) { }
         catch (Exception x) { r = new(Fallo.Desconocido, Fallos.Limpiar(x.Message), []); }
@@ -88,18 +96,40 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
             e.Testigo = null;
             if (r != null) e.Estado = r.Fallo == Fallo.Ninguno ? EstadoCola.Terminada : EstadoCola.Fallida;
             if (e.Quitado || e.Estado == EstadoCola.Terminada) Soltar(e);
+            // La red ha pedido parar: lo que quede de ella se deja en pausa, en vez de ir fallando de una en una.
+            if (r?.Fallo == Fallo.DemasiadasPeticiones)
+                foreach (var x in elementos.Where(x => x.Estado == EstadoCola.Esperando && x.Busqueda.Red.Nombre == e.Busqueda.Red.Nombre)) { x.Estado = EstadoCola.Pausada; paradas.Add(x); }
         }
         e.Avisar();
+        foreach (var x in paradas) x.Avisar();
         Arrancar();
     }
 
+    /// <summary>Busca la publicación de una lista cuando le toca. Devuelve null si ya se puede descargar.</summary>
+    async Task<Descarga?> Abrir(ElementoCola e)
+    {
+        var b = await motores.Abrir(e.Busqueda, e.Testigo!.Token);
+        var a = b.Mejor;
+        if (a.Fallo != Fallo.Ninguno || a.EsLista) return new(a.EsLista ? Fallo.EsLista : a.Fallo, a.Detalle, []);
+        var o = e.Opciones;
+        // El formato es común a toda la lista: a lo que no tiene vídeo se le da lo que tenga.
+        if (o.Tipo == TipoDescarga.Video && !a.TieneVideo) o = o with { Tipo = a.TieneImagenes && !a.TieneAudio ? TipoDescarga.Imagen : TipoDescarga.Audio };
+        else if (o.Tipo == TipoDescarga.Audio && !a.TieneAudio) return new(Fallo.SinContenido, "", []);
+        lock (elementos) { e.Busqueda = b; e.Opciones = o; }
+        e.Avisar();
+        return null;
+    }
+
     static void Soltar(ElementoCola e) { e.Descarga?.Dispose(); e.Descarga = null; }
+
+    /// <summary>Termina de grabar un directo. Se guarda lo que lleva.</summary>
+    public void Parar(ElementoCola e) { lock (elementos) if (e.EnMarcha) e.Descarga?.Parar(); }
 
     public void Pausar(ElementoCola e)
     {
         lock (elementos)
         {
-            if (e.Estado is not (EstadoCola.Esperando or EstadoCola.Descargando)) return;
+            if (e.Grabando || e.Estado is not (EstadoCola.Esperando or EstadoCola.Descargando)) return;
             e.Estado = EstadoCola.Pausada;
             e.Testigo?.Cancel();
         }
@@ -144,6 +174,9 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
     {
         ElementoCola[] todos;
         lock (elementos) todos = [.. elementos];
+        // Las grabaciones no se pueden repetir: se guardan antes de cerrar. Rehacer un vídeo largo lleva su tiempo.
+        var directos = todos.Where(e => e.Grabando).ToArray();
+        for (int i = 0; i < 6000 && directos.Any(e => e.EnMarcha); i++) { foreach (var e in directos) Parar(e); await Task.Delay(100); }
         foreach (var e in todos.Reverse()) Quitar(e); // Al revés, para que no arranquen las que esperan.
         for (int i = 0; i < 50 && todos.Any(e => e.EnMarcha); i++) await Task.Delay(100);
     }

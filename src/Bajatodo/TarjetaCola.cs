@@ -8,7 +8,6 @@ public sealed class TarjetaCola : Observable
 {
     readonly Cola cola;
     readonly Servicios servicios;
-    readonly string descripcion;
     EstadoSesion sesion;
     Sesion? origen;
     double tope;
@@ -16,6 +15,7 @@ public sealed class TarjetaCola : Observable
     public ElementoCola E { get; }
     public Orden Pausar { get; }
     public Orden Continuar { get; }
+    public Orden Parar { get; }
     public Orden Resolver { get; }
     public Orden Quitar { get; }
     public Orden Abrir { get; }
@@ -28,7 +28,6 @@ public sealed class TarjetaCola : Observable
         this.cola = cola;
         this.servicios = servicios;
         E = e;
-        descripcion = Ficha.Describir(e.Busqueda, e.Opciones);
         // WPF admite estos avisos desde cualquier hilo.
         e.Cambio += () =>
         {
@@ -40,6 +39,7 @@ public sealed class TarjetaCola : Observable
             Avisar();
         };
         Pausar = new(() => cola.Pausar(e));
+        Parar = new(() => cola.Parar(e));
         Continuar = new(() => cola.Continuar(e));
         Quitar = new(() => { cola.Quitar(e); alQuitar(this); });
         Abrir = new(() => { if (e.Resultado?.Archivos.Count > 0) Carpetas.Abrir(e.Resultado.Archivos[0]); });
@@ -64,7 +64,9 @@ public sealed class TarjetaCola : Observable
     public string Titulo => E.Busqueda.Mejor.Titulo?.ReplaceLineEndings(" ") ?? E.Busqueda.Mejor.Autor ?? "Sin título";
     public bool Fallida => E.Estado == EstadoCola.Fallida;
     public bool Terminada => E.Estado == EstadoCola.Terminada;
-    public bool SePuedePausar => E.Estado is EstadoCola.Descargando or EstadoCola.Esperando;
+    public bool SePuedePausar => (E.Estado is EstadoCola.Descargando or EstadoCola.Esperando) && !Grabando;
+    public bool Grabando => E.Grabando;
+    public bool SePuedeParar => Grabando && V?.Etapa != Etapa.Guardando;
     public bool EnPausa => E.Estado == EstadoCola.Pausada;
     public bool VerBarra => E.Estado == EstadoCola.Descargando || EnPausa && V != null;
 
@@ -75,7 +77,7 @@ public sealed class TarjetaCola : Observable
     public string Derecha => !VerBarra || V?.Fraccion is null ? ""
         : E.Busqueda.Mejor.Elementos > 1 && V.Hechos > 0 ? $"{V.Hechos} de {E.Busqueda.Mejor.Elementos}" : $"{Math.Floor(Porcentaje)} %";
 
-    public string Texto => $"{descripcion}. " + E.Estado switch
+    public string Texto => $"{Ficha.Describir(E.Busqueda, E.Opciones)}. " + E.Estado switch
     {
         EstadoCola.Esperando => "Esperando turno",
         EstadoCola.Pausada => "En pausa",
@@ -83,9 +85,11 @@ public sealed class TarjetaCola : Observable
         EstadoCola.Fallida => "",
         _ => V switch
         {
-            null => "Empezando",
+            null => E.Busqueda.Mejor.SinAbrir ? "Buscando" : "Empezando",
             { Etapa: Etapa.Convirtiendo } => "Convirtiendo",
             { Etapa: Etapa.Guardando } => "Guardando",
+            { Etapa: Etapa.Grabando, Bytes: 0 } => "Conectando con la emisión",
+            { Etapa: Etapa.Grabando } => $"Grabando, {Textos.Duracion(V.Lleva.TotalSeconds)}, {Textos.Tamano(V.Bytes)}",
             { Queda: { } q, BytesPorSegundo: { } v } => $"Quedan {Textos.Queda(q)} a {Textos.Tamano(v)}/s",
             { BytesPorSegundo: { } v } => $"A {Textos.Tamano(v)}/s",
             _ => "Descargando"

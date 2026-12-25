@@ -20,14 +20,19 @@ public sealed class BancoDePruebas : IDisposable
             File.Copy(f, Path.Combine(Bin, Path.GetFileName(f)));
         foreach (var m in new[] { "yt-dlp", "gallery-dl" })
             File.Copy(Path.Combine(AppContext.BaseDirectory, "MotorFalso.exe"), Path.Combine(Bin, m + ".exe"));
-        Motores = new(new Ubicaciones(Bin, Datos));
+        Motores = new(new Ubicaciones(Bin, Datos), SinPausas());
     }
 
     public Task<Busqueda> Buscar(string caso) => Motores.Buscar(new Uri("https://falso.test/" + caso));
 
     Servicios? servicios;
     /// <summary>Lo que usan las pantallas. Se crea la primera vez que se pide.</summary>
-    public Servicios Servicios => servicios ??= new(new Ubicaciones(Bin, Datos), Destino, carpetaFirefox: Firefox);
+    public Servicios Servicios => servicios ??= new(new Ubicaciones(Bin, Datos), Destino, carpetaFirefox: Firefox, freno: SinPausas());
+    static FrenoRedes SinPausas() => new(pausa: TimeSpan.FromMilliseconds(5));
+
+    /// <summary>Pone el motor simulado en el lugar de FFmpeg, que entonces solo copia.</summary>
+    public void PonerFfmpeg() => File.Copy(Path.Combine(AppContext.BaseDirectory, "MotorFalso.exe"), Path.Combine(Bin, "ffmpeg.exe"), true);
+    public string[] Llamadas() => File.Exists(Path.Combine(Bin, "llamadas.txt")) ? File.ReadAllLines(Path.Combine(Bin, "llamadas.txt")) : [];
 
     public void Dispose() { servicios?.Dispose(); Directory.Delete(raiz, true); }
 }

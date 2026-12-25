@@ -5,7 +5,7 @@ namespace Bajatodo.Nucleo;
 public enum Fallo
 {
     Ninguno, RequiereSesion, Privado, Eliminado, LimiteEdad, BloqueoPais, DemasiadasPeticiones, Robot,
-    SinEspacio, SinConexion, Drm, FormatoNoDisponible, NoCompatible, SinContenido, TiempoAgotado, SinPermiso, EsLista, FaltaMotor, CookiesIlegibles, Desconocido
+    SinEspacio, SinConexion, Drm, FormatoNoDisponible, NoCompatible, SinContenido, TiempoAgotado, SinPermiso, EsLista, FaltaMotor, CookiesIlegibles, SinEmitir, Desconocido
 }
 
 /// <summary>Lo que puede hacer el botón que acompaña al error.</summary>
@@ -20,6 +20,7 @@ public static partial class Fallos
     [
         (Fallo.FaltaMotor, "motor no disponible"),
         (Fallo.CookiesIlegibles, "no se han podido leer las cookies|could not find firefox cookies|unable to find firefox cookies"),
+        (Fallo.SinEmitir, "event will begin|premieres in|not currently live|is offline|has not started|live event has ended"),
         (Fallo.Robot, "not a bot|captcha"),
         (Fallo.DemasiadasPeticiones, @"\b429\b|too many requests|rate.?limit"),
         (Fallo.LimiteEdad, "confirm your age|age.?restricted|inappropriate for some"),
@@ -107,8 +108,10 @@ public static partial class Fallos
             "Comprueba que el enlace sea el de una publicación concreta.", Remedio.Ninguno),
         Fallo.SinContenido => new("No se ha encontrado nada que descargar en el enlace.",
             "Comprueba que la publicación tenga vídeo, audio o fotos propios y no un enlace a otra web.", Remedio.Ninguno),
-        Fallo.EsLista => new("El enlace es de una lista o un perfil.",
-            "Abre una publicación concreta y copia su enlace.", Remedio.Ninguno),
+        Fallo.EsLista => new("Lleva a otra lista, no a una publicación.",
+            "Busca su enlace aparte para elegir qué descargar.", Remedio.Ninguno),
+        Fallo.SinEmitir => new("Ahora mismo no está en directo.",
+            "Vuelve a buscar el enlace cuando empiece la emisión.", Remedio.Reintentar),
         Fallo.FaltaMotor => new("Falta un motor de descarga o Windows no lo ha dejado abrir.",
             "Extrae el ZIP completo y comprueba que el antivirus no haya apartado nada de la carpeta «bin».", Remedio.ActualizarMotores),
         Fallo.CookiesIlegibles => new("No se han podido leer las cookies.",

@@ -93,6 +93,10 @@ public sealed partial class Historial : IDisposable
 
     public Entrada? Ultima(string clave) => db.Pedir($"SELECT {Columnas} FROM descargas WHERE clave = ? ORDER BY fecha DESC LIMIT 1", Leer, clave).FirstOrDefault();
 
+    /// <summary>Lo que se conserva de una red: sus claves y enlaces, si el archivo sigue en su sitio.</summary>
+    public IReadOnlySet<string> Guardadas(string red) => db.Pedir($"SELECT {Columnas} FROM descargas WHERE red = ?", Leer, red)
+        .Where(e => e.Archivos.Any(File.Exists)).SelectMany(e => new[] { e.Clave, Nucleo.Redes.LeerEnlace(e.Enlace) is { } u ? Nucleo.Redes.Normalizar(u) : e.Clave }).ToHashSet();
+
     /// <summary>Las redes que hay en el historial, de más a menos usada.</summary>
     public IReadOnlyList<string> Redes() => db.Pedir("SELECT red FROM descargas GROUP BY red ORDER BY COUNT(*) DESC, red", l => l.Texto(0)!);
 

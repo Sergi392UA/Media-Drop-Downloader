@@ -101,7 +101,37 @@ probado con ninguna cuenta real ni con ninguna red real.**
 - Los nombres de las cookies de sesión (`sesion` en `redes.json`) no se han comprobado con cuentas reales. Si una
   red cambia el suyo, Ajustes dirá «Solo contenido público» aunque haya sesión.
 
+## Listas, perfiles, historias y directos (fase 5)
+
+Sin sesión, con la app. «Lee» es que enseña la primera página de 30; «baja», que además se han descargado dos o
+más publicaciones desde la ventana.
+
+| Enlace | Resultado |
+|---|---|
+| YouTube, canal | lee sus apartados (Vídeos, Directos, Shorts) y la segunda página |
+| YouTube, lista | lee (11 vídeos) |
+| TikTok, perfil | baja |
+| Bluesky, perfil | baja (foto y vídeo) |
+| Facebook, fotos de una página | baja |
+| Pinterest, perfil | lee sus tableros, que se abren uno a uno |
+| Twitch, vídeos de un canal; SoundCloud, perfil | lee |
+| Instagram, perfil e historias; X, perfil | piden sesión; con ella no se ha probado |
+| Reddit, perfil o comunidad | no se puede sin cuenta |
+| Directo que no ha empezado o apagado (YouTube, TikTok) | lo explica |
+
+- **Directos.** Cuatro grabaciones de una emisión de YouTube paradas a mano. En la primera, el último fotograma
+  quedó a medias; desde que se recorta, las otras tres se decodifican enteras sin errores. Dos son «desde ahora» y
+  una «desde el principio», que en unos segundos recogió 3 min 40 s ya emitidos.
+- Los números de página no significan lo mismo: en yt-dlp `1:30` incluye el 30; en gallery-dl hay que escribir `1-30`.
+- YouTube no da la fecha exacta en las listas: se enseña «hacia 23/12/2026» y el filtro usa esa.
+- Instagram contesta que la cuenta no existe a quien no ha iniciado sesión. La app lo trata como «pide sesión».
+- En Bluesky los vídeos salen sin miniatura en la cuadrícula: gallery-dl no la da.
+
 ## Sin probar
+
+De la fase 5: Instagram y X con sesión, historias y álbumes reales, grabaciones de más de medio minuto, directos
+de otras redes, el aviso al cerrar con una grabación en marcha (cerrar guardándola sí tiene prueba simulada), un
+corte de red durante un directo y listas de miles de elementos.
 
 De la fase 4: todo lo que necesita una cuenta real, un Firefox de verdad (también el de la tienda de Microsoft),
 Reddit con sesión y el cuadro para elegir el archivo de cookies.
@@ -114,6 +144,5 @@ De la ventana: el botón «Pegar y buscar» con el portapapeles real (se ha prob
 «Ver en su carpeta», el cuadro para elegir otra carpeta, un lector de pantalla de verdad y escalas de
 pantalla distintas del 125 %.
 
-Historias, perfiles, descarga de listas (se detectan, pero no se bajan), directos, carrusel mixto
-real, disco lleno de verdad, un 429 real, y los motores en un
+Carrusel mixto real, disco lleno de verdad, un 429 real, y los motores en un
 Windows sin Visual C++.

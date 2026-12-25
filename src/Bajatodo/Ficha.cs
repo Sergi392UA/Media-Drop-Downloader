@@ -36,8 +36,11 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
     public string TextoSiempre => $"Usarla siempre que {Red} la pida, sin preguntar";
 
     /// <summary>Por qué todavía no se puede descargar algo que sí se ha encontrado.</summary>
-    public string Impedimento => A is not { } a ? "" : a.EsLista ? "Es una lista. Por ahora solo se pueden descargar publicaciones sueltas: abre una y copia su enlace."
-        : a.Directo ? "Está en directo. Todavía no se pueden grabar directos: cuando termine, busca el enlace otra vez." : "";
+    public string Impedimento => A is not { } a ? "" : a.EsLista ? "Contiene varias publicaciones. Ábrela para elegir cuáles descargar." : "";
+    public bool EsLista => A?.EsLista == true;
+    public bool EnDirecto => A?.Directo == true;
+    /// <summary>La cuadrícula de una lista o un perfil. Se conserva para poder volver a ella.</summary>
+    public ModeloLista? Contenido { get; set; }
     public bool SePuede => Lista && Impedimento.Length == 0;
 
     public string Cabecera => A is { } a ? $"{Red}, {Textos.Contenido(a)}" + (Busqueda!.Sesion != null ? ", con tu sesión" : "") : Red;
@@ -104,6 +107,11 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
     OpcionFormato? formato;
     public OpcionFormato? Formato { get => formato; set { if (value is null || value == formato) return; Recordar(); formato = value; CambiarFormato(); } }
     OpcionSubtitulo? subtitulo;
+    /// <summary>Desde cuándo se graba un directo.</summary>
+    public IReadOnlyList<OpcionFormato> Inicios { get; } = [new("Desde ahora", false), new("Desde el principio, si se conserva", true)];
+    OpcionFormato? inicio;
+    public OpcionFormato? Inicio { get => inicio ?? Inicios[0]; set { if (value != null) Poner(ref inicio, value); } }
+    public bool VerInicios => EnDirecto && Busqueda!.Red.DirectosDesdeElPrincipio;
     public OpcionSubtitulo? Subtitulo { get => subtitulo; set { if (value != null && Poner(ref subtitulo, value)) Avisar(nameof(VerAparte)); } }
 
     bool subtituloAparte, guardarMiniatura, soloFragmento;
@@ -116,13 +124,14 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
 
     TipoDescarga Clase => tipo?.Tipo ?? TipoDescarga.Video;
     public string TituloCalidad => Clase switch { TipoDescarga.Video => "Calidad disponible", TipoDescarga.Audio => "Calidad del sonido", _ => "Qué se guarda" };
-    public bool VerFormatos => Formatos.Count > 0;
-    public bool VerSubtitulos => Clase == TipoDescarga.Video && !Galeria && Subtitulos.Count > 1;
+    public bool VerFormatos => Formatos.Count > 0 && !EnDirecto;
+    public bool VerSubtitulos => !EnDirecto && Clase == TipoDescarga.Video && !Galeria && Subtitulos.Count > 1;
     public bool VerAparte => VerSubtitulos && subtitulo?.Valor != null;
-    public bool VerMiniatura => Clase != TipoDescarga.Imagen && !Galeria && !Mezcla && A?.TieneImagenes == true;
+    public bool VerMiniatura => !EnDirecto && Clase != TipoDescarga.Imagen && !Galeria && !Mezcla && A?.TieneImagenes == true;
     public bool VerFragmento => Clase != TipoDescarga.Imagen && !Galeria && A is { Elementos: 1, Segundos: > 0 };
     public string Nota => formato?.Valor is FormatoAudio.Flac or FormatoAudio.Wav ? "Ocupa más, pero no mejora la calidad del original."
-        : Clase == TipoDescarga.Video && Mezcla ? "Se guardan los vídeos y también las fotos." : "";
+        : Clase == TipoDescarga.Video && Mezcla ? "Se guardan los vídeos y también las fotos."
+        : EnDirecto ? "Se graba en MP4 hasta que lo pares o termine la emisión." : "";
 
     public bool FragmentoBien => ErrorFragmento.Length == 0;
     void AvisarFragmento() { Avisar(nameof(ErrorFragmento)); Avisar(nameof(FragmentoBien)); }
@@ -148,7 +157,7 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
         {
             TipoDescarga.Audio => recordadas with { Audio = o.Audio, Kbps = o.Audio == FormatoAudio.Mp3 ? o.Kbps : recordadas.Kbps },
             TipoDescarga.Imagen => recordadas with { Foto = o.Foto },
-            _ => recordadas with { Video = o.Video, Alto = alturaElegida ?? recordadas.Alto }
+            _ => recordadas with { Video = EnDirecto ? recordadas.Video : o.Video, Alto = alturaElegida ?? recordadas.Alto }
         }
         // Unas fotos solo se pueden bajar como imagen: eso no significa que el siguiente vídeo se quiera así.
         with { Tipo = Tipos.Count(t => t.Disponible) > 1 ? o.Tipo : recordadas.Tipo, GuardarMiniatura = guardarMiniatura };
@@ -165,8 +174,8 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
         var a = A!;
         Tipos = [
             new(TipoDescarga.Video, "Vídeo", a.TieneVideo),
-            new(TipoDescarga.Audio, "Solo audio", a.TieneAudio && !Galeria),
-            new(TipoDescarga.Imagen, "Imagen", a.TieneImagenes && !(Galeria && a.TieneVideo))];
+            new(TipoDescarga.Audio, "Solo audio", a.TieneAudio && !Galeria && !a.Directo),
+            new(TipoDescarga.Imagen, "Imagen", a.TieneImagenes && !(Galeria && a.TieneVideo) && !a.Directo)];
         Hasta = a.Segundos is { } s ? Textos.Duracion(Math.Floor(s)) : "";
         // Primero los del autor; de los automáticos, los más probables arriba.
         string[] antes = ["es", "en"];
@@ -225,7 +234,7 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
     public Opciones Opciones() => new()
     {
         Tipo = Clase,
-        Video = formato?.Valor as FormatoVideo? ?? default,
+        Video = EnDirecto ? FormatoVideo.Mp4 : formato?.Valor as FormatoVideo? ?? default,
         Audio = formato?.Valor as FormatoAudio? ?? default,
         Foto = formato?.Valor as FormatoFoto? ?? default,
         Alto = calidad?.Alto,
@@ -233,6 +242,7 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
         Subtitulo = VerSubtitulos ? subtitulo?.Valor : null,
         SubtituloDentro = !SubtituloAparte,
         GuardarMiniatura = GuardarMiniatura && VerMiniatura,
+        DesdeElPrincipio = VerInicios && Inicio!.Valor is true,
         Fragmento = SoloFragmento && VerFragmento && ErrorFragmento.Length == 0 ? (Textos.LeerHora(Desde)!.Value, Textos.LeerHora(Hasta)!.Value) : null
     };
 
@@ -247,7 +257,7 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
         {
             TipoDescarga.Audio => (ext, "Audio" + (o is { Audio: FormatoAudio.Mp3, Kbps: { } k } ? $" {k} kbps" : "") + dura),
             TipoDescarga.Imagen => (ext, a.TieneVideo || a.TieneAudio ? "Miniatura" : "Foto"),
-            _ => (ext, "Vídeo" + (o.Alto is { } h ? $" {h}p" : "") + dura + (o.Subtitulo is { } t ? ", subtítulos en " + Textos.Idioma(t).Split(',')[0].ToLowerInvariant() : ""))
+            _ => (ext, (a.Directo ? "Directo" : "Vídeo") + (o.Alto is { } h ? $" {h}p" : "") + dura + (o.Subtitulo is { } t ? ", subtítulos en " + Textos.Idioma(t).Split(',')[0].ToLowerInvariant() : ""))
         };
     }
 
@@ -260,7 +270,7 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
         {
             TipoDescarga.Audio => o.Audio.ToString().ToUpperInvariant(),
             TipoDescarga.Imagen => a.TieneVideo || a.TieneAudio ? "miniatura" : "foto",
-            _ => $"vídeo {(o.Alto is { } h ? h + "p" : o.Video.ToString().ToUpperInvariant())}"
+            _ => $"{(a.Directo ? "directo" : "vídeo")} {(o.Alto is { } h ? h + "p" : o.Video.ToString().ToUpperInvariant())}"
         } + (o.Fragmento != null ? ", fragmento" : "");
     }
 }

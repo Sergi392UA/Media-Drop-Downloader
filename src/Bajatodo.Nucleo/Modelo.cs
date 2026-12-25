@@ -27,6 +27,8 @@ public sealed record Opciones
     public bool SubtituloDentro { get; init; }
     public bool GuardarMiniatura { get; init; }
     [JsonIgnore] public (TimeSpan Inicio, TimeSpan Fin)? Fragmento { get; init; }
+    /// <summary>En un directo, bajar también lo ya emitido. Solo en las webs que lo permiten.</summary>
+    [JsonIgnore] public bool DesdeElPrincipio { get; init; }
     [JsonIgnore] public long? BytesPorSegundo { get; init; }
     [JsonIgnore] public NombreArchivo Nombre { get; init; }
 }
@@ -41,8 +43,21 @@ public sealed record Analisis(string Motor, Fallo Fallo, string Detalle)
     public DateOnly? Publicado { get; init; }
     public double? Segundos { get; init; }
     public bool Directo { get; init; }
-    /// <summary>Lista, canal o perfil: se elige qué bajar en la fase 5.</summary>
+    /// <summary>Lista, canal o perfil: se elige qué bajar de <see cref="Contenido"/>.</summary>
     public bool EsLista { get; init; }
+    public IReadOnlyList<Elemento> Contenido { get; init; } = [];
+    public IReadOnlyList<Seccion> Secciones { get; init; } = [];
+    /// <summary>Cuántas publicaciones tiene la lista entera, si la red lo dice.</summary>
+    public int? Total { get; init; }
+    public bool HayMas { get; init; }
+    /// <summary>Los números de los elementos son de archivos (un álbum) y no de publicaciones.</summary>
+    public bool PorArchivos { get; init; }
+    /// <summary>Qué posiciones de la lista hay que bajar, separadas por comas.</summary>
+    public string? Solo { get; init; }
+    /// <summary>La dirección a la que ha llevado el enlace, si no es la misma.</summary>
+    public Uri? Fuente { get; init; }
+    /// <summary>Sale de una lista y todavía no se ha abierto: la cola la busca cuando le toca.</summary>
+    public bool SinAbrir { get; init; }
     public int Elementos { get; init; }
     public bool TieneVideo { get; init; }
     public bool TieneAudio { get; init; }
@@ -71,13 +86,16 @@ public sealed record Busqueda(Uri Enlace, Red Red, Analisis Mejor, IReadOnlyList
     public string Clave => Mejor.Clave ?? Redes.Normalizar(Enlace);
 }
 
-public enum Etapa { Descargando, Convirtiendo, Guardando }
+public enum Etapa { Descargando, Convirtiendo, Guardando, Grabando }
 
 public sealed record Avance(Etapa Etapa, double? Fraccion)
 {
     public double? BytesPorSegundo { get; init; }
     public TimeSpan? Queda { get; init; }
     public int Hechos { get; init; }
+    /// <summary>De un directo: lo que ocupa y el tiempo que lleva.</summary>
+    public long Bytes { get; init; }
+    public TimeSpan Lleva { get; init; }
 }
 
 public sealed record Descarga(Fallo Fallo, string Detalle, IReadOnlyList<string> Archivos);

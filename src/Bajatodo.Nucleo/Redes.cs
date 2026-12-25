@@ -8,6 +8,8 @@ public sealed record Red(string Nombre, IReadOnlyList<string> Motores)
     public IReadOnlyList<string> Dominios { get; init; } = [];
     /// <summary>Motores que se prueban con la sesión del usuario, si no son los de siempre.</summary>
     public IReadOnlyList<string>? MotoresConSesion { get; init; }
+    /// <summary>Deja grabar un directo desde que empezó, y no solo desde ahora.</summary>
+    public bool DirectosDesdeElPrincipio { get; init; }
     /// <summary>Cookies que solo existen con la sesión iniciada. Vacío si no se conocen.</summary>
     public IReadOnlyList<string> CookiesSesion { get; init; } = [];
 
@@ -26,7 +28,7 @@ public sealed record Red(string Nombre, IReadOnlyList<string> Motores)
 public static class Redes
 {
     sealed record Forma(string Patron, string[] Motores);
-    sealed record Fila(string Red, string[] Dominios, string[] Motores, Forma[]? Formas = null, string[]? Sesion = null, string[]? ConSesion = null);
+    sealed record Fila(string Red, string[] Dominios, string[] Motores, Forma[]? Formas = null, string[]? Sesion = null, string[]? ConSesion = null, bool DesdeElPrincipio = false);
 
     static readonly Fila[] Tabla = Cargar();
 
@@ -65,7 +67,7 @@ public static class Redes
         return host + u.AbsolutePath.TrimEnd('/') + (q.Length > 0 ? "?" + q : "");
     }
 
-    static Red Crear(Fila f, string[] motores) => new(f.Red, motores) { Dominios = f.Dominios, MotoresConSesion = f.ConSesion, CookiesSesion = f.Sesion ?? [] };
+    static Red Crear(Fila f, string[] motores) => new(f.Red, motores) { Dominios = f.Dominios, MotoresConSesion = f.ConSesion, CookiesSesion = f.Sesion ?? [], DirectosDesdeElPrincipio = f.DesdeElPrincipio };
 
     /// <summary>Las redes en las que se sabe reconocer una sesión iniciada.</summary>
     public static IReadOnlyList<Red> ConSesion { get; } = [.. Tabla.Where(f => f.Sesion != null).Select(f => Crear(f, f.Motores))];

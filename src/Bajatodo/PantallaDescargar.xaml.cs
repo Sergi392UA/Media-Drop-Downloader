@@ -15,6 +15,8 @@ public partial class PantallaDescargar : UserControl
     public PantallaDescargar()
     {
         InitializeComponent();
+        // Al volver de una lista, el teclado no se queda en un botón que ya no se ve.
+        PLista.IsVisibleChanged += (_, e) => { if (e.NewValue is false && IsVisible) Dispatcher.InvokeAsync(Enfocar, System.Windows.Threading.DispatcherPriority.Loaded); };
         SizeChanged += (_, e) => { if (e.WidthChanged) Colocar(ActualWidth < AnchoMinimo); };
     }
 

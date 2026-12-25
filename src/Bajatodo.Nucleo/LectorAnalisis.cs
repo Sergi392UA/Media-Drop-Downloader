@@ -7,16 +7,16 @@ public static class LectorAnalisis
 {
     static readonly HashSet<string> Imagenes = new(["jpg", "jpeg", "png", "webp", "gif", "heic", "avif"], StringComparer.OrdinalIgnoreCase);
 
-    public static Analisis Leer(string motor, Salida s)
+    public static Analisis Leer(string motor, Salida s, int desde = 1)
     {
         if (s.Agotado) return new(motor, Fallo.TiempoAgotado, Fallos.Limpiar(s.Errores.Trim()));
-        try { return (Argumentos.EsYtDlp(motor) ? YtDlp(motor, s) : GalleryDl(motor, s)) ?? Fallido(motor, s.Errores); }
+        try { return (Argumentos.EsYtDlp(motor) ? YtDlp(motor, s, desde) : GalleryDl(motor, s, desde)) ?? Fallido(motor, s.Errores); }
         catch (Exception e) when (e is JsonException or InvalidOperationException or IndexOutOfRangeException) { return Fallido(motor, s.Errores); }
     }
 
     static Analisis Fallido(string motor, string errores) => new(motor, Fallos.Clasificar(errores), Fallos.Limpiar(errores.Trim()));
 
-    static Analisis? YtDlp(string motor, Salida s)
+    static Analisis? YtDlp(string motor, Salida s, int desde)
     {
         if (s.Codigo != 0 || s.Texto.Trim() is "" or "null") return null;
         using var doc = JsonDocument.Parse(s.Texto);
@@ -24,12 +24,12 @@ public static class LectorAnalisis
         bool conjunto = r.TryGetProperty("entries", out var e) && e.ValueKind == JsonValueKind.Array;
         var piezas = conjunto ? e.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object).ToArray() : [r];
         // Un carrusel trae sus elementos completos; una lista o un canal, solo los enlaces.
-        bool lista = piezas.Any(x => Texto(x, "_type") is "url" or "url_transparent");
+        bool lista = piezas.Any(x => Texto(x, "_type") is "url" or "url_transparent" or "playlist");
         if (motor == Argumentos.Fotos && !lista) piezas = [.. piezas.Where(x => HayLista(x, "formats") || HayLista(x, "thumbnails"))];
         if (piezas.Length == 0) return null;
         var v = piezas[0];
         var formatos = piezas.Select(Formatos).ToArray();
-        return new(motor, Fallo.Ninguno, Fallos.Limpiar(s.Errores.Trim()))
+        var a = new Analisis(motor, Fallo.Ninguno, Fallos.Limpiar(s.Errores.Trim()))
         {
             Titulo = Texto(r, "title") ?? Texto(v, "title"),
             Autor = Texto(v, "uploader") ?? Texto(v, "channel") ?? Texto(v, "uploader_id") ?? Texto(r, "uploader"),
@@ -37,7 +37,6 @@ public static class LectorAnalisis
             Publicado = DateOnly.TryParseExact(Texto(v, "upload_date"), "yyyyMMdd", out var dia) ? dia : null,
             Segundos = conjunto && piezas.Length > 1 ? null : Numero(v, "duration"),
             Directo = v.TryGetProperty("is_live", out var l) && l.ValueKind == JsonValueKind.True,
-            EsLista = lista,
             Elementos = piezas.Length,
             TieneVideo = formatos.Any(fs => fs.Any(f => Texto(f, "vcodec") != "none")),
             TieneAudio = formatos.Any(fs => fs.Any(f => Texto(f, "acodec") != "none")),
@@ -51,6 +50,7 @@ public static class LectorAnalisis
             Calidades = piezas.Select(LeerCalidades).FirstOrDefault(c => c.Count > 0) ?? [],
             Subtitulos = [.. LeerSubtitulos(v, "subtitles", false), .. LeerSubtitulos(v, "automatic_captions", true)]
         };
+        return lista ? LectorListas.YtDlp(a, r, desde) : a;
     }
 
     static JsonElement[] Formatos(JsonElement v) => HayLista(v, "formats") ? [.. v.GetProperty("formats").EnumerateArray()] : [];
@@ -73,7 +73,11 @@ public static class LectorAnalisis
     static string? ParaEnsenar(JsonElement v) => Miniaturas(v).Where(m => Numero(m, "width") >= 480)
         .OrderBy(m => Texto(m, "url")?.Contains(".webp") == true).ThenBy(m => Numero(m, "width")).Select(m => Texto(m, "url")).FirstOrDefault();
 
-    static Uri? Direccion(string? t) =>
+    /// <summary>Para la cuadrícula basta con una imagen de unos 300 píxeles.</summary>
+    internal static Uri? ParaLista(JsonElement v) => Direccion(Miniaturas(v).Where(m => Numero(m, "width") >= 240).OrderBy(m => Numero(m, "width")).Select(m => Texto(m, "url")).FirstOrDefault()
+        ?? Texto(v, "thumbnail") ?? Miniaturas(v).Select(m => Texto(m, "url")).LastOrDefault());
+
+    internal static Uri? Direccion(string? t) =>
         Uri.TryCreate(t, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp) ? u : null;
 
     /// <summary>El mismo orden que sigue yt-dlp con «vcodec:h264»: H.264 y, si no hay, el menos exigente.</summary>
@@ -110,7 +114,7 @@ public static class LectorAnalisis
     /// gallery-dl escribe una lista de mensajes: [2, datos] para el conjunto, [3, dirección, datos] por
     /// archivo, [6, dirección, datos] por enlace que lleva a otro y [-1, error] si algo falla.
     /// </summary>
-    static Analisis? GalleryDl(string motor, Salida s)
+    static Analisis? GalleryDl(string motor, Salida s, int desde)
     {
         if (s.Texto.Trim().Length == 0) return null;
         using var doc = JsonDocument.Parse(s.Texto);
@@ -124,22 +128,23 @@ public static class LectorAnalisis
                 ? $"\n[error] {Texto(error[1], "error")}: {Texto(error[1], "message")}" : ""));
         }
         var d = (archivos.Length > 0 ? archivos : enlaces)[0][2];
-        bool EsImagen(JsonElement m) => Imagenes.Contains(Texto(m[2], "extension") ?? "");
         bool EsSonido(JsonElement m) => Texto(m[2], "extension") is "mp3" or "m4a";
-        return new(motor, Fallo.Ninguno, Fallos.Limpiar(s.Errores.Trim()))
+        var a = new Analisis(motor, Fallo.Ninguno, Fallos.Limpiar(s.Errores.Trim()))
         {
-            Titulo = Texto(d, "title") ?? Texto(d, "description") ?? Texto(d, "content") ?? Texto(d, "desc") ?? Texto(d, "text"),
+            Titulo = LectorListas.Titular(d),
             Autor = Nombre(d, "author") ?? Nombre(d, "user") ?? Texto(d, "username") ?? Texto(d, "fullname"),
-            EsLista = archivos.Length == 0,
-            Elementos = archivos.Length + enlaces.Length,
+            Elementos = archivos.Length,
             TieneImagenes = archivos.Any(EsImagen),
             Miniatura = archivos.Where(EsImagen).Select(m => Direccion(m[1].GetString())).FirstOrDefault(),
             TamanoImagen = archivos.Where(EsImagen).Select(m => Medidas(m[2])).FirstOrDefault(),
             TieneVideo = archivos.Any(m => !EsImagen(m) && !EsSonido(m))
         };
+        return LectorListas.GalleryDl(a, mensajes, desde) ?? a;
     }
 
-    static string? Nombre(JsonElement d, string campo) => Texto(d, campo) ??
+    internal static bool EsImagen(JsonElement archivo) => Imagenes.Contains(Texto(archivo[2], "extension") ?? "");
+
+    internal static string? Nombre(JsonElement d, string campo) => Texto(d, campo) ??
         (d.TryGetProperty(campo, out var o) && o.ValueKind == JsonValueKind.Object
             ? Texto(o, "nick") ?? Texto(o, "nickname") ?? Texto(o, "displayName") ?? Texto(o, "name") ?? Texto(o, "uniqueId") ?? Texto(o, "handle") : null);
 

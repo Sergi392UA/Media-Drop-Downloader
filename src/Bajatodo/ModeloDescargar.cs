@@ -24,7 +24,8 @@ public sealed class ModeloDescargar : Observable
             Avisar(nameof(SeGuardaEn));
         };
         Buscar = new(() => _ = Lanzar());
-        Cancelar = new(() => { busqueda?.Cancel(); Fichas = []; Indice = 0; buscado = ""; Avisar(); });
+        AbrirLista = new(() => { if (Actual is { EsLista: true } f) Abrir(f); });
+        Cancelar = new(() => { busqueda?.Cancel(); Olvidar(); Fichas = []; Indice = 0; buscado = ""; Avisar(); });
         Reintentar = new(() => { if (Actual is { } f) _ = BuscarFicha(f, busqueda!.Token); });
         UsarSesion = new(() =>
         {
@@ -64,6 +65,7 @@ public sealed class ModeloDescargar : Observable
     public Orden Cancelar { get; }
     public Orden Reintentar { get; }
     public Orden UsarSesion { get; }
+    public Orden AbrirLista { get; }
     public Orden CopiarDetalle { get; }
     public Orden Anterior { get; }
     public Orden Siguiente { get; }
@@ -90,6 +92,16 @@ public sealed class ModeloDescargar : Observable
     public string Posicion => $"Enlace {indice + 1} de {Fichas.Count}";
     public string TextoDescargarTodas => $"Descargar los {Fichas.Count(f => f.SePuede)}";
     public bool SePuedenTodas => Fichas.Count(f => f.SePuede) > 1 && Actual?.SePuede == true;
+    public string TextoDescargar => Actual?.EnDirecto == true ? "Grabar" : "Descargar";
+    ModeloLista? lista;
+    /// <summary>La lista o el perfil que se está viendo en lugar de la ficha, o null.</summary>
+    public ModeloLista? ListaAbierta { get => lista; private set => Poner(ref lista, value); }
+
+    void Abrir(Ficha f) => ListaAbierta = f.Contenido ??= new(servicios, f.Busqueda!, () => ListaAbierta = null,
+        pedidos => { ListaAbierta = null; Encolar(pedidos); }, u => _ = BuscarEnlace(u.OriginalString));
+
+    void Olvidar() { ListaAbierta = null; foreach (var f in Fichas) f.Contenido?.Parar(); }
+
     public string SeGuardaEn => Actual is null ? "" : "Se guarda en " + Textos.Ruta(servicios.DestinoDe(Actual.Red));
 
     public async Task Lanzar()
@@ -104,6 +116,7 @@ public sealed class ModeloDescargar : Observable
         }
         busqueda?.Cancel();
         busqueda = new();
+        Olvidar();
         var testigo = busqueda.Token;
         Poner(ref texto, string.Join("\r\n", enlaces.Select(u => u.OriginalString)), nameof(Texto));
         buscado = texto.Trim();
@@ -131,6 +144,10 @@ public sealed class ModeloDescargar : Observable
         try { await f.Buscar(testigo, conSesion); } catch (OperationCanceledException) { return; }
         f.Repetida = f.SePuede && servicios.Ajustes.AvisarRepetidos && servicios.Historial.Ultima(f.Busqueda!.Clave) is { } antes
             ? $"Ya lo descargaste: {Textos.Dia(antes.Fecha, DateTime.Now).ToLower()} a las {antes.Fecha:H:mm}, en {antes.Formato}. Si lo descargas otra vez, no se sobrescribe." : "";
+        f.Contenido?.Parar();
+        f.Contenido = null;
+        // Con un solo enlace, la lista se abre sola.
+        if (f.EsLista && Fichas.Count == 1) Abrir(f);
         if (!f.Lista) servicios.Registro.Anotar($"Buscar en {f.Red}: {f.Busqueda!.Mejor.Fallo}", f.Detalle);
         Avisar();
     }
@@ -147,19 +164,28 @@ public sealed class ModeloDescargar : Observable
 
     void Anadir(IEnumerable<Ficha> fichas)
     {
-        int n = 0;
+        var pedidos = new List<(Busqueda, Opciones, byte[]?)>();
         Opciones? preferidas = null;
         foreach (var f in fichas.Where(f => f.SePuede && f.ErrorFragmento.Length == 0))
         {
             preferidas = f.Preferencias();
-            n++;
-            var o = f.Opciones() with { Nombre = servicios.Ajustes.Nombre, BytesPorSegundo = servicios.Ajustes.LimiteMB * 1048576L };
-            var e = Cola.Anadir(f.Busqueda!, o, servicios.DestinoDe(f.Red), x => Apuntar(x, f.DatosMiniatura));
+            pedidos.Add((f.Busqueda!, f.Opciones(), f.DatosMiniatura));
+        }
+        if (pedidos.Count == 0) return;
+        servicios.Cambiar(a => a with { UltimasOpciones = preferidas! });
+        Encolar(pedidos);
+    }
+
+    void Encolar(IReadOnlyList<(Busqueda, Opciones, byte[]?)> pedidos)
+    {
+        int n = pedidos.Count;
+        foreach (var (b, opciones, miniatura) in pedidos)
+        {
+            var o = opciones with { Nombre = servicios.Ajustes.Nombre, BytesPorSegundo = servicios.Ajustes.LimiteMB * 1048576L };
+            var e = Cola.Anadir(b, o, servicios.DestinoDe(b.Red.Nombre), x => Apuntar(x, miniatura));
             e.Cambio += () => { if (pantalla is null) AvisarCola(); else pantalla.Post(_ => AvisarCola(), null); };
             Tarjetas.Add(new TarjetaCola(Cola, e, servicios, t => { Tarjetas.Remove(t); AvisarCola(); }, () => ElegirCarpeta()));
         }
-        if (n == 0) return;
-        servicios.Cambiar(a => a with { UltimasOpciones = preferidas! });
         avisada = false;
         Cola.Arrancar();
         AvisarCola();

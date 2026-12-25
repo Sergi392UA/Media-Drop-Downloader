@@ -19,8 +19,8 @@ externos.
   claramente lo que no se haya podido probar.
 - Comprobar en la documentación actual las opciones de yt-dlp y gallery-dl.
 - Hablar en español y explicar los términos técnicos.
-- Hechas la 0 (motores), la 1 (núcleo), la 2 (pantalla Descargar y cola), la 3 (Historial y Ajustes) y la 4
-  (sesión de Firefox y cookies).
+- Hechas la 0 (motores), la 1 (núcleo), la 2 (pantalla Descargar y cola), la 3 (Historial y Ajustes), la 4
+  (sesión de Firefox y cookies) y la 5 (listas, perfiles, historias y directos).
 
 ## Núcleo (`src/Bajatodo.Nucleo`)
 
@@ -65,6 +65,18 @@ Resultados por red: `docs/compatibilidad.md`.
   con `DynamicResource`; con `StaticResource` no cambian al elegir otro aspecto.
 - No crear `App` en las pruebas: ejecuta el arranque y abre otra ventana.
 - La letra se toma de `src/Bajatodo/Fuentes/*.ttf`; si no está, se usa Segoe UI.
+
+## Listas y directos
+
+- `Analisis.Contenido` son los `Elemento` de una página de 30 (`LectorListas`). `Motores.Pagina` pide la siguiente.
+  La pantalla es `ModeloLista` + `PantallaLista`, que ocupa el sitio de Descargar.
+- Lo elegido entra en la cola como `SinAbrir` y se busca al llegarle el turno, con una pausa por red (`FrenoRedes.Turno`).
+  Lo que no tiene enlace propio se baja junto, por posiciones (`Analisis.Solo`).
+- Con un 429, la cola deja en pausa el resto de esa red.
+- `DescargaActiva.Grabar`: parar mata el motor y FFmpeg rehace el MP4. «Desde ahora» se graba en MPEG-TS, que aguanta
+  el corte; `QuitarUltimoFotograma` quita el que queda a medias. Un directo no se pausa ni ocupa turno.
+- Rangos: `-I 1:30` en yt-dlp incluye el 30; en gallery-dl `--post-range 1:30` no: escribir `1-30`.
+- En las pruebas de ventana, no pulsar «Pegar y buscar»: lee el portapapeles de quien las ejecuta.
 
 ## Sesión
 

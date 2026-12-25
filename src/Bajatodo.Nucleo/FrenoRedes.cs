@@ -3,11 +3,29 @@ using System.Collections.Concurrent;
 namespace Bajatodo.Nucleo;
 
 /// <summary>Cuando una red contesta «demasiadas peticiones», no se le pide nada más durante un rato.</summary>
-public sealed class FrenoRedes(TimeProvider? reloj = null)
+/// <param name="pausa">Lo mínimo entre dos peticiones seguidas de una lista a la misma red.</param>
+public sealed class FrenoRedes(TimeProvider? reloj = null, TimeSpan? pausa = null)
 {
     public static readonly TimeSpan Espera = TimeSpan.FromMinutes(10);
     readonly TimeProvider reloj = reloj ?? TimeProvider.System;
     readonly ConcurrentDictionary<string, DateTimeOffset> hasta = new();
+
+    readonly TimeSpan pausa = pausa ?? TimeSpan.FromSeconds(2);
+    readonly Dictionary<string, DateTimeOffset> turnos = [];
+
+    /// <summary>Espera el turno para pedir algo a esa red, con un poco de azar para no ir a golpe de reloj.</summary>
+    public async Task Turno(string red, CancellationToken cancelar)
+    {
+        TimeSpan espera;
+        lock (turnos)
+        {
+            var ahora = reloj.GetUtcNow();
+            var toca = turnos.TryGetValue(red, out var t) && t > ahora ? t : ahora;
+            turnos[red] = toca + pausa * (1 + Random.Shared.NextDouble() / 2);
+            espera = toca - ahora;
+        }
+        if (espera > TimeSpan.Zero) await Task.Delay(espera, cancelar);
+    }
 
     public void Anotar(string red, Fallo f)
     {

@@ -12,11 +12,12 @@
           <ProgressBar Margin="0,9,0,0" Value="{Binding Porcentaje, Mode=OneWay}" IsIndeterminate="{Binding SinPorcentaje}" AutomationProperties.Name="{Binding Titulo}"
                        Visibility="{Binding VerBarra, Converter={StaticResource HayAlgo}}" />
           <DockPanel Margin="0,3,-8,-6" Visibility="{Binding Fallida, Converter={StaticResource HayAlgo}, ConverterParameter=no}">
-            <Button DockPanel.Dock="Right" Style="{StaticResource Icono}" Content="{StaticResource IcoQuitar}" Command="{Binding Quitar}" ToolTip="Quitar de la cola" AutomationProperties.Name="{Binding Titulo, StringFormat=Quitar {0}}" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource Icono}" Content="{StaticResource IcoQuitar}" Command="{Binding Quitar}" ToolTip="Quitar de la cola" AutomationProperties.Name="{Binding Titulo, StringFormat=Quitar {0}}" Visibility="{Binding Grabando, Converter={StaticResource HayAlgo}, ConverterParameter=no}" />
             <Button DockPanel.Dock="Right" Style="{StaticResource Icono}" Content="{StaticResource IcoPausa}" Command="{Binding Pausar}" ToolTip="Pausar" AutomationProperties.Name="{Binding Titulo, StringFormat=Pausar {0}}" Visibility="{Binding SePuedePausar, Converter={StaticResource HayAlgo}}" />
             <Button DockPanel.Dock="Right" Style="{StaticResource Icono}" Content="{StaticResource IcoSeguir}" Command="{Binding Continuar}" ToolTip="Continuar" AutomationProperties.Name="{Binding Titulo, StringFormat=Continuar {0}}" Visibility="{Binding EnPausa, Converter={StaticResource HayAlgo}}" />
             <TextBlock Text="{Binding Texto}" Style="{StaticResource Menor}" VerticalAlignment="Center" />
           </DockPanel>
+          <Button Style="{StaticResource Boton}" MinHeight="36" Padding="14,0" Margin="0,10,0,0" HorizontalAlignment="Left" Content="Parar y guardar" Command="{Binding Parar}" AutomationProperties.Name="{Binding Titulo, StringFormat=Parar y guardar {0}}" Visibility="{Binding SePuedeParar, Converter={StaticResource HayAlgo}}" />
           <WrapPanel Margin="-6,4,0,-6" Visibility="{Binding Terminada, Converter={StaticResource HayAlgo}}">
             <Button Style="{StaticResource Llano}" Content="Abrir" Command="{Binding Abrir}" AutomationProperties.Name="{Binding Titulo, StringFormat=Abrir {0}}" />
             <Button Style="{StaticResource Llano}" Content="Ver en su carpeta" Command="{Binding Ensenar}" Margin="10,0,0,0" AutomationProperties.Name="{Binding Titulo, StringFormat=Ver en su carpeta {0}}" />
@@ -54,7 +55,10 @@
         </Grid>
 
         <Border Background="{DynamicResource Hueco}" CornerRadius="12" Padding="14,12" Margin="0,18,0,0" Visibility="{Binding Impedimento, Converter={StaticResource HayAlgo}}">
-          <TextBlock Text="{Binding Impedimento}" TextWrapping="Wrap" />
+          <StackPanel>
+            <TextBlock Text="{Binding Impedimento}" TextWrapping="Wrap" />
+            <Button Style="{StaticResource Boton}" MinHeight="44" Padding="16,0" Margin="0,12,0,2" HorizontalAlignment="Left" Content="Elegir qué descargar" Command="{Binding DataContext.AbrirLista, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+          </StackPanel>
         </Border>
 
         <Border Background="{DynamicResource Hueco}" CornerRadius="12" Padding="14,10" Margin="0,18,0,0" Visibility="{Binding Repetida, Converter={StaticResource HayAlgo}}">
@@ -77,6 +81,10 @@
             <StackPanel Visibility="{Binding VerFormatos, Converter={StaticResource HayAlgo}}">
               <TextBlock Text="Formato" Style="{StaticResource Menor}" Margin="0,0,0,6" />
               <ComboBox ItemsSource="{Binding Formatos}" SelectedItem="{Binding Formato}" AutomationProperties.Name="Formato" />
+            </StackPanel>
+            <StackPanel Visibility="{Binding VerInicios, Converter={StaticResource HayAlgo}}">
+              <TextBlock Text="Grabar" Style="{StaticResource Menor}" Margin="0,0,0,6" />
+              <ComboBox ItemsSource="{Binding Inicios}" SelectedItem="{Binding Inicio}" AutomationProperties.Name="Desde cuándo grabar" />
             </StackPanel>
             <StackPanel Visibility="{Binding VerSubtitulos, Converter={StaticResource HayAlgo}}">
               <TextBlock Text="Subtítulos" Style="{StaticResource Menor}" Margin="0,0,0,6" />
@@ -106,7 +114,9 @@
   </UserControl.Resources>
 
   <!-- El margen negativo deja sitio al marco del foco, que sobresale. -->
-  <ScrollViewer x:Name="Todo" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="-6" Padding="6">
+  <Grid>
+  <b:PantallaLista x:Name="PLista" DataContext="{Binding ListaAbierta}" Visibility="{Binding DataContext.ListaAbierta, RelativeSource={RelativeSource AncestorType=b:PantallaDescargar}, Converter={StaticResource HayAlgo}}" />
+  <ScrollViewer x:Name="Todo" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="-6" Padding="6" Visibility="{Binding ListaAbierta, Converter={StaticResource HayAlgo}, ConverterParameter=no}">
     <Grid x:Name="Contenido">
       <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
@@ -146,7 +156,7 @@
 
               <!-- Pie -->
               <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" Visibility="{Binding Actual.SePuede, Converter={StaticResource HayAlgo}, FallbackValue=Collapsed}">
-                <Button DockPanel.Dock="Right" Style="{StaticResource Principal}" Content="Descargar" Command="{Binding Descargar}" IsEnabled="{Binding Actual.FragmentoBien, FallbackValue=True}" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource Principal}" Content="{Binding TextoDescargar}" Command="{Binding Descargar}" IsEnabled="{Binding Actual.FragmentoBien, FallbackValue=True}" />
                 <Button DockPanel.Dock="Right" Style="{StaticResource Boton}" MinHeight="48" Padding="18,0" Margin="0,0,10,0" Content="{Binding TextoDescargarTodas}" Command="{Binding DescargarTodas}" Visibility="{Binding SePuedenTodas, Converter={StaticResource HayAlgo}}" />
                 <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                   <TextBlock Text="{Binding Actual.ErrorFragmento, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Visibility="{Binding Actual.ErrorFragmento, Converter={StaticResource HayAlgo}, FallbackValue=Collapsed}" />
@@ -201,4 +211,5 @@
       </Grid>
     </Grid>
   </ScrollViewer>
+  </Grid>
 </UserControl>

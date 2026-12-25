@@ -36,7 +36,7 @@ public sealed class Motores(Ubicaciones sitio, FrenoRedes? freno = null)
         return new(enlace, red, intentos.OrderBy(a => Array.IndexOf(utiles, a.Fallo)).First(), intentos) { Sesion = sesion };
     }
 
-    public async Task<Analisis> Analizar(string motor, Uri enlace, CancellationToken cancelar = default, Sesion? sesion = null)
+    public async Task<Analisis> Analizar(string motor, Uri enlace, CancellationToken cancelar = default, Sesion? sesion = null, int desde = 1, bool porArchivos = false, int salto = 0)
     {
         if (motor == LectorReddit.Motor)
         {
@@ -46,8 +46,32 @@ public sealed class Motores(Ubicaciones sitio, FrenoRedes? freno = null)
             var v = await Analizar(Argumentos.YtDlp, publico.Video, cancelar);
             return v with { Motor = motor, Video = publico.Video, Titulo = publico.Titulo, Autor = publico.Autor, Clave = null };
         }
-        return LectorAnalisis.Leer(motor, await Lanzar(motor, Argumentos.Analizar(motor, enlace), Redes.Identificar(enlace), sesion,
-            limite: LimiteAnalisis, cancelar: cancelar));
+        var a = LectorAnalisis.Leer(motor, await Lanzar(motor, Argumentos.Analizar(motor, enlace, desde, porArchivos), Redes.Identificar(enlace), sesion,
+            limite: LimiteAnalisis, cancelar: cancelar), desde);
+        // gallery-dl contesta a un perfil con la dirección de sus publicaciones: se sigue, como mucho dos veces.
+        if (motor == Argumentos.GalleryDl && salto < 2 && a.Contenido is [{ Clase: ClaseElemento.Lista, Enlace: { } otra }] && otra != enlace)
+            return await Analizar(motor, otra, cancelar, sesion, desde, porArchivos, salto + 1) is var b ? b with { Fuente = b.Fuente ?? otra } : a;
+        // Instagram dice que la cuenta no existe a quien no ha iniciado sesión.
+        if (sesion is null && a.Fallo == Fallo.Eliminado && a.Detalle.Contains("user could not be found")) return a with { Fallo = Fallo.RequiereSesion };
+        return a;
+    }
+
+    /// <summary>Las publicaciones siguientes de una lista ya buscada.</summary>
+    public async Task<Analisis> Pagina(Busqueda b, int desde, CancellationToken cancelar = default)
+    {
+        if (Freno.Queda(b.Red.Nombre) != null) return new(b.Mejor.Motor, Fallo.DemasiadasPeticiones, "");
+        await Freno.Turno(b.Red.Nombre, cancelar);
+        var a = await Analizar(b.Mejor.Motor, b.Mejor.Fuente ?? b.Enlace, cancelar, b.Sesion, desde, b.Mejor.PorArchivos);
+        Freno.Anotar(b.Red.Nombre, a.Fallo);
+        return a;
+    }
+
+    /// <summary>Abre una publicación elegida en una lista, dejando una pausa para no agobiar a la red.</summary>
+    internal async Task<Busqueda> Abrir(Busqueda b, CancellationToken cancelar)
+    {
+        await Freno.Turno(b.Red.Nombre, cancelar);
+        var r = await Buscar(b.Enlace, cancelar, b.Sesion);
+        return r with { Mejor = r.Mejor with { Titulo = r.Mejor.Titulo ?? b.Mejor.Titulo, Autor = r.Mejor.Autor ?? b.Mejor.Autor, Publicado = r.Mejor.Publicado ?? b.Mejor.Publicado } };
     }
 
     /// <summary>Lanza un motor de descarga, con la sesión del usuario si se ha pedido. La copia de las cookies se borra al terminar.</summary>

@@ -10,13 +10,13 @@ public sealed class Servicios : IDisposable
     readonly string? destinoFijo;
     readonly string programa;
 
-    public Servicios(Ubicaciones sitio, string? destinoFijo = null, Func<Motores, Actualizador>? actualizador = null, string? carpetaFirefox = null)
+    public Servicios(Ubicaciones sitio, string? destinoFijo = null, Func<Motores, Actualizador>? actualizador = null, string? carpetaFirefox = null, FrenoRedes? freno = null)
     {
         this.destinoFijo = destinoFijo;
         programa = sitio.Programa;
         archivo = new(sitio);
         Ajustes = archivo.Leer();
-        Motores = new(sitio);
+        Motores = new(sitio, freno);
         Historial = new(sitio);
         Sesiones = new(sitio, carpetaFirefox);
         Registro = new(sitio);
