@@ -106,7 +106,17 @@ public sealed partial class PruebasTeclado
         p.EnAjustes = true;
         for (int i = 0; i < 100 && p.Ajustes.Motores.Any(f => !f.Leida); i++) await Task.Delay(100);
         await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-        RecorrerPantalla("ajustes", v.PAjustes, () => Hijos(v.PAjustes).OfType<Button>().First().Focus(), 12);
+        var version = p.Ajustes.Version;
+        var nueva = PruebasActualizar.Hacer("1.4.0", PruebasActualizar.Zip("1.4.0")) with { Novedades = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(EnElProyecto("portable/news.json")))! };
+        var hecho = new EstadoCambio("1.2.0", "1.3.0", PasoCambio.Hecha) { Datos = new("", null) };
+        // Las cuatro tarjetas de la versión, además de la de siempre.
+        (string Nombre, Action Poner)[] tarjetasVersion = [("versión nueva", () => version.Ensenar(nueva, null)), ("actualizando", () => version.Ensenar(nueva, null, true)), ("actualizada", () => version.Ensenar(null, hecho)), ("fallo al actualizar", () => version.Ensenar(nueva, hecho with { Paso = PasoCambio.Fallida, Motivo = MotivoFallo.NoArranca })), ("ajustes", () => version.Ensenar(null, null))];
+        foreach (var (nombre, poner) in tarjetasVersion)
+        {
+            poner();
+            await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            RecorrerPantalla(nombre, v.PAjustes, () => Hijos(v.PAjustes).OfType<Button>().First(b => b.IsVisible).Focus(), 12);
+        }
 
         p.EnDescargar = true;
         m.Texto = "https://falso.test/lista";
@@ -170,7 +180,8 @@ public sealed partial class PruebasTeclado
             // Nada de lo que ya estaba escrito se queda en el idioma anterior.
             foreach (var t in idioma == "es" ? [] : Hijos(v).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0 && !Inventado().IsMatch(t.Text)))
                 if (Idiomas.Leer(idioma).FirstOrDefault(f => f.Key.Split('{')[0] is { Length: > 5 } c && t.Text.StartsWith(c) && !f.Value.StartsWith(c)).Key != null) cortados.Add($"{idioma}, {nombre}, sin traducir: {t.Text}");
-            foreach (int ancho in new[] { 760, 1280 })
+            // En las tarjetas de la versión las columnas miden casi lo mismo en los dos: con uno basta.
+            foreach (int ancho in tarjetasVersion[..^1].Any(t => t.Nombre == nombre) ? [1280] : new[] { 760, 1280 })
             {
                 v.Width = ancho;
                 await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
@@ -186,7 +197,7 @@ public sealed partial class PruebasTeclado
             System.Globalization.CultureInfo.CurrentCulture = Idiomas.Cultura; // Como hace App: WPF la usa para dibujar las cifras.
             v = v.Rehacer();
             Assert.Equal((fichas, tarjetas, i.DeDerechaAIzquierda), (m.Fichas.Count, m.Tarjetas.Count, v.FlowDirection == FlowDirection.RightToLeft));
-            foreach (var (nombre, poner) in new (string, Action)[] { ("lista", () => p.EnDescargar = true), ("aviso", () => m.ListaAbierta!.Volver.Execute(null)), ("descargar", () => m.Siguiente.Execute(null)), ("spotify", () => { m.Siguiente.Execute(null); m.AbrirLista.Execute(null); }), ("por día", () => p.EnHistorial = true), ("historial", () => h.Vista = h.Vistas[0]), ("colección", () => h.AbrirColeccion(c.Id)), ("colección entera", () => h.Etiquetas.Modo = h.Etiquetas.Modos[1]), ("ajustes", () => p.EnAjustes = true) })
+            foreach (var (nombre, poner) in ((string, Action)[])[("lista", () => p.EnDescargar = true), ("aviso", () => m.ListaAbierta!.Volver.Execute(null)), ("descargar", () => m.Siguiente.Execute(null)), ("spotify", () => { m.Siguiente.Execute(null); m.AbrirLista.Execute(null); }), ("por día", () => p.EnHistorial = true), ("historial", () => h.Vista = h.Vistas[0]), ("colección", () => h.AbrirColeccion(c.Id)), ("colección entera", () => h.Etiquetas.Modo = h.Etiquetas.Modos[1]), ("versión nueva", () => { p.EnAjustes = true; tarjetasVersion[0].Poner(); }), .. tarjetasVersion[1..]])
             {
                 poner();
                 await Revisar(i.Codigo, nombre);
@@ -278,10 +289,6 @@ public sealed partial class PruebasTeclado
         }
         Idiomas.PonerEnEsteHilo(null);
         trozo.Volver.Execute(null);
-        Assert.True(cortados.Count == 0, string.Join("\n", cortados));
-
-        Assert.True(alDibujar.Count == 0, string.Join("\n\n", alDibujar.Take(3)));
-
         paso = "cerrar";
         await m.Cola.Cerrar();
         paso = "cerrar ventana";
@@ -289,12 +296,17 @@ public sealed partial class PruebasTeclado
         paso = "esperar";
         await Task.Delay(300);
         paso = "borrar";
+        // Al final: si fallan antes de cerrar, el banco espera a la ventana, la ventana al banco, y no se llega a ver por qué.
+        Assert.True(cortados.Count == 0, string.Join("\n", cortados));
+        Assert.True(alDibujar.Count == 0, string.Join("\n\n", alDibujar.Take(3)));
     }
 
     /// <summary>Los nombres de mentira que empiezan como un texto de la aplicación.</summary>
     [System.Text.RegularExpressions.GeneratedRegex(@"^(Título ñ|Canción \d)")] private static partial System.Text.RegularExpressions.Regex Inventado();
 
     /// <summary>Si a un texto de una sola línea le falta sitio a lo ancho en alguno de sus padres.</summary>
+    static string EnElProyecto(string f) { for (var d = new DirectoryInfo(AppContext.BaseDirectory); ; d = d.Parent!) if (File.Exists(Path.Combine(d.FullName, f))) return Path.Combine(d.FullName, f); }
+
     static bool Recortado(TextBlock t)
     {
         var m = new TextBlock { Text = t.Text, FontFamily = t.FontFamily, FontSize = t.FontSize, FontWeight = t.FontWeight, Language = t.Language };

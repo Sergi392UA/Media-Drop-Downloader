@@ -14,6 +14,9 @@ const string Ayuda = """
       spotify <enlace> [--solo-leer] [--desde 1] [--cuantas 20] [--guardar archivo.json]
                                                busca las canciones en YouTube Music, sin descargarlas
       repasar <archivo.json>                   vuelve a puntuar lo guardado, sin internet
+      crear-clave <privada.pem> <publica.txt>  la pareja de claves con la que se firman las versiones
+      firmar <app.zip> <privada.pem> <news.json> [publica.txt]
+                                               crea el .sig de una versión y comprueba que la aplicación lo aceptaría
 
     Opciones de descargar:
       --formato mp4|mkv|webm|mov|mp3|m4a|opus|flac|wav|original|jpg|png   (jpg y png: solo la imagen)
@@ -24,8 +27,10 @@ const string Ayuda = """
       --pausa 40          pausa al llegar al 40 % y continúa solo (para probar la pausa)
     """;
 
-if (args.Length < 2 || args[0] is not ("analizar" or "descargar" or "probar" or "spotify" or "repasar")) { Console.WriteLine(Ayuda); return 2; }
+if (args.Length < 2 || args[0] is not ("analizar" or "descargar" or "probar" or "spotify" or "repasar" or "crear-clave" or "firmar")) { Console.WriteLine(Ayuda); return 2; }
 
+if (args[0] == "crear-clave" && args.Length == 3) return Firma.Crear(args[1], args[2]);
+if (args[0] == "firmar" && args.Length is 4 or 5) return Firma.Firmar(args[1], args[2], args[3], args.ElementAtOrDefault(4));
 if (args[0] == "repasar") return Spotify.Repasar(args[1]);
 
 using var ctrlC = new CancellationTokenSource();

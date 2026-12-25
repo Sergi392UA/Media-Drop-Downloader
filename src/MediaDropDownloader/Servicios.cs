@@ -10,9 +10,10 @@ public sealed class Servicios : IDisposable
     readonly string? destinoFijo;
     readonly string programa, temporal;
 
-    public Servicios(Ubicaciones sitio, string? destinoFijo = null, Func<Motores, Actualizador>? actualizador = null, string? carpetaNavegadores = null, FrenoRedes? freno = null)
+    public Servicios(Ubicaciones sitio, string? destinoFijo = null, Func<Motores, Actualizador>? actualizador = null, string? carpetaNavegadores = null, FrenoRedes? freno = null, ActualizadorApp? version = null)
     {
         this.destinoFijo = destinoFijo;
+        Sitio = sitio;
         programa = sitio.Programa;
         temporal = sitio.Temporal;
         archivo = new(sitio);
@@ -22,6 +23,7 @@ public sealed class Servicios : IDisposable
         Sesiones = new(sitio, new(carpetaNavegadores));
         Registro = new(sitio);
         Actualizador = actualizador?.Invoke(Motores) ?? new(Motores);
+        Version = version ?? new(AppContext.BaseDirectory);
     }
 
     public Motores Motores { get; }
@@ -29,6 +31,11 @@ public sealed class Servicios : IDisposable
     public Sesiones Sesiones { get; }
     public Registro Registro { get; }
     public Actualizador Actualizador { get; }
+    /// <summary>El de la propia aplicación.</summary>
+    public ActualizadorApp Version { get; }
+    public Ubicaciones Sitio { get; }
+    /// <summary>Con qué se ha abierto la aplicación, para volver a abrirla igual al actualizarla.</summary>
+    public IReadOnlyList<string> Argumentos { get; init; } = [];
     public Ajustes Ajustes { get; private set; }
     public event Action? CambioAjustes;
 

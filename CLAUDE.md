@@ -55,7 +55,8 @@ powershell -ExecutionPolicy Bypass -File publish.ps1                            
 ## Paquete portable
 
 - Los guiones solo borran dentro de `artifacts/`. En `releases/` y `publicado/` (la de antes) no: ahí la persona guarda y abre cosas suyas.
-- `publish.ps1` crea `releases/Media-Drop-Downloader-<versión>-win-x64.zip` y su `.sha256`. La versión está en
+- `publish.ps1` crea en `releases/` el ZIP completo y otro acabado en `-app.zip`, sin motores, con sus `.sha256` y la firma `.sig` del
+  segundo. En GitHub se suben los cinco. Novedades en `portable/news.json`, en los diez idiomas. La versión está en
   `Directory.Build.props`. Los textos del paquete están en `portable/`. El `.ps1` va en UTF-8 con BOM: PowerShell 5.1
   estropea las tildes sin él.
 - Un solo `.exe` con .NET dentro y cinco `.dll` de WPF al lado. No meterlas dentro: Windows las extraería en TEMP.
@@ -113,7 +114,7 @@ Resultados por red: `docs/compatibility.md`.
 - Rangos: `-I 1:30` en yt-dlp incluye el 30; en gallery-dl `--post-range 1:30` no: escribir `1-30`.
 - En las pruebas de ventana, no pulsar «Pegar y buscar»: lee el portapapeles de quien las ejecuta.
 
-## Spotify (1.3, en marcha: apartado 13 de la especificación; hechas las fases A, B, C, D, E y F)
+## Spotify (1.3, apartado 13 de la especificación; hechas las fases de la A a la G)
 
 - `LectorSpotify` lee solo los títulos en `open.spotify.com/embed/...`: una petición, sin cookies y sin usar ni guardar la
   clave que trae la página. Contesta 200 aunque la lista no exista o sea privada: el 404 va dentro, en `pageProps.status`.
@@ -193,6 +194,22 @@ Resultados por red: `docs/compatibility.md`.
   En una canción, vaciar una casilla quita la etiqueta; en toda la colección, lo vacío no se toca.
 - En una colección de música el panel sustituye al detalle; las acciones están en su botón «…» y en el botón derecho.
 - `PruebasEtiquetas` usa el FFmpeg de `engines/bin` y se salta si no está. El resto de pruebas no lo necesita.
+
+## Actualizar la aplicación (1.3)
+
+- `ActualizadorApp` busca, baja, comprueba y prepara; `Relevo` cambia los archivos con la aplicación cerrada, y es siempre la versión
+  ANTERIOR abierta desde `update/previous`; `Cambio` sabe poner y deshacer desde cualquier punto. La pantalla es `ModeloVersion`.
+- Las dos versiones se hablan con `--update-step apply|back|repair`, `--just-updated`, `--self-test` (contesta 42) y `update/state.json`. No
+  cambiar nunca esos nombres; al estado solo se le añaden datos.
+- `Programa.Main` mira el estado antes de tocar WPF: si se cortó a mitad, abre el relevo con `repair`.
+- La versión nueva no se da por buena hasta que enseña su ventana (`ModeloVersion.YaFunciona`). Si no, a los 90 segundos se deshace todo,
+  también el historial y los ajustes.
+- `Paquete.Propios` es la lista cerrada de archivos. Si WPF o las licencias cambian, hay que tocarla: `publish.ps1` falla si no coincide.
+- La clave privada está en `%USERPROFILE%\.media-drop-downloader`, fuera del repositorio. No enseñarla, no copiarla, no crear otra: los
+  programas ya instalados solo aceptan la suya. La pública es `Core/update-key.txt`.
+- Para probar una actualización sin publicar: compilar con `-p:ServidorDePrueba=true -p:ClaveDeActualizacion=<otra>` y otra `-p:Version`. La
+  variable `MDD_SERVIDOR` dice la carpeta que hace de GitHub. `publish.ps1` no lo activa nunca.
+- `TraerDatos` copia primero el historial de la otra carpeta y suma sobre la copia. La antigua no se abre para escribir.
 
 ## Datos (`data/`)
 

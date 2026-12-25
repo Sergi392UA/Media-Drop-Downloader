@@ -11,7 +11,8 @@ many other sites. Paste the link, choose the quality and download.
 
 ## How to use it
 
-1. Download the ZIP whose name ends in `win-x64.zip`.
+1. Download the ZIP whose name ends in `win-x64.zip`. The one ending in `-app.zip` is what the app uses to update itself,
+   and it doesn't include the engines.
 2. Extract all of it: right-click, “Extract All”. Don't open the app from inside the ZIP.
 3. Put the folder somewhere you can write to, such as Documents or a USB drive, and open `MediaDropDownloader.exe`.
 
@@ -33,6 +34,8 @@ signed (signing costs money). In “Windows protected your PC”, press “More 
 - Custom file names and seven color themes, light and dark.
 - Ten languages: English, Spanish, Simplified Chinese, Hindi, Arabic, French, Bengali, Portuguese, Russian and
   Indonesian. It starts in the language of your Windows, and you can change it in Settings.
+- It tells you when there's a new version and updates itself if you ask it to, without touching your downloads or data.
+  You can go back to the previous one.
 - Everything stays in its own folder: settings, history and downloads.
 
 ![Color themes in Settings](docs/images/settings.png)
@@ -45,16 +48,28 @@ signed (signing costs money). In “Windows protected your PC”, press “More 
 - It downloads nothing from Spotify and isn't related to that company. It only reads the titles there.
 - It doesn't collect statistics or ask for passwords.
 
+## What it connects to
+
+- The site of the link you paste.
+- `open.spotify.com` and YouTube Music, only for Spotify links: it reads the titles once, without cookies or an account.
+- GitHub, once a day, to see if there's a new version. You can turn this off in Settings, under “Tell me when there's a new
+  version”.
+- The engines' official pages, once a day, for the same reason.
+
+It never installs anything without asking. A new version is only installed if it carries this app's signature, and if it
+doesn't open, the app goes back to the one you had.
+
 Some things haven't been tested yet, such as real accounts. They're listed in
 [docs/compatibility.md](docs/compatibility.md) (in Spanish), with the results for each site.
 
 Only save content that's yours or that you have permission to save. Downloading while signed in may go against each
 site's terms of use.
 
-## Coming from Bajatodo 1.1
+## Coming from 1.2 or Bajatodo
 
-This app used to be called Bajatodo. To keep your settings and history, copy the `datos` and `downloads` folders from
-the old folder into the new one **before opening the new version for the first time**.
+Version 1.2 doesn't tell you about new versions. Download the ZIP, extract it to a different folder and, in Settings, press
+“Bring my data” and choose the old folder. Your history, collections and settings are copied, and the old folder isn't
+changed. Don't delete it: your downloads are still inside. This also works with 1.1, when the app was called Bajatodo.
 
 ## Translations
 

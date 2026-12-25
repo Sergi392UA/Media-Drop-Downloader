@@ -19,7 +19,10 @@ public sealed class ModeloPrincipal : Observable
         Descargar.VerColeccion = id => { EnHistorial = true; Historial.AbrirColeccion(id); };
         // Si no se está viendo, se lee al entrar.
         Descargar.AlGuardar += () => { if (EnHistorial) Historial.Refrescar(); };
-        Ajustes.PropertyChanged += (_, _) => { Avisar(nameof(EstadoMotores)); Avisar(nameof(FechaMotores)); };
+        Ajustes.PropertyChanged += (_, _) => { Avisar(nameof(EstadoMotores)); Avisar(nameof(FechaMotores)); Avisar(nameof(EstadoEntero)); };
+        Ajustes.Version.PropertyChanged += (_, _) => { Avisar(nameof(EstadoVersion)); Avisar(nameof(EstadoEntero)); };
+        Ajustes.Version.PausarDescargas = Descargar.PausarParaActualizar;
+        Ajustes.Version.AlTraerHistorial = () => Historial.Refrescar();
         IrAAjustes = Descargar.IrAAjustes = new(() => EnAjustes = true);
     }
 
@@ -59,4 +62,6 @@ public sealed class ModeloPrincipal : Observable
 
     public string EstadoMotores => Ajustes.EstadoCorto;
     public string FechaMotores => Ajustes.Comprobado;
+    public string EstadoVersion => Ajustes.Version.EstadoCorto;
+    public string EstadoEntero => Textos.Unir(EstadoVersion, EstadoMotores);
 }

@@ -19,8 +19,9 @@
         <RadioButton DockPanel.Dock="Top" Style="{StaticResource Seccion}" Content="{b:T 'Descargar'}" IsChecked="{Binding EnDescargar}" />
         <RadioButton Style="{StaticResource Seccion}" DockPanel.Dock="Top" Content="{b:T 'Historial'}" IsChecked="{Binding EnHistorial}" />
         <RadioButton Style="{StaticResource Seccion}" DockPanel.Dock="Top" Content="{b:T 'Ajustes'}" IsChecked="{Binding EnAjustes}" />
-        <Button DockPanel.Dock="Bottom" Style="{StaticResource Llano}" Command="{Binding IrAAjustes}" ToolTip="{b:T 'Ver los motores en Ajustes'}" Padding="14,8" AutomationProperties.Name="{Binding EstadoMotores}" AutomationProperties.HelpText="{b:T 'Ver los motores en Ajustes'}">
+        <Button DockPanel.Dock="Bottom" Style="{StaticResource Llano}" Command="{Binding IrAAjustes}" ToolTip="{b:T 'Ver los motores en Ajustes'}" Padding="14,8" AutomationProperties.Name="{Binding EstadoEntero}" AutomationProperties.HelpText="{b:T 'Ver los motores en Ajustes'}">
           <StackPanel>
+            <TextBlock Text="{Binding EstadoVersion}" Style="{StaticResource Menor}" Foreground="{DynamicResource Enlace}" Visibility="{Binding EstadoVersion, Converter={StaticResource HayAlgo}}" />
             <TextBlock Text="{Binding EstadoMotores}" Style="{StaticResource Menor}" Foreground="{DynamicResource Texto2}" FontWeight="Normal" />
             <TextBlock Text="{Binding FechaMotores}" Style="{StaticResource Menor}" Foreground="{DynamicResource Texto2}" FontWeight="Normal" />
           </StackPanel>

@@ -1,12 +1,15 @@
 ﻿<#
-Genera el ZIP portable en la carpeta «releases».
+Genera en «releases» los dos ZIP de una versión: el completo y el que usa la aplicación para actualizarse, sin los motores.
 
   powershell -ExecutionPolicy Bypass -File publish.ps1               pasa las pruebas y crea el ZIP
   powershell -ExecutionPolicy Bypass -File publish.ps1 -SinPruebas   solo crea el ZIP
 
 Necesita el SDK de .NET 10 y los cinco motores en engines\bin.
+
+El de actualizar se firma con la clave privada de «-Clave», que está fuera del repositorio. Sin ella se crea solo el completo.
+Las novedades que enseña la aplicación están en portable\news.json. En GitHub hay que subir los cinco archivos.
 #>
-param([switch]$SinPruebas)
+param([switch]$SinPruebas, [string]$Clave = (Join-Path $env:USERPROFILE '.media-drop-downloader\update-private-key.pem'))
 $ErrorActionPreference = 'Stop'
 $raiz = $PSScriptRoot
 $salida = Join-Path $raiz 'releases'
@@ -61,20 +64,27 @@ foreach ($n in 'README.txt', 'LEEME.txt') {
 
 # ---------- ZIP ----------
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
-$zip = Join-Path $salida "Media-Drop-Downloader-$version-win-x64.zip"
-if (Test-Path $zip) { Remove-Item $zip }
-$z = [IO.Compression.ZipFile]::Open($zip, 'Create')
-try {
-    foreach ($f in Get-ChildItem $carpeta -Recurse -File) {
-        # A mano y no con Compress-Archive, que escribe las rutas con «\» y algunos programas no las entienden.
-        $nombre = 'Media Drop Downloader/' + $f.FullName.Substring($carpeta.Length + 1).Replace('\', '/')
-        [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $f.FullName, $nombre, 'Optimal')
-    }
-} finally { $z.Dispose() }
-$suma = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-[IO.File]::WriteAllText("$zip.sha256", "$suma *$(Split-Path $zip -Leaf)`n")
-
 $mb = { param($x) '{0:N0} MB' -f ($x / 1MB) }
-"`nListo: $zip"
-"ZIP: $(& $mb (Get-Item $zip).Length). Extraído: $(& $mb (Get-ChildItem $carpeta -Recurse -File | Measure-Object Length -Sum).Sum)"
-"SHA-256: $suma"
+function New-Zip([string]$Nombre, $Archivos) {
+    $zip = Join-Path $salida $Nombre
+    foreach ($f in $zip, "$zip.sha256", "$zip.sig") { if (Test-Path $f) { Remove-Item $f } }
+    $z = [IO.Compression.ZipFile]::Open($zip, 'Create')
+    try {
+        foreach ($f in $Archivos) {
+            # A mano y no con Compress-Archive, que escribe las rutas con «\» y algunos programas no las entienden.
+            $dentro = 'Media Drop Downloader/' + $f.FullName.Substring($carpeta.Length + 1).Replace('\', '/')
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $f.FullName, $dentro, 'Optimal')
+        }
+    } finally { $z.Dispose() }
+    $suma = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+    [IO.File]::WriteAllText("$zip.sha256", "$suma *$Nombre`n")
+    Write-Host "`nListo: $zip"
+    Write-Host "ZIP: $(& $mb (Get-Item $zip).Length). Extraído: $(& $mb ($Archivos | Measure-Object Length -Sum).Sum)"
+    Write-Host "SHA-256: $suma"
+    $zip
+}
+$todos = Get-ChildItem $carpeta -Recurse -File
+[void](New-Zip "Media-Drop-Downloader-$version-win-x64.zip" $todos)
+if (-not (Test-Path $Clave)) { Write-Warning "Sin la clave privada ($Clave) no se crea el ZIP de actualizar: la aplicación no lo aceptaría."; return }
+$app = New-Zip "Media-Drop-Downloader-$version-win-x64-app.zip" ($todos | Where-Object { -not $_.FullName.StartsWith("$nuevoBin\") })
+Invoke-Dotnet run --project (Join-Path $raiz 'src\MediaDropDownloader.Console') -c Release -- firmar $app $Clave (Join-Path $raiz 'portable\news.json')

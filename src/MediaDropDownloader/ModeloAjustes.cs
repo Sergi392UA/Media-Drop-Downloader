@@ -62,6 +62,7 @@ public sealed class ModeloAjustes : Observable
     {
         this.s = s;
         this.cola = cola;
+        Version = new(s, cola, () => ocupado) { AlTraer = () => Avisar() };
         Motores = [.. Actualizador.Todos.Select(m => new FilaMotor(m, f => _ = Actualizar(f), f => _ = Restaurar(f)))];
         foreach (var f in Motores) f.Nueva = s.Ajustes.MotoresNuevos.GetValueOrDefault(f.Nombre);
         Sesiones = Filas();
@@ -78,6 +79,7 @@ public sealed class ModeloAjustes : Observable
         CarpetaWindows = new(() => PonerCarpeta(s.DescargasDeWindows));
     }
 
+    public ModeloVersion Version { get; }
     public Orden BuscarActualizaciones { get; }
     public Orden CambiarCarpeta { get; }
     public Orden CarpetaNormal { get; }
@@ -191,8 +193,7 @@ public sealed class ModeloAjustes : Observable
     public Eleccion<string?> Idioma { get => De(IdiomasPosibles, s.Ajustes.Idioma); set { if (value != null && value.Valor != s.Ajustes.Idioma) s.Cambiar(a => a with { Idioma = value.Valor }); } }
     /// <summary>También en inglés, para que lo encuentre quien no entienda el idioma que hay puesto.</summary>
     public string TituloIdioma => Actual.Codigo == "en" ? "Language" : Tr("Idioma") + " (Language)";
-    public void CambiarIdioma() { plantilla = null; Mensaje = ErrorCookies = ErrorCarpeta = ""; Avisar(); }
-
+    public void CambiarIdioma() { plantilla = null; Mensaje = ErrorCookies = ErrorCarpeta = ""; Version.CambiarIdioma(); Avisar(); }
 
     static Eleccion<T> De<T>(IReadOnlyList<Eleccion<T>> l, T v) => l.FirstOrDefault(x => Equals(x.Valor, v)) ?? l[0];
     public Eleccion<int> ALaVez { get => De(Cantidades, s.Ajustes.ALaVez); set { if (value != null) s.Cambiar(a => a with { ALaVez = value.Valor }); } }
@@ -260,7 +261,7 @@ public sealed class ModeloAjustes : Observable
     readonly CancellationTokenSource cierre = new();
     Task trabajo = Task.CompletedTask;
     /// <summary>Corta la descarga de un motor; si ya se estaba cambiando el archivo, espera a que acabe.</summary>
-    public async Task Cerrar() { cierre.Cancel(); await Task.WhenAny(trabajo, Task.Delay(TimeSpan.FromSeconds(15))); }
+    public async Task Cerrar() { cierre.Cancel(); await Version.Parar(); await Task.WhenAny(trabajo, Task.Delay(TimeSpan.FromSeconds(15))); }
 
     public Task Actualizar(FilaMotor f) => trabajo = Cambiar(f, async () =>
     {
@@ -273,7 +274,7 @@ public sealed class ModeloAjustes : Observable
 
     async Task Cambiar(FilaMotor f, Func<Task<string>> hacer)
     {
-        if (ocupado) return;
+        if (ocupado || Version.Ocupada) return;
         if (cola().HayEnMarcha) { Mensaje = Tr("Espera a que terminen las descargas, o ponlas en pausa, y vuelve a intentarlo."); return; }
         Ocupar(true);
         cola().Detenida = true;

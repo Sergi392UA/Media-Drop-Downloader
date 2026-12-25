@@ -59,6 +59,13 @@ public sealed record Ajustes
     public DateTime? MotoresComprobados { get; init; }
     /// <summary>Versiones nuevas encontradas en la última comprobación.</summary>
     public Dictionary<string, string> MotoresNuevos { get; init; } = [];
+    /// <summary>Mirar una vez al día si hay una versión nueva de la aplicación.</summary>
+    public bool AvisarVersion { get; init; } = true;
+    public DateTime? VersionComprobada { get; init; }
+    /// <summary>La última encontrada, con su firma: se comprueba cada vez que se lee.</summary>
+    public string? VersionNueva { get; init; }
+    /// <summary>De esta ya no se avisa.</summary>
+    public string? VersionSaltada { get; init; }
 }
 
 /// <summary>Lee y escribe data/settings.json.</summary>

@@ -1,6 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ClaveDeActualizacion Condition="'$(ClaveDeActualizacion)' == ''">$(MSBuildThisFileDirectory)update-key.txt</ClaveDeActualizacion>
+    <DefineConstants Condition="'$(ServidorDePrueba)' == 'true'">$(DefineConstants);SERVIDOR_DE_PRUEBA</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="redes.json" LogicalName="redes.json" />
+    <!-- La clave pública con la que se comprueban las versiones nuevas. Con -p:ClaveDeActualizacion=otra.txt se prueba con otra. -->
+    <EmbeddedResource Include="$(ClaveDeActualizacion)" LogicalName="update-key.txt" />
     <EmbeddedResource Include="Languages\*.json" LogicalName="Languages/%(Filename).json" />
     <Using Include="MediaDropDownloader.Core.Idiomas" Static="true" />
     <InternalsVisibleTo Include="MediaDropDownloader.Tests" />

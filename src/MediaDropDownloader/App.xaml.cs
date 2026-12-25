@@ -36,7 +36,7 @@ public partial class App : Application
         }
         CarpetaTemporal.LimpiarRestos(sitio.Temporal);
 
-        servicios = new(sitio, Opcion("--destino"), carpetaNavegadores: Opcion("--navegadores"));
+        servicios = new(sitio, Opcion("--destino"), carpetaNavegadores: Opcion("--navegadores")) { Argumentos = [.. e.Args.Where(a => a != Relevo.Recien)] };
         // «--idioma en» sirve para probar uno sin cambiar los ajustes.
         string? fijo = Array.IndexOf(e.Args, "--idioma") is >= 0 and var k && k + 1 < e.Args.Length ? e.Args[k + 1] : null;
         PonerIdioma(fijo ?? servicios.Ajustes.Idioma);
@@ -45,6 +45,8 @@ public partial class App : Application
         SystemEvents.UserPreferenceChanged += (_, x) => { if (x.Category == UserPreferenceCategory.General) Dispatcher.InvokeAsync(() => Tema.Poner(servicios.Ajustes)); };
         var modelo = new ModeloPrincipal(servicios, Carpetas.LeerPortapapeles);
         var ventana = new VentanaPrincipal(modelo);
+        // Hasta que la ventana no se ha visto, una versión recién puesta no se da por buena.
+        ventana.ContentRendered += (_, _) => modelo.Ajustes.Version.YaFunciona();
         ventana.Show();
         modelo.Descargar.Recuperar();
         string? elegido = servicios.Ajustes.Idioma;
@@ -60,6 +62,7 @@ public partial class App : Application
         if (sitio.Faltan() is { Count: > 0 } faltan)
             Avisar(Tr("Falta en la carpeta «bin»: {0}.\n\nPuede que lo haya quitado el antivirus. Mira su cuarentena, o ve a Ajustes, pulsa «Buscar actualizaciones» e instálalo de nuevo.", string.Join(", ", faltan)));
         _ = modelo.Ajustes.ComprobarSiToca();
+        _ = modelo.Ajustes.Version.ComprobarSiToca();
     }
 
     static void PonerIdioma(string? codigo) { Idiomas.Poner(codigo); CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = Cultura; }

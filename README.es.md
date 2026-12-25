@@ -11,7 +11,8 @@ Reddit y otras muchas webs. Pegas el enlace, eliges la calidad y descargas.
 
 ## Cómo se usa
 
-1. Descarga el ZIP cuyo nombre acaba en `win-x64.zip`.
+1. Descarga el ZIP cuyo nombre acaba en `win-x64.zip`. El que acaba en `-app.zip` es para actualizar desde la propia
+   aplicación y no lleva los motores.
 2. Extráelo entero: botón derecho, «Extraer todo». No lo abras desde dentro del ZIP.
 3. Pon la carpeta donde puedas escribir, como Documentos o un USB, y abre `MediaDropDownloader.exe`.
 
@@ -32,6 +33,8 @@ que es de pago. En «Windows protegió su PC» pulsa «Más información» y «E
 - Nombres de archivo a medida y siete temas de color, en claro y en oscuro.
 - Diez idiomas: inglés, español, chino simplificado, hindi, árabe, francés, bengalí, portugués, ruso e indonesio. Sale en
   el de tu Windows y se puede cambiar en Ajustes.
+- Avisa cuando hay una versión nueva y se actualiza sola si se lo pides, sin tocar tus descargas ni tus datos. Se puede
+  volver a la anterior.
 - Todo queda en su carpeta: ajustes, historial y descargas.
 
 ![Temas de color en Ajustes](docs/images/settings.png)
@@ -44,16 +47,28 @@ que es de pago. En «Windows protegió su PC» pulsa «Más información» y «E
 - No descarga nada de Spotify ni tiene relación con esa empresa. De allí solo lee los títulos.
 - No envía estadísticas ni pide contraseñas.
 
+## A qué se conecta
+
+- A la red del enlace que pegas.
+- A `open.spotify.com` y YouTube Music, solo si el enlace es de Spotify: lee los títulos una vez, sin cookies ni cuenta.
+- A GitHub, una vez al día, para ver si hay una versión nueva. Se apaga en Ajustes, en «Avisar cuando haya una versión
+  nueva».
+- A las páginas oficiales de los motores, una vez al día, para lo mismo.
+
+Nunca instala nada sin preguntar. Una versión nueva solo se instala si lleva la firma de esta aplicación, y si no llega a
+abrirse, vuelve sola a la que tenías.
+
 Hay cosas que todavía no se han probado, como las cuentas reales. Están apuntadas en
 [docs/compatibility.md](docs/compatibility.md), con los resultados de cada red.
 
 Guarda solo contenido tuyo o que tengas permiso para guardar. Descargar con tu sesión iniciada puede ir contra las
 condiciones de uso de cada red.
 
-## Si vienes de Bajatodo 1.1
+## Si vienes de la 1.2 o de Bajatodo
 
-Esta aplicación se llamaba Bajatodo. Para conservar los ajustes y el historial, copia las carpetas `datos` y `downloads`
-de la carpeta antigua a la nueva **antes de abrir por primera vez la versión nueva**.
+La 1.2 no avisa de las versiones nuevas. Descarga el ZIP, extráelo en otra carpeta y, en Ajustes, pulsa «Traer mis datos» y
+elige la carpeta antigua. Se copian el historial, las colecciones y los ajustes, y la antigua no se cambia. No la borres: tus
+descargas siguen dentro. También vale con la 1.1, cuando la aplicación se llamaba Bajatodo.
 
 ## Traducciones
 

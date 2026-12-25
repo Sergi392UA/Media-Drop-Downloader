@@ -304,6 +304,14 @@ public sealed class ModeloDescargar : Observable
         AvisarCola();
     }
     public bool ColaVacia => Tarjetas.Count == 0;
+    /// <summary>Pausa lo que haya en marcha. Con lo que devuelve se vuelve a poner en marcha lo mismo.</summary>
+    public Action PausarParaActualizar()
+    {
+        var estas = Tarjetas.Where(t => t.SePuedePausar).OrderBy(t => t.E.Estado != EstadoCola.Esperando).ToArray();
+        foreach (var t in estas) Cola.Pausar(t.E);
+        return () => { foreach (var t in estas) if (t.EnPausa) Cola.Continuar(t.E); };
+    }
+
     bool HayParaPausar => Tarjetas.Any(t => t.SePuedePausar);
     public string TextoPausarTodo => HayParaPausar ? Tr("Pausar todo") : Tarjetas.Any(t => t.EnPausa) ? Tr("Continuar todo") : "";
     public bool HayTerminadas => Filas.Any(t => t.Terminada);

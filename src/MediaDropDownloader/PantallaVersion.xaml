@@ -1,0 +1,118 @@
+<UserControl x:Class="MediaDropDownloader.PantallaVersion" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:b="clr-namespace:MediaDropDownloader" Focusable="False">
+  <UserControl.Resources>
+    <Style x:Key="Bloque" TargetType="Border"><Setter Property="Background" Value="{DynamicResource Panel}" /><Setter Property="CornerRadius" Value="18" /><Setter Property="Padding" Value="20" /><Setter Property="Margin" Value="0,0,0,20" /></Style>
+    <Style x:Key="TituloBloque" TargetType="TextBlock"><Setter Property="FontSize" Value="18" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="AutomationProperties.HeadingLevel" Value="Level2" /></Style>
+    <Style x:Key="Secundario" TargetType="Button" BasedOn="{StaticResource Boton}"><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="16,0" /><Setter Property="MinHeight" Value="44" /><Setter Property="Margin" Value="0,0,10,8" /></Style>
+    <Style x:Key="Dato" TargetType="Border"><Setter Property="BorderBrush" Value="{DynamicResource Apagado}" /><Setter Property="BorderThickness" Value="0,1,0,0" /><Setter Property="Padding" Value="0,9" /></Style>
+    <Style x:Key="Nota" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Texto3}" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style x:Key="Lleva" TargetType="TextBlock" BasedOn="{StaticResource Nota}"><Setter Property="TextAlignment" Value="Right" /><Setter Property="Margin" Value="12,0,0,0" /></Style>
+  </UserControl.Resources>
+  <b:Rejilla MinAncho="400" Hueco="20">
+    <Border Style="{StaticResource Bloque}">
+      <StackPanel>
+        <TextBlock Text="{Binding Arriba}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Visibility="{Binding Arriba, Converter={StaticResource HayAlgo}}">
+          <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Enlace}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Actualizada}" Value="True"><Setter Property="Foreground" Value="{DynamicResource BienTexto}" /></DataTrigger>
+              <DataTrigger Binding="{Binding Fallo}" Value="True"><Setter Property="Foreground" Value="{DynamicResource AvisoLetra}" /></DataTrigger>
+            </Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
+        <TextBlock Text="{Binding Titulo, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2">
+          <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="FontSize" Value="26" /><Setter Property="Margin" Value="0,2,0,12" />
+            <Style.Triggers><DataTrigger Binding="{Binding AlDia}" Value="True"><Setter Property="FontSize" Value="18" /><Setter Property="Margin" Value="0,0,0,2" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+        </TextBlock>
+        <TextBlock Text="{Binding Texto}" Style="{StaticResource Nota}" Margin="0,0,0,14" Visibility="{Binding Texto, Converter={StaticResource HayAlgo}}" />
+
+        <!-- Hay una nueva -->
+        <StackPanel Visibility="{Binding HayNueva, Converter={StaticResource HayAlgo}}">
+          <ItemsControl ItemsSource="{Binding Novedades}" Focusable="False" Margin="0,0,0,16" AutomationProperties.Name="{b:T 'Novedades'}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <DockPanel Margin="4,3,0,3">
+                  <Ellipse DockPanel.Dock="Left" Width="5" Height="5" Fill="{DynamicResource Texto3}" VerticalAlignment="Top" Margin="0,8,11,0" />
+                  <TextBlock Text="{Binding}" Style="{StaticResource Nota}" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <WrapPanel>
+            <Button Style="{StaticResource Principal}" Padding="24,0" MinHeight="46" Margin="0,0,10,8" Content="{b:T 'Actualizar ahora'}" Command="{Binding Actualizar}" />
+            <Button Style="{StaticResource Secundario}" Content="{b:T 'Ver todas las novedades'}" Command="{Binding VerNovedades}" />
+            <Button Style="{StaticResource Llano}" MinHeight="44" Padding="8,0" Margin="0,0,0,8" Content="{b:T 'Saltar esta versión'}" Command="{Binding Saltar}" />
+          </WrapPanel>
+          <TextBlock Style="{StaticResource Menor}" Margin="0,8,0,0" Text="{b:T 'Se descarga de la página oficial en GitHub, sin los motores, que ya tienes. La aplicación se cierra y se vuelve a abrir sola.'}" />
+        </StackPanel>
+
+        <!-- Actualizando -->
+        <StackPanel Visibility="{Binding Actualizando, Converter={StaticResource HayAlgo}}">
+          <ItemsControl ItemsSource="{Binding Pasos}" Focusable="False" Margin="0,0,0,16">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Style="{StaticResource Dato}">
+                  <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="26" Height="26" CornerRadius="13" Margin="0,0,14,0" VerticalAlignment="Center">
+                      <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="{DynamicResource Chip}" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Hecho}" Value="True"><Setter Property="Background" Value="{DynamicResource BienFondo}" /></DataTrigger>
+                          <DataTrigger Binding="{Binding EnCurso}" Value="True"><Setter Property="Background" Value="{DynamicResource ChipOn}" /></DataTrigger>
+                        </Style.Triggers></Style></Border.Style>
+                      <TextBlock Text="{Binding Numero}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource ChipTexto}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Hecho}" Value="True"><Setter Property="Foreground" Value="{DynamicResource BienTexto}" /></DataTrigger>
+                            <DataTrigger Binding="{Binding EnCurso}" Value="True"><Setter Property="Foreground" Value="{DynamicResource ChipOnTexto}" /></DataTrigger>
+                          </Style.Triggers></Style></TextBlock.Style>
+                      </TextBlock>
+                    </Border>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Estado}" Foreground="{DynamicResource Texto3}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="12,0,0,0" />
+                    <TextBlock Text="{Binding Texto}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Style="{StaticResource Secundario}" HorizontalAlignment="Left" Content="{b:T 'Cancelar'}" Command="{Binding Cancelar}" IsEnabled="{Binding SePuedeCancelar}" AutomationProperties.Name="{b:T 'Cancelar la actualización'}" />
+        </StackPanel>
+
+        <!-- Actualizada -->
+        <WrapPanel Visibility="{Binding Actualizada, Converter={StaticResource HayAlgo}}">
+          <Button Style="{StaticResource Secundario}" Content="{Binding TextoVolver}" Command="{Binding Volver}" AutomationProperties.Name="{Binding TextoVolver}" />
+          <Button Style="{StaticResource Llano}" MinHeight="44" Padding="8,0" Margin="0,0,0,8" Content="{Binding TextoBorrar}" Command="{Binding BorrarCopia}" AutomationProperties.Name="{Binding TextoBorrar}" />
+        </WrapPanel>
+
+        <!-- No ha podido ser -->
+        <WrapPanel Visibility="{Binding Fallo, Converter={StaticResource HayAlgo}}">
+          <Button Style="{StaticResource Principal}" Padding="24,0" MinHeight="46" Margin="0,0,10,8" Content="{b:T 'Probar otra vez'}" Command="{Binding Actualizar}" />
+          <Button Style="{StaticResource Secundario}" Content="{b:T 'Descargarla a mano'}" Command="{Binding VerNovedades}" />
+          <Button Style="{StaticResource Llano}" MinHeight="44" Padding="8,0" Margin="0,0,0,8" Content="{b:T 'Ahora no'}" Command="{Binding CerrarFallo}" />
+        </WrapPanel>
+
+        <Button Style="{StaticResource Secundario}" HorizontalAlignment="Left" Content="{b:T 'Buscar una versión nueva'}" Command="{Binding Buscar}" IsEnabled="{Binding Libre}" Visibility="{Binding AlDia, Converter={StaticResource HayAlgo}}" />
+        <TextBlock Text="{Binding Mensaje, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding Mensaje, Converter={StaticResource HayAlgo}}" />
+        <CheckBox Content="{b:T 'Avisar cuando haya una versión nueva'}" IsChecked="{Binding Avisa}" Margin="2,12,0,0" HorizontalAlignment="Left" />
+        <TextBlock Style="{StaticResource Menor}" Margin="0,6,0,0" Text="{b:T 'Se mira una vez al día y nunca se instala sin preguntar.'}" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel>
+      <Border Style="{StaticResource Bloque}" Visibility="{Binding VerIntacto, Converter={StaticResource HayAlgo}}">
+        <StackPanel>
+          <TextBlock Text="{b:T 'Lo que no se toca al actualizar'}" Style="{StaticResource TituloBloque}" Margin="0,0,0,12" />
+          <Border Style="{StaticResource Dato}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions><TextBlock Text="{b:T 'Archivos descargados'}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{b:T 'Se quedan donde están'}" Style="{StaticResource Lleva}" /></Grid></Border>
+          <Border Style="{StaticResource Dato}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions><TextBlock Text="{b:T 'Historial y colecciones'}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{b:T 'Copia de seguridad antes'}" Style="{StaticResource Lleva}" /></Grid></Border>
+          <Border Style="{StaticResource Dato}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions><TextBlock Text="{b:T 'Ajustes y aspecto'}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{b:T 'Se conservan'}" Style="{StaticResource Lleva}" /></Grid></Border>
+          <Border Style="{StaticResource Dato}"><Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions><TextBlock Text="{b:T 'Motores'}" TextWrapping="Wrap" /><TextBlock Grid.Column="1" Text="{b:T 'Se actualizan aparte'}" Style="{StaticResource Lleva}" /></Grid></Border>
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Bloque}">
+        <StackPanel>
+          <TextBlock Text="{b:T '¿Vienes de otra carpeta?'}" Style="{StaticResource TituloBloque}" />
+          <TextBlock Style="{StaticResource Nota}" Margin="0,8,0,14" Text="{b:T 'Si extrajiste la aplicación en un sitio nuevo, elige la carpeta antigua y se traen tu historial, tus colecciones y tus ajustes. La antigua no se cambia.'}" />
+          <Button Style="{StaticResource Secundario}" HorizontalAlignment="Left" Content="{b:T 'Traer mis datos'}" Command="{Binding Traer}" />
+          <TextBlock Text="{Binding MensajeDatos, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding MensajeDatos, Converter={StaticResource HayAlgo}}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </b:Rejilla>
+</UserControl>

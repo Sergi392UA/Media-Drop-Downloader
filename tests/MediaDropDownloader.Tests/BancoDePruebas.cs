@@ -26,9 +26,11 @@ public sealed class BancoDePruebas : IDisposable
 
     public Task<Busqueda> Buscar(string caso) => Motores.Buscar(new Uri("https://falso.test/" + caso));
 
+    /// <summary>Si se pone antes de usar los servicios, de dónde saca la aplicación sus versiones nuevas.</summary>
+    public ActualizadorApp? Version { get; init; }
     Servicios? servicios;
     /// <summary>Lo que usan las pantallas. Se crea la primera vez que se pide.</summary>
-    public Servicios Servicios => servicios ??= new(new Ubicaciones(Bin, Datos), Destino, carpetaNavegadores: Navegadores, freno: SinPausas());
+    public Servicios Servicios => servicios ??= new(new Ubicaciones(Bin, Datos), Destino, carpetaNavegadores: Navegadores, freno: SinPausas(), version: Version);
     static FrenoRedes SinPausas() => new(pausa: TimeSpan.FromMilliseconds(5));
 
     /// <summary>Como cerrar la aplicación y volver a abrirla, con los mismos datos.</summary>

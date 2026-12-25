@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 if (-not (Test-Path "$env:SystemRoot\System32\WindowsSandbox.exe")) { throw 'Windows Sandbox no está activado, o falta reiniciar.' }
 $salida = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'releases'
 $limpia = Join-Path (Split-Path $salida) 'artifacts\clean' # Solo de este guion: se vacía cada vez.
-$zip = Get-ChildItem $salida -Filter 'Media-Drop-Downloader-*.zip' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+$zip = Get-ChildItem $salida -Filter 'Media-Drop-Downloader-*-win-x64.zip' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
 if (-not $zip) { throw 'No hay ningún ZIP en «releases». Ejecuta antes publish.ps1.' }
 
 $entrada = (New-Item -ItemType Directory -Force (Join-Path $limpia 'input')).FullName

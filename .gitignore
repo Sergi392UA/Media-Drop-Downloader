@@ -24,3 +24,6 @@ bajatodo-inicio.zip
 publicado/
 motores/
 datos/
+
+# La clave privada con la que se firman las versiones no puede estar aquí
+*.pem

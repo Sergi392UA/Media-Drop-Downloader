@@ -157,7 +157,7 @@ public sealed class PruebasEtiquetas : IDisposable
     static async Task Esperar(Func<bool> hasta) { for (int i = 0; !hasta(); i++) { Assert.True(i < 400, "No llega."); await Task.Delay(25); } }
     static Task Leida(ModeloHistorial h) => Esperar(() => !Campo(h, "Título").Fijo || h.Etiquetas.Hoja!.Mal);
     static CampoEtiqueta Campo(ModeloHistorial h, string nombre) => h.Etiquetas.Hoja!.Largos.Concat(h.Etiquetas.Hoja.Cortos).First(c => c.Nombre == nombre);
-    static async Task Guardar(ModeloHistorial h) { h.Etiquetas.Guardar.Execute(null); await Esperar(() => !h.Etiquetas.Guardando); }
+    static async Task Guardar(ModeloHistorial h) { h.Etiquetas.Guardar.Execute(null); await h.Etiquetas.Trabajo; }
 
     [ConFfmpeg, InlineData(0)]
     public async Task El_panel_cambia_una_cancion_y_todo_lo_que_la_nombra(int _)
@@ -185,7 +185,7 @@ public sealed class PruebasEtiquetas : IDisposable
         string foto = await Imagen("red", "foto.jpg");
         h.Etiquetas.ElegirImagen = () => foto;
         h.Etiquetas.CambiarCaratula.Execute(null);
-        await Esperar(() => h.Etiquetas.Hoja.NuevaCaratula != null);
+        await Esperar(() => h.Etiquetas.Hoja.NuevaCaratula != null && !h.Etiquetas.Hoja.Mal);
 
         // Se mira otra canción y se vuelve: lo escrito sigue ahí.
         Assert.Equal("Hay cambios sin guardar.", h.Etiquetas.Hoja.Nota);
@@ -222,7 +222,7 @@ public sealed class PruebasEtiquetas : IDisposable
         string foto = await Imagen("blue", "foto.png");
         h.Etiquetas.ElegirImagen = () => foto;
         h.Etiquetas.CambiarCaratula.Execute(null);
-        await Esperar(() => h.Etiquetas.Hoja.NuevaCaratula != null);
+        await Esperar(() => h.Etiquetas.Hoja.NuevaCaratula != null && !h.Etiquetas.Hoja.Mal);
         Campo(h, "Nombre de la colección").Valor = "Noches de carretera"; Campo(h, "Artista del álbum").Valor = "Varios artistas"; Campo(h, "Género").Valor = "Rock";
         await Guardar(h);
         Assert.Equal("Guardadas en 2 canciones.\nNo se ha podido cambiar 1 canción:\nAntes: El archivo ya no está en su sitio.", h.Etiquetas.Hoja.Nota);

@@ -239,6 +239,26 @@ pantalla distintas del 125 %.
 
 Carrusel mixto real, disco lleno de verdad y un 429 real.
 
+## Actualizar la aplicación y traer los datos (fase G de la 1.3)
+
+Probado el 25-12-2026 en Windows Sandbox, un Windows limpio, con programas de verdad: una 1.3.0, una 1.4.0 y dos versiones rotas a
+propósito, firmadas con una clave de prueba. GitHub lo hacía una carpeta, porque no se ha publicado nada.
+
+| Prueba | Resultado |
+|---|---|
+| Aviso, «Actualizar ahora» y volver a abrir | queda la 1.4.0; `data`, `downloads`, `bin` y un archivo ajeno, iguales |
+| «Volver a la 1.3» | vuelve, con los datos de ahora, y ya no avisa de la 1.4 |
+| Una versión que se cierra al abrirse, después de cambiar los ajustes | en unos segundos vuelve la 1.3.0, con los ajustes de antes |
+| Una versión que se queda colgada sin enseñar la ventana | vuelve sola a los 90 segundos |
+| Matar el programa que cambia los archivos | al abrir la aplicación se arregla sola, sin mezclar versiones |
+| Otra ventana de la misma copia abierta | lo dice y no empieza |
+| Actualizar con un vídeo de 1,4 GB bajando | pregunta, lo pone en pausa y, ya en la 1.4.0, ofrece seguir con él; ningún motor se queda vivo |
+| Preguntar al GitHub de verdad, desde la 1.3.0 definitiva | contesta que no hay nada más nuevo que la 1.2.0 |
+| Traer los datos de la 1.2.0 publicada, con dos descargas | aparecen en el historial; en la carpeta antigua no cambia ni un byte |
+
+- Las pruebas automáticas cortan el cambio en cada paso, uno a uno, y comprueban que siempre queda una versión entera que se abre.
+- Sin probar: descargar e instalar desde GitHub de verdad (hace falta publicar dos versiones), un corte de luz real, un antivirus que se meta por medio y una carpeta en un USB.
+
 ## Pantalla de Spotify (fase C de la 1.3)
 
 Probado el 25-12-2026 en la ventana, con dos listas públicas de 30 y 98 canciones.

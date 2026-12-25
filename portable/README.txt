@@ -30,19 +30,20 @@ WHAT'S IN THE FOLDER
   licenses                  The licenses of those programs and of the typeface.
   data                      Your settings, history and thumbnails. Created by the app.
   downloads                 What you download. You can change this in Settings.
+  update                    The previous version, if you have updated, so you can go back.
 
 To take it to another computer, close the app and copy the whole folder.
-To move to a newer version, extract the new ZIP over it: your data stays.
+When there's a new version, the app tells you and updates itself from Settings if you
+want. You can also close it and extract the new ZIP over it: your data stays.
 To remove it, delete the folder. Nothing else is left installed. Before that, take
 anything you want to keep out of “downloads”: it's deleted with the folder.
 
 
-COMING FROM BAJATODO 1.1
+COMING FROM ANOTHER FOLDER (1.2 OR BAJATODO 1.1)
 
-This app used to be called Bajatodo. Copy the “datos” and “downloads” folders from
-the old folder into this one before opening it for the first time: that keeps your
-settings and history. If you've already opened it, close it and delete the “data”
-folder first.
+In Settings, press “Bring my data” and choose the old folder. Your history,
+collections and settings are copied. The old folder isn't changed, but don't delete
+it: the files you downloaded are still inside.
 
 
 PERMISSION
@@ -60,6 +61,9 @@ PRIVACY
 - It sends no statistics and none of your data. It connects to the site of the link
   you paste and, to look for new versions, to the official pages of the programs in
   “bin”.
+- Once a day it checks GitHub for a new version of the app. You can turn this off in
+  Settings. Nothing is ever installed without asking you, and only what carries this
+  app's signature is accepted.
 - With a Spotify link, it reads its public page once, without cookies or an account, and
   only to get the titles. Then it looks for those songs on YouTube Music, which is where
   the audio comes from. The app isn't related to Spotify.

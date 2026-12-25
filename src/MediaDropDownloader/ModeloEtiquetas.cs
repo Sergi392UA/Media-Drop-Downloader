@@ -208,7 +208,7 @@ public sealed class ModeloEtiquetas : Observable
     {
         servicios = s;
         modo = Modos[0];
-        Guardar = new(() => _ = AlGuardar(alGuardar));
+        Guardar = new(() => { if (parar != null) parar.Cancel(); else if (!Guardando) Trabajo = AlGuardar(alGuardar); });
         CambiarCaratula = new(() => _ = Elegir());
     }
 
@@ -260,10 +260,11 @@ public sealed class ModeloEtiquetas : Observable
         _ = u.Leer(servicios, u.E);
     }
 
+    /// <summary>Lo último que se ha mandado guardar. Acaba después de avisar al historial, no al dejar de estar «guardando».</summary>
+    internal Task Trabajo { get; private set; } = Task.CompletedTask;
     async Task AlGuardar(Action<bool> avisar)
     {
-        if (parar != null) { parar.Cancel(); return; }
-        if (Guardando || Hoja is not { } h) return;
+        if (Hoja is not { } h) return;
         bool conCaratula = h.NuevaCaratula != null, bien;
         try
         {
