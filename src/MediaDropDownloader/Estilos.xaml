@@ -81,6 +81,7 @@
   <Geometry x:Key="IcoMin">M1,6H11</Geometry>
   <Geometry x:Key="IcoMax">M1.5,1.5H10.5V10.5H1.5Z</Geometry>
   <Geometry x:Key="IcoRest">M1.5,3.5H8.5V10.5H1.5ZM3.5,3.5V1.5H10.5V8.5H8.5</Geometry>
+  <Geometry x:Key="IcoMas">M1.4,6A1,1,0,1,0,1.4,5.99M5.4,6A1,1,0,1,0,5.4,5.99M9.4,6A1,1,0,1,0,9.4,5.99</Geometry>
   <Geometry x:Key="IcoIzq">M7.5,1.5L3,6L7.5,10.5</Geometry>
   <Geometry x:Key="IcoDer">M4.5,1.5L9,6L4.5,10.5</Geometry>
 
@@ -159,6 +160,40 @@
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="F" Property="BorderBrush" Value="{DynamicResource Borde}" /></Trigger>
             <Trigger Property="IsSelected" Value="True"><Setter TargetName="F" Property="BorderBrush" Value="{DynamicResource Marca}" /><Setter TargetName="F" Property="Background" Value="{DynamicResource TarjetaOn}" /></Trigger>
           </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- ==================== Conmutador: dos o más vistas de lo mismo ==================== -->
+  <Style x:Key="VistaItem" TargetType="ListBoxItem">
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}" /><Setter Property="MinHeight" Value="38" /><Setter Property="Margin" Value="2,0" /><Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Foreground" Value="{DynamicResource Texto3}" /><Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Border x:Name="F" CornerRadius="9" Background="Transparent" Padding="18,0"><ContentPresenter VerticalAlignment="Center" /></Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="F" Property="Background" Value="{DynamicResource Panel}" /></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="F" Property="Background" Value="{DynamicResource TipoOn}" /><Setter Property="Foreground" Value="{DynamicResource TipoOnTexto}" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Una tarjeta que se pulsa entera: solo se le ve el marco al pasar por encima. -->
+  <Style x:Key="Tarjeta" TargetType="Button">
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}" /><Setter Property="Cursor" Value="Hand" /><Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid Background="Transparent">
+            <ContentPresenter />
+            <Border x:Name="Marco" Margin="-6" CornerRadius="16" BorderThickness="2" BorderBrush="Transparent" IsHitTestVisible="False" />
+          </Grid>
+          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Marco" Property="BorderBrush" Value="{DynamicResource Borde}" /></Trigger></ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>

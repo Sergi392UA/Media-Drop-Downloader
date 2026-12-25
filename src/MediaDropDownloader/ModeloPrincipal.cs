@@ -14,7 +14,10 @@ public sealed class ModeloPrincipal : Observable
         Descargar = new(s, leerPortapapeles);
         Historial = new(s, enlace => { EnDescargar = true; _ = Descargar.BuscarEnlace(enlace); });
         Ajustes = new(s, () => Descargar.Cola);
-        Descargar.AlGuardar += Historial.Refrescar;
+        Historial.BuscarNuevas = enlace => { EnDescargar = true; _ = Descargar.BuscarNuevas(enlace); };
+        Historial.PedirLoQueFalta = Descargar.PedirLoQueFalta;
+        // Si no se está viendo, se lee al entrar.
+        Descargar.AlGuardar += () => { if (EnHistorial) Historial.Refrescar(); };
         Ajustes.PropertyChanged += (_, _) => { Avisar(nameof(EstadoMotores)); Avisar(nameof(FechaMotores)); };
         IrAAjustes = Descargar.IrAAjustes = new(() => EnAjustes = true);
     }
@@ -49,6 +52,7 @@ public sealed class ModeloPrincipal : Observable
         Descargar.Cancelar.Execute(null);
         await Task.WhenAll(Ajustes.Cerrar(), Descargar.Cola.Cerrar());
         await servicios.Motores.Cerrar();
+        servicios.QuitarListasTemporales();
     }
 
     public string EstadoMotores => Ajustes.EstadoCorto;

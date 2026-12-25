@@ -171,6 +171,7 @@ public sealed class PruebasPantalla : IDisposable
         await Acabar(m);
         string? pedido = null;
         var h = new ModeloHistorial(banco.Servicios, e => pedido = e);
+        h.Vista = h.Vistas[1];
         h.Refrescar();
         Assert.Equal(2, h.Entradas.Count);
         Assert.Contains(h.Entradas, t => t.Dato.Contains("2 fotos"));
@@ -179,7 +180,7 @@ public sealed class PruebasPantalla : IDisposable
         h.Texto = "titulo";
         for (int i = 0; i < 30 && h.Entradas.Count != 1; i++) await Task.Delay(50);
         var t = Assert.Single(h.Entradas);
-        Assert.Same(t, h.Elegida);
+        h.Elegida = t;
         string archivo = t.E.Archivos[0];
         File.Move(archivo, archivo + ".fuera");
         await t.Cargar();
@@ -248,6 +249,7 @@ public sealed class PruebasPantalla : IDisposable
         for (int i = 0; i < 130; i++)
             banco.Servicios.Historial.Anadir(new() { Fecha = DateTime.Now.AddMinutes(-i), Red = i % 2 == 0 ? "X" : "TikTok", Titulo = "n" + i, Formato = "MP4" });
         var h = new ModeloHistorial(banco.Servicios, _ => { });
+        h.Vista = h.Vistas[1];
         h.Refrescar();
         Assert.Equal((60, true), (h.Entradas.Count, h.HayMas));
         h.Mas.Execute(null);

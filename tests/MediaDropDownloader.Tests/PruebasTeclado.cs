@@ -31,7 +31,7 @@ public sealed class PruebasTeclado
         hilo.IsBackground = true;
         hilo.SetApartmentState(ApartmentState.STA);
         hilo.Start();
-        Assert.True(hilo.Join(TimeSpan.FromSeconds(30)), "Se ha quedado en: " + paso);
+        Assert.True(hilo.Join(TimeSpan.FromSeconds(90)), "Se ha quedado en: " + paso);
         Assert.True(fallo is null, fallo?.ToString());
     }
 
@@ -61,7 +61,25 @@ public sealed class PruebasTeclado
 
         p.EnHistorial = true;
         await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-        Assert.Equal(2, RecorrerPantalla("historial", v.PHistorial, () => v.PHistorial.Caja.Focus(), 6));
+        Assert.Equal(2, RecorrerPantalla("historial", v.PHistorial, () => v.PHistorial.Caja.Focus(), 3));
+
+        // Una colección de música a la que le faltan canciones, y la vista por días.
+        var h = p.Historial;
+        var c = banco.Servicios.Historial.Abrir(new(TipoColeccion.Lista, "Noches de carretera", new("https://falso.test/noches"), "YouTube"));
+        for (int i = 1; i <= 3; i++)
+            banco.Servicios.Historial.Meter(c.Id, banco.Servicios.Historial.Anadir(new() { Fecha = DateTime.Now, Red = "YouTube", Titulo = "Canción " + i, Autor = "Autora", Enlace = "https://falso.test/ok/" + i, Clave = "n" + i, Formato = "M4A", Archivos = [$@"C:\no\{i}.m4a"], Segundos = 200, Origen = c.Id }).Id, i);
+        for (int i = 4; i <= 7; i++) banco.Servicios.Historial.AnotarFalta(c.Id, new("f" + i, i, "Canción " + i, "", "https://falso.test/ok/" + i, "Eliminado"));
+        h.Refrescar();
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        RecorrerPantalla("historial con colecciones", v.PHistorial, () => v.PHistorial.Caja.Focus(), 5);
+        h.AbrirColeccion(c.Id);
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        RecorrerPantalla("colección", v.PHistorial, () => v.PHistorial.BotonVolver.Focus(), 8);
+        h.Volver.Execute(null);
+        h.Vista = h.Vistas[1];
+        h.Elegida = h.Entradas.First(t => !t.EsMonton);
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        Assert.Equal(3, RecorrerPantalla("historial por día", v.PHistorial, () => ((ListBoxItem)v.PHistorial.Fotos.ItemContainerGenerator.ContainerFromItem(h.Elegida)).Focus(), 6));
 
         p.EnAjustes = true;
         for (int i = 0; i < 100 && p.Ajustes.Motores.Any(f => !f.Leida); i++) await Task.Delay(100);
@@ -88,6 +106,9 @@ public sealed class PruebasTeclado
         v.PHistorial.Rellenar(menu.Items, p.Historial.Elegida!);
         Assert.Equal(["Abrir", "Ver en su carpeta", "Descargar en otro formato", "Añadir a una colección", "Copiar los archivos", "Copiar el enlace", "Ver la publicación en el navegador", "Quitar del historial, sin borrar", "Borrar los archivos"],
             menu.Items.OfType<MenuItem>().Select(i => (i.Header as TextBlock)?.Text ?? (string)i.Header));
+        v.PHistorial.RellenarColeccion(menu.Items, h.Colecciones.Single());
+        Assert.Equal(["Abrir", "Escuchar en orden", "Buscar canciones nuevas", "Ver en su carpeta", "Lista de reproducción (.m3u8)", "Copiar el enlace", "Ver la lista original en el navegador", "Cambiar nombre", "Deshacer colección"],
+            menu.Items.OfType<MenuItem>().Select(i => (i.Header as TextBlock)?.Text ?? (string)i.Header));
         // Se abre con la tecla de menú, que sigue el mismo camino que el clic derecho: WPF no deja fingir dónde está el ratón.
         var lista = v.PHistorial.Fotos;
         bool TeclaMenu(UIElement en)
@@ -98,7 +119,7 @@ public sealed class PruebasTeclado
             lista.ContextMenu.IsOpen = false;
             return abierto;
         }
-        Assert.True(TeclaMenu(Hijos(lista).OfType<ListBoxItem>().First()));
+        Assert.True(TeclaMenu(Hijos(lista).OfType<ListBoxItem>().First(x => x.DataContext is TarjetaHistorial { EsMonton: false })));
         Assert.Equal(9, lista.ContextMenu.Items.OfType<MenuItem>().Count());
 
         // El aspecto claro tiene los mismos colores que el oscuro: si falta uno, el control se queda sin él.
@@ -120,7 +141,7 @@ public sealed class PruebasTeclado
             System.Globalization.CultureInfo.CurrentCulture = Idiomas.Cultura; // Como hace App: WPF la usa para dibujar las cifras.
             v = v.Rehacer();
             Assert.Equal((fichas, tarjetas, i.DeDerechaAIzquierda), (m.Fichas.Count, m.Tarjetas.Count, v.FlowDirection == FlowDirection.RightToLeft));
-            foreach (var (nombre, poner) in new (string, Action)[] { ("lista", () => p.EnDescargar = true), ("aviso", () => m.ListaAbierta!.Volver.Execute(null)), ("descargar", () => m.Siguiente.Execute(null)), ("historial", () => p.EnHistorial = true), ("ajustes", () => p.EnAjustes = true) })
+            foreach (var (nombre, poner) in new (string, Action)[] { ("lista", () => p.EnDescargar = true), ("aviso", () => m.ListaAbierta!.Volver.Execute(null)), ("descargar", () => m.Siguiente.Execute(null)), ("por día", () => p.EnHistorial = true), ("historial", () => h.Vista = h.Vistas[0]), ("colección", () => h.AbrirColeccion(c.Id)), ("ajustes", () => p.EnAjustes = true) })
             {
                 poner();
                 // Nada de lo que ya estaba escrito se queda en el idioma anterior.
@@ -135,6 +156,8 @@ public sealed class PruebasTeclado
                     Fotografiar(v, $"{i.Codigo}-{nombre}-{ancho}");
                 }
             }
+            h.Volver.Execute(null);
+            h.Vista = h.Vistas[1];
             p.EnDescargar = true;
             m.Anterior.Execute(null);
             m.AbrirLista.Execute(null);
@@ -224,8 +247,8 @@ public sealed class PruebasTeclado
             }
         }
         Mide(4.5, "Texto", "Ventana", "Panel", "Menu", "Campo", "Fondo", "Hueco", "Tarjeta", "TarjetaOn", "BotonFondo", "Seleccion", "Resalte", "Aviso");
-        Mide(4.5, "Texto2", "Ventana", "Panel", "Menu"); Mide(4.5, "Texto3", "Panel", "Hueco", "Tarjeta");
-        Mide(4.5, "Enlace", "Ventana", "Panel"); Mide(4.5, "AvisoLetra", "Aviso", "Ventana", "Panel"); Mide(4.5, "AvisoTexto", "AvisoBoton");
+        Mide(4.5, "Texto2", "Ventana", "Panel", "Menu", "Seleccion"); Mide(4.5, "Texto3", "Panel", "Hueco", "Tarjeta");
+        Mide(4.5, "Enlace", "Ventana", "Panel"); Mide(4.5, "AvisoLetra", "Aviso", "Ventana", "Panel", "Seleccion"); Mide(4.5, "AvisoTexto", "AvisoBoton");
         Mide(4.5, "AccionTexto", "Accion"); Mide(4.5, "Guia", "Campo"); Mide(4.5, "SeccionTexto", "Ventana"); Mide(4.5, "SeccionOnTexto", "Seleccion");
         Mide(4.5, "TipoOnTexto", "TipoOn"); Mide(4.5, "ChipTexto", "Chip", "Seleccion"); Mide(4.5, "ChipOnTexto", "ChipOn");
         Mide(3, "Marca", "Ventana", "Panel", "Menu");

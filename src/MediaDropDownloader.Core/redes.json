@@ -14,5 +14,6 @@
   { "red": "Twitch",      "dominios": ["twitch.tv"],                 "motores": ["yt-dlp"], "sesion": ["auth-token"], "desdeElPrincipio": true },
   { "red": "Vimeo",       "dominios": ["vimeo.com"],                 "motores": ["yt-dlp"] },
   { "red": "SoundCloud",  "dominios": ["soundcloud.com"],            "motores": ["yt-dlp"], "sesion": ["oauth_token"] },
+  { "red": "Bandcamp",    "dominios": ["bandcamp.com"],              "motores": ["yt-dlp"] },
   { "red": "Dailymotion", "dominios": ["dailymotion.com", "dai.ly"], "motores": ["yt-dlp"] }
 ]

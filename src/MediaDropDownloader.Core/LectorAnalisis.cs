@@ -32,8 +32,9 @@ public static class LectorAnalisis
         var a = new Analisis(motor, Fallo.Ninguno, Fallos.Limpiar(s.Errores.Trim()))
         {
             Titulo = Texto(r, "title") ?? Texto(v, "title"),
-            Autor = Texto(v, "uploader") ?? Texto(v, "channel") ?? Texto(v, "uploader_id") ?? Texto(r, "uploader"),
+            Autor = SinTopic(Texto(v, "uploader") ?? Texto(v, "channel") ?? Texto(v, "uploader_id") ?? Texto(r, "uploader")),
             Clave = Texto(r, "extractor_key") is { } x and not "Generic" && Texto(r, "id") is { } id ? x + ":" + id : null,
+            Album = conjunto ? null : Texto(v, "album"), Pista = conjunto ? null : (int?)Numero(v, "track_number"),
             Publicado = DateOnly.TryParseExact(Texto(v, "upload_date"), "yyyyMMdd", out var dia) ? dia : null,
             Segundos = conjunto && piezas.Length > 1 ? null : Numero(v, "duration"),
             Directo = v.TryGetProperty("is_live", out var l) && l.ValueKind == JsonValueKind.True,
@@ -52,6 +53,9 @@ public static class LectorAnalisis
         };
         return lista ? LectorListas.YtDlp(a, r, desde) : a;
     }
+
+    /// <summary>YouTube crea para cada músico un canal «Nombre - Topic».</summary>
+    internal static string? SinTopic(string? canal) => canal?.EndsWith(" - Topic") == true ? canal[..^8] : canal;
 
     static JsonElement[] Formatos(JsonElement v) => HayLista(v, "formats") ? [.. v.GetProperty("formats").EnumerateArray()] : [];
 

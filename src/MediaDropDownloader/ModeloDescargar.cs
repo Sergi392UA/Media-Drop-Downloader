@@ -100,7 +100,7 @@ public sealed class ModeloDescargar : Observable
     public ModeloLista? ListaAbierta { get => lista; private set => Poner(ref lista, value); }
 
     void Abrir(Ficha f) => ListaAbierta = f.Contenido ??= new(servicios, f.Busqueda!, () => ListaAbierta = null,
-        pedidos => { ListaAbierta = null; Encolar(pedidos); }, u => _ = BuscarEnlace(u.OriginalString));
+        pedidos => { ListaAbierta = null; EncolarLista(pedidos); }, u => _ = BuscarEnlace(u.OriginalString));
 
     void Repetida(Ficha f) =>
         f.Repetida = f.SePuede && servicios.Ajustes.AvisarRepetidos && servicios.Historial.Ultima(f.Busqueda!.Clave) is { } antes
@@ -145,6 +145,13 @@ public sealed class ModeloDescargar : Observable
         return Lanzar();
     }
 
+    /// <summary>Desde una colección: abre su lista con lo nuevo ya marcado.</summary>
+    public async Task BuscarNuevas(string enlace)
+    {
+        await BuscarEnlace(enlace);
+        if (ListaAbierta is { } l) await l.BuscarNuevas();
+    }
+
     async Task BuscarFicha(Ficha f, CancellationToken testigo, bool conSesion = false)
     {
         try { await f.Buscar(testigo, conSesion); } catch (OperationCanceledException) { return; }
@@ -172,27 +179,88 @@ public sealed class ModeloDescargar : Observable
 
     void Anadir(IEnumerable<Ficha> fichas)
     {
-        var pedidos = new List<(Busqueda, Opciones, byte[]?)>();
+        var pedidos = new List<Pedido>();
         Opciones? preferidas = null;
         foreach (var f in fichas.Where(f => f.SePuede && f.ErrorFragmento.Length == 0))
         {
             preferidas = f.Preferencias();
-            pedidos.Add((f.Busqueda!, f.Opciones(), f.DatosMiniatura));
+            pedidos.Add(new(f.Busqueda!, f.Opciones(), f.DatosMiniatura, []));
         }
         if (pedidos.Count == 0) return;
         servicios.Cambiar(a => a with { UltimasOpciones = preferidas! });
         Encolar(pedidos);
     }
 
-    void Encolar(IReadOnlyList<(Busqueda, Opciones, byte[]?)> pedidos)
+    /// <summary>Lo elegido de una lista va a su colección. Una sola publicación no hace colección, salvo que ya la hubiera.</summary>
+    void EncolarLista(PedidoLista p)
+    {
+        var h = servicios.Historial;
+        if (h.DeOrigen(p.Origen) is null && p.Pedidos.Sum(x => x.Elementos.Count) < 2) { Encolar(p.Pedidos); return; }
+        var c = h.Abrir(p.Origen);
+        h.Ordenar(c.Id, p.Sitios);
+        foreach (var (id, sitio) in p.YaEstan) h.Meter(c.Id, id, sitio);
+        string carpeta = servicios.CarpetaDe(p.Origen, c);
+        h.PonerCarpeta(c.Id, carpeta);
+        Encolar(p.Pedidos, c with { Carpeta = carpeta, Total = Math.Max(p.Origen.Total, p.Sitios.Count == 0 ? 0 : p.Sitios.Values.Max()) });
+        servicios.PonerListaAlDia(c.Id);
+    }
+
+    /// <summary>Lo de una colección que ha fallado y sigue teniendo su tarjeta en la cola.</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<(long, string), ElementoCola> fallidas = new();
+
+    /// <summary>Vuelve a pedir lo que falta de una colección, como se pidió la primera vez.</summary>
+    public void PedirLoQueFalta(Coleccion c)
+    {
+        var faltan = servicios.Historial.Faltas(c.Id).Where(f => !servicios.EnCola.ContainsKey((c.Id, f.Clave)) && Redes.LeerEnlace(f.Enlace) != null).ToArray();
+        // Lo que todavía tiene su tarjeta se reintenta en ella, sin poner otra igual.
+        var conTarjeta = faltan.Where(f => fallidas.TryGetValue((c.Id, f.Clave), out var e) && e.Estado == EstadoCola.Fallida).ToArray();
+        foreach (var e in conTarjeta.Select(f => fallidas[(c.Id, f.Clave)]).Distinct().ToArray()) Cola.Continuar(e);
+        faltan = [.. faltan.Except(conTarjeta)];
+        var pedidos = new List<Pedido>();
+        foreach (var f in faltan.Where(f => !SinEnlace(f)))
+        {
+            var u = Redes.LeerEnlace(f.Enlace)!;
+            pedidos.Add(new(new(u, Redes.Identificar(u), new(Argumentos.YtDlp, Fallo.Ninguno, "") { SinAbrir = true, Titulo = f.Titulo, Autor = f.Autor, Clave = f.Clave }, []), f.Opciones ?? new(), null, [Elemento(f) with { Enlace = u }]));
+        }
+        // Lo que no tiene enlace propio se pide a su álbum, por el sitio que ocupa.
+        foreach (var g in faltan.Where(SinEnlace).GroupBy(f => (f.Enlace, PorArchivos: f.Clave.StartsWith(Core.Elemento.PorArchivo))))
+        {
+            var u = Redes.LeerEnlace(g.Key.Enlace)!;
+            pedidos.Add(new(new(u, Redes.Identificar(u), new(Argumentos.GalleryDl, Fallo.Ninguno, "")
+            {
+                Titulo = c.Nombre, Autor = c.Autor, Elementos = g.Count(), TieneImagenes = true, PorArchivos = g.Key.PorArchivos, Solo = string.Join(',', g.Select(f => f.Posicion).Order())
+            }, []), g.First().Opciones ?? new() { Tipo = TipoDescarga.Imagen }, null, [.. g.OrderBy(f => f.Posicion).Select(Elemento)]));
+        }
+        if (pedidos.Count > 0) Encolar(pedidos, c with { Carpeta = c.Carpeta ?? servicios.DestinoDe(c.Red) });
+
+        static bool SinEnlace(Falta f) => f.Clave.StartsWith(Core.Elemento.PorArchivo) || f.Clave.StartsWith(Core.Elemento.PorSitio);
+        static Elemento Elemento(Falta f) => new(f.Posicion, ClaseElemento.Video) { Titulo = f.Titulo, Autor = f.Autor, Clave = f.Clave };
+    }
+
+    /// <param name="c">La colección a la que va, o null si es algo suelto.</param>
+    void Encolar(IReadOnlyList<Pedido> pedidos, Coleccion? c = null)
     {
         int n = pedidos.Count;
-        foreach (var (b, opciones, miniatura) in pedidos)
+        foreach (var p in pedidos)
         {
-            var o = opciones with { Nombre = servicios.Ajustes.Nombre, BytesPorSegundo = servicios.Ajustes.LimiteMB * 1048576L };
-            var e = Cola.Anadir(b, o, servicios.DestinoDe(b.Red.Nombre), x => Apuntar(x, miniatura));
+            var o = p.Opciones with { Nombre = servicios.Ajustes.Nombre, BytesPorSegundo = servicios.Ajustes.LimiteMB * 1048576L };
+            if (c != null && p.Elementos.Count > 0)
+            {
+                o = o with { Sitio = new(c.Nombre, p.Elementos.Count == 1 ? p.Elementos[0].Numero : 0, c.Total, o.Tipo == TipoDescarga.Audio && c.Tipo is TipoColeccion.Lista or TipoColeccion.Album) { Album = c.Tipo == TipoColeccion.Album ? c.Nombre : "" } };
+                // Se apunta ya: si se cierra la aplicación a medias, la colección sabrá lo que faltaba.
+                foreach (var x in p.Elementos) { servicios.EnCola[(c.Id, x.Id)] = 0; servicios.Historial.AnotarFalta(c.Id, Falta(p, x, "")); }
+            }
+            var e = Cola.Anadir(p.Busqueda, o, c?.Carpeta ?? servicios.DestinoDe(p.Busqueda.Red.Nombre), x => Apuntar(x, p, c));
+            // Una fallida que se reintenta desde su tarjeta vuelve a estar de camino.
+            if (c != null) e.Cambio += () => { if (e.Estado == EstadoCola.Esperando) foreach (var x in p.Elementos) servicios.EnCola[(c.Id, x.Id)] = 0; };
             e.Cambio += () => { if (pantalla is null) AvisarCola(); else pantalla.Post(_ => AvisarCola(), null); };
-            Tarjetas.Add(new TarjetaCola(Cola, e, servicios, t => { Tarjetas.Remove(t); AvisarCola(); }, () => ElegirCarpeta()));
+            Tarjetas.Add(new TarjetaCola(Cola, e, servicios, t =>
+            {
+                Tarjetas.Remove(t);
+                // Quitarla antes de intentarlo es decir que no se quiere. Lo que ya ha fallado sigue faltando.
+                if (c != null) foreach (var x in p.Elementos) { servicios.EnCola.TryRemove((c.Id, x.Id), out _); fallidas.TryRemove(new((c.Id, x.Id), e)); servicios.Historial.QuitarFalta(c.Id, x.Id, sinIntentar: true); }
+                AvisarCola();
+            }, () => ElegirCarpeta()));
         }
         avisada = false;
         Cola.Arrancar();
@@ -201,30 +269,60 @@ public sealed class ModeloDescargar : Observable
         Confirmacion = Cuantos(n, "Añadido a la cola", "{0} añadidos a la cola");
     }
 
-    void Apuntar(ElementoCola e, byte[]? miniatura)
+    static Falta Falta(Pedido p, Elemento e, string motivo) => new(e.Id, e.Numero, e.Titulo?.ReplaceLineEndings(" ") ?? "", e.Autor ?? "", (e.Enlace ?? p.Busqueda.Enlace).OriginalString, motivo) { Opciones = p.Opciones };
+
+    void Apuntar(ElementoCola e, Pedido p, Coleccion? c)
     {
+        var h = servicios.Historial;
         var r = e.Resultado!;
-        var (b, a) = (e.Busqueda, e.Busqueda.Mejor);
-        if (r.Fallo != Fallo.Ninguno) { servicios.Registro.Anotar($"Descargar de {b.Red.Nombre}: {r.Fallo}", r.Detalle); return; }
+        var b = e.Busqueda;
         try
         {
-            var (formato, detalle) = Ficha.Resumir(b, e.Opciones, r.Archivos);
-            var x = servicios.Historial.Anadir(new()
+            if (r.Fallo != Fallo.Ninguno)
             {
-                Fecha = DateTime.Now, Red = b.Red.Nombre, Titulo = a.Titulo?.ReplaceLineEndings(" ") ?? Tr("Sin título"), Autor = a.Autor ?? "",
-                Enlace = b.Enlace.OriginalString, Clave = b.Clave, Formato = formato, Detalle = detalle,
-                Bytes = r.Archivos.Sum(f => new FileInfo(f).Length), Archivos = r.Archivos
-            });
-            // Sin miniatura de la red vale la primera foto descargada, o un fotograma del vídeo.
-            var datos = miniatura;
-            if (datos is null && r.Archivos.FirstOrDefault(f => Path.GetExtension(f) is ".jpg" or ".png") is { } foto) datos = File.ReadAllBytes(foto);
-            if (datos is null && r.Archivos.FirstOrDefault(f => Path.GetExtension(f) is ".mp4" or ".mkv" or ".webm" or ".mov") is { } video)
-                datos = servicios.Motores.Fotograma(video).GetAwaiter().GetResult();
-            if (datos != null) Imagenes.GuardarPequena(datos, servicios.Historial.Miniatura(x.Id));
+                servicios.Registro.Anotar($"Descargar de {b.Red.Nombre}: {r.Fallo}", r.Detalle);
+                if (c != null) foreach (var x in p.Elementos) { h.AnotarFalta(c.Id, Falta(p, x, r.Fallo.ToString())); fallidas[(c.Id, x.Id)] = e; }
+            }
+            // Lo elegido de un álbum de fotos se baja junto, pero cada una es una descarga. Si no ha venido el mismo número, no se sabe cuál es cuál.
+            else if (c != null && p.Elementos.Count > 1 && p.Elementos.Count == r.Archivos.Count)
+                foreach (var (x, f) in p.Elementos.Zip(r.Archivos)) Apuntar(e, [f], null, c, x);
+            else if (c != null && p.Elementos.Count > 1)
+            {
+                Apuntar(e, r.Archivos, p.Miniatura, c, p.Elementos[0]);
+                foreach (var x in p.Elementos) h.QuitarFalta(c.Id, x.Id);
+            }
+            else Apuntar(e, r.Archivos, p.Miniatura, c, p.Elementos.FirstOrDefault());
+            if (c != null) servicios.PonerListaAlDia(c.Id);
         }
         // El archivo ya está bien guardado: que falle el historial no convierte la descarga en un error.
         catch (Exception x) when (x is IOException or UnauthorizedAccessException or OperationCanceledException) { servicios.Registro.Anotar("No se ha podido apuntar en el historial", x.Message); }
+        // Después de apuntarlo: si no, por un momento parecería que falta y que nadie lo está bajando.
+        finally { if (c != null) foreach (var x in p.Elementos) servicios.EnCola.TryRemove((c.Id, x.Id), out _); }
         if (pantalla is null) AlGuardar?.Invoke(); else pantalla.Post(_ => AlGuardar?.Invoke(), null);
+    }
+
+    void Apuntar(ElementoCola e, IReadOnlyList<string> archivos, byte[]? miniatura, Coleccion? c, Elemento? cual)
+    {
+        var (b, a) = (e.Busqueda, e.Busqueda.Mejor);
+        bool suelta = cual is { Enlace: null };
+        var (formato, detalle) = Ficha.Resumir(suelta && archivos.Count == 1 ? b with { Mejor = a with { Elementos = 1, TieneVideo = Clases.De(archivos[0]) == Clase.Video } } : b, e.Opciones, archivos);
+        var x = servicios.Historial.Anadir(new()
+        {
+            Fecha = DateTime.Now, Red = b.Red.Nombre, Titulo = (suelta ? cual!.Titulo ?? a.Titulo : a.Titulo)?.ReplaceLineEndings(" ") ?? Tr("Sin título"), Autor = a.Autor ?? "",
+            Enlace = b.Enlace.OriginalString, Clave = suelta && cual!.Clave is { } k ? k : b.Clave, Formato = formato, Detalle = detalle,
+            Bytes = archivos.Sum(f => new FileInfo(f).Length), Archivos = archivos, Album = a.Album ?? e.Opciones.Sitio?.Album ?? "",
+            Segundos = (int)Math.Round(e.Opciones.Fragmento is { } g ? (g.Fin - g.Inicio).TotalSeconds : a.Segundos ?? 0), Origen = c?.Id ?? 0
+        });
+        if (c != null && cual != null) { servicios.Historial.Meter(c.Id, x.Id, cual.Numero); servicios.Historial.QuitarFalta(c.Id, cual.Id); }
+        if (c is { Tipo: TipoColeccion.Album } && a.Autor is { Length: > 0 } autor) servicios.Historial.PonerAutor(c.Id, autor);
+        // Sin miniatura de la red vale la primera foto descargada, o un fotograma del vídeo.
+        var datos = miniatura;
+        if (datos is null && archivos.FirstOrDefault(f => Path.GetExtension(f) is ".jpg" or ".png") is { } foto) datos = File.ReadAllBytes(foto);
+        if (datos is null && archivos.FirstOrDefault(f => Path.GetExtension(f) is ".mp4" or ".mkv" or ".webm" or ".mov") is { } video)
+            datos = servicios.Motores.Fotograma(video).GetAwaiter().GetResult();
+        // Una canción de una lista que no traía las carátulas: ahora ya se sabe cuál es la suya.
+        if (datos is null && a.Miniatura is { } suya) datos = servicios.Motores.Bajar(suya, CancellationToken.None).GetAwaiter().GetResult();
+        if (datos != null) Imagenes.GuardarPequena(datos, servicios.Historial.Miniatura(x.Id));
     }
 
     bool avisada = true;

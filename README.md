@@ -23,6 +23,8 @@ signed (signing costs money). In “Windows protected your PC”, press “More 
 - Video, audio only and photos, in the quality and format you choose. Also subtitles, clips and thumbnails.
 - Playlists, profiles, stories and live streams.
 - A history you can search and sort into collections. Files deleted from there go to the Recycle Bin.
+- Lists, albums and profiles get their own collection and folder. It keeps their order, remembers what's missing and
+  finds what's new.
 - Custom file names and seven color themes, light and dark.
 - Ten languages: English, Spanish, Simplified Chinese, Hindi, Arabic, French, Bengali, Portuguese, Russian and
   Indonesian. It starts in the language of your Windows, and you can change it in Settings.

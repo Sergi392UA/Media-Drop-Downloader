@@ -3,7 +3,15 @@ using System.Text.RegularExpressions;
 namespace MediaDropDownloader.Core;
 
 /// <summary>Lo que se sabe de una descarga para ponerle nombre. Lo que falte va vacío.</summary>
-public sealed record DatosNombre(string? Autor, string? Titulo, DateOnly? Publicado, string Red, string Calidad, string Clave, DateTime Descargado);
+public sealed record DatosNombre(string? Autor, string? Titulo, DateOnly? Publicado, string Red, string Calidad, string Clave, DateTime Descargado)
+{
+    public string Album { get; init; } = "";
+    /// <summary>El número de la canción en su disco.</summary>
+    public string Pista { get; init; } = "";
+    public string Lista { get; init; } = "";
+    /// <summary>Su sitio en la lista, con ceros delante para que Windows las ordene bien.</summary>
+    public string Posicion { get; init; } = "";
+}
 
 /// <summary>Un dato que se puede poner en el nombre, como «{título}», y qué es.</summary>
 public sealed record DatoNombre(string Dato, string Que)
@@ -25,11 +33,13 @@ public static partial class Plantilla
     [
         new(Frase("{título}"), Frase("El título de la publicación")), new(Frase("{autor}"), Frase("Quien lo publicó")), new(Frase("{fecha}"), Frase("Cuándo se publicó; si no se sabe, hoy")),
         new(Frase("{red}"), "YouTube, Instagram..."), new(Frase("{calidad}"), "1080p, 320 kbps..."), new("{id}", Frase("El código de la publicación en su red")),
-        new(Frase("{descargado}"), Frase("El día en que lo descargas")), new(Frase("{hora}"), Frase("La hora en que lo descargas"))
+        new(Frase("{descargado}"), Frase("El día en que lo descargas")), new(Frase("{hora}"), Frase("La hora en que lo descargas")),
+        new(Frase("{álbum}"), Frase("El álbum de la canción, si se sabe")), new(Frase("{pista}"), Frase("El número de la canción en su álbum")),
+        new(Frase("{lista}"), Frase("La lista o el perfil del que se descarga")), new(Frase("{posición}"), Frase("El sitio que ocupa en la lista"))
     ];
     const char Hueco = '\uFFFF';
 
-    static string Limpio(string dato) => dato.ToLowerInvariant().Replace('í', 'i');
+    static string Limpio(string dato) => dato.ToLowerInvariant().Replace('í', 'i').Replace('á', 'a').Replace('ó', 'o');
 
     // «{title}», «{titre}» o «{título}» valen siempre, esté la aplicación en el idioma que esté: así un nombre sobrevive al cambio.
     static readonly Lazy<Dictionary<string, string>> conocidos = new(() =>
@@ -38,6 +48,9 @@ public static partial class Plantilla
         foreach (var i in Idiomas.Todos) foreach (var d in Datos) if (Idiomas.Buscar(i.Codigo, d.Dato) is { } t) r.TryAdd(Limpio(t), d.Dato);
         return r;
     });
+
+    /// <summary>La música de una lista lleva su número delante. Si el nombre elegido ya lo pone en algún sitio, se respeta.</summary>
+    public static string Numerada(string plantilla) => Canonica(string.IsNullOrWhiteSpace(plantilla) ? PorDefecto : plantilla) is var p && (p.Contains("{posición}") || p.Contains("{pista}")) ? p : "{posición} - " + p;
 
     /// <summary>El primer dato entre llaves que no existe, o null si todo está bien.</summary>
     public static string? Desconocido(string plantilla) =>
@@ -72,6 +85,10 @@ public static partial class Plantilla
                 "{id}" => d.Clave,
                 "{descargado}" => $"{d.Descargado:yyyy-MM-dd}",
                 "{hora}" => $"{d.Descargado:HH.mm}",
+                "{album}" => d.Album.Length > 0 ? Nombres.Seguro(d.Album, 60) : "",
+                "{pista}" => d.Pista,
+                "{lista}" => d.Lista.Length > 0 ? Nombres.Seguro(d.Lista, 60) : "",
+                "{posicion}" => d.Posicion,
                 _ => m.Value
             }) is { Length: > 0 } v ? v : Hueco.ToString());
             s = EntreParentesis().Replace(s, Hueco.ToString());

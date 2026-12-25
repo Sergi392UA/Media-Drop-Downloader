@@ -6,15 +6,27 @@ using MediaDropDownloader.Core;
 namespace MediaDropDownloader;
 
 /// <summary>Una publicación de la cuadrícula.</summary>
-public sealed class Pieza(Elemento e, bool tengo, Action<Pieza> alElegir) : Observable
+public sealed class Pieza(Elemento e, Action<Pieza> alElegir) : Observable
 {
     public Elemento E => e;
+    long? guardada;
+    /// <summary>Su número en el historial, si ya se tiene en el formato que se va a bajar.</summary>
+    public long? Guardada
+    {
+        get => guardada;
+        set
+        {
+            if (!Poner(ref guardada, value)) return;
+            if (Tengo) Elegida = false;
+            Avisar(nameof(Tengo)); Avisar(nameof(Puede)); Avisar(nameof(Dato));
+        }
+    }
     public string Titulo => e.Titulo?.ReplaceLineEndings(" ") ?? Tr("Sin título");
     /// <summary>Ya está en el historial y el archivo sigue en su sitio.</summary>
-    public bool Tengo => tengo;
+    public bool Tengo => guardada != null;
     /// <summary>Lleva a otra pantalla: otra lista, o un directo, que se graba aparte.</summary>
     public bool SeAbre => e.Clase == ClaseElemento.Lista || e.EnDirecto;
-    public bool Puede => !tengo && !e.Programado;
+    public bool Puede => !Tengo && !e.Programado;
     public string Dato => (e switch
     {
         { Programado: true } => Tr("Aún no ha empezado"),
@@ -23,7 +35,7 @@ public sealed class Pieza(Elemento e, bool tengo, Action<Pieza> alElegir) : Obse
         { Clase: ClaseElemento.Carrusel } => Cuantos(e.Archivos, "Carrusel, {0} archivo", "Carrusel, {0} archivos"),
         { Clase: ClaseElemento.Foto } => Tr("Foto"),
         _ => Textos.Unir(e.Clase == ClaseElemento.Audio ? Tr("Audio") : Tr("Vídeo"), e.Segundos is { } s ? Textos.Duracion(s) : "")
-    }) + (tengo ? ". " + Tr("Ya la tienes") : "");
+    }) + (Tengo ? ". " + Tr("Ya la tienes") : "");
     public string Fecha => e.Fecha is not { } f ? "" : f.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) is var t && e.FechaAproximada ? Tr("hacia {0}", t) : t;
 
     bool elegida, visible = true;
@@ -48,6 +60,16 @@ public sealed class Pieza(Elemento e, bool tengo, Action<Pieza> alElegir) : Obse
     public override string ToString() => Textos.Unir(Titulo, Dato, Fecha);
 }
 
+/// <summary>Algo para la cola.</summary>
+/// <param name="Miniatura">Si ya se tiene, para no pedirla otra vez.</param>
+/// <param name="Elementos">Qué publicaciones de una lista son. Vacío si es un enlace suelto.</param>
+public sealed record Pedido(Busqueda Busqueda, Opciones Opciones, byte[]? Miniatura, IReadOnlyList<Elemento> Elementos);
+
+/// <summary>Lo que se pide de una lista, con lo que hace falta para su colección.</summary>
+/// <param name="Sitios">En qué sitio está ahora cada publicación que se ha cargado, por su clave y por su enlace.</param>
+/// <param name="YaEstan">Lo de esta lista que ya estaba en el historial: entra en la colección sin bajarse otra vez.</param>
+public sealed record PedidoLista(OrigenColeccion Origen, IReadOnlyList<Pedido> Pedidos, IReadOnlyDictionary<string, int> Sitios, IReadOnlyList<(long Id, int Posicion)> YaEstan);
+
 /// <summary>La pantalla de lista o perfil: qué hay, qué se elige y en qué formato.</summary>
 public sealed class ModeloLista : Observable
 {
@@ -58,12 +80,14 @@ public sealed class ModeloLista : Observable
     readonly Action<Uri> abrir;
     readonly SemaphoreSlim turnoMiniaturas = new(4);
     CancellationTokenSource trabajo = new();
-    IReadOnlySet<string> guardadas = new HashSet<string>();
+    static readonly Dictionary<string, long> Nada = [];
+    IReadOnlyDictionary<string, long> canciones = Nada, demas = Nada;
+    Coleccion? coleccion;
     Busqueda b;
 
     /// <param name="descargar">Añade a la cola lo elegido, con la miniatura si ya se tiene.</param>
     /// <param name="abrir">Busca otro enlace, como si se hubiera pegado.</param>
-    public ModeloLista(Servicios servicios, Busqueda b, Action volver, Action<IReadOnlyList<(Busqueda, Opciones, byte[]?)>> descargar, Action<Uri> abrir)
+    public ModeloLista(Servicios servicios, Busqueda b, Action volver, Action<PedidoLista> descargar, Action<Uri> abrir)
     {
         this.servicios = servicios;
         this.b = b;
@@ -73,13 +97,15 @@ public sealed class ModeloLista : Observable
         Todas = new(() => Marcar(p => p.Visible || p.Elegida));
         Ninguna = new(() => Marcar(_ => false));
         CargarMas = new(() => _ = Cargar());
-        Descargar = new(() => { var l = Pedidos(); if (l.Count > 0) { Marcar(_ => false); descargar(l); } });
+        Descargar = new(() => { var l = Pedidos(); if (l.Count > 0) { var todo = new PedidoLista(Origen, l, Sitios(), YaEstan()); Marcar(_ => false); descargar(todo); } });
         Secciones = b.Mejor.Secciones;
         seccion = Secciones.FirstOrDefault();
         int alto = servicios.Ajustes.UltimasOpciones.Alto ?? 0;
         calidad = Calidades.FirstOrDefault(c => (int)c.Valor <= alto && alto > 0) ?? Calidades[0];
+        coleccion = servicios.Historial.DeOrigen(Origen);
+        // De una lista que ya se bajó como música, lo nuevo también.
+        formato = Formatos[b.Mejor.Contenido.Count > 0 && b.Mejor.Contenido.All(e => e.Clase == ClaseElemento.Audio) || coleccion is { EsMusica: true } ? 2 : 0];
         Poner(b.Mejor);
-        formato = Formatos[Piezas.Count > 0 && Piezas.All(p => p.E.Clase == ClaseElemento.Audio) ? 2 : 0];
     }
 
     public Orden Volver { get; }
@@ -111,7 +137,7 @@ public sealed class ModeloLista : Observable
     {
         b = b with { Mejor = a };
         Piezas.Clear();
-        guardadas = servicios.Historial.Guardadas(b.Red.Nombre);
+        (canciones, demas) = (servicios.Historial.Guardadas(b.Red.Nombre, true), servicios.Historial.Guardadas(b.Red.Nombre, false));
         Anadir(a.Contenido);
     }
 
@@ -119,8 +145,7 @@ public sealed class ModeloLista : Observable
     {
         foreach (var e in elementos)
         {
-            bool tengo = e.Clave != null && guardadas.Contains(e.Clave) || e.Enlace != null && guardadas.Contains(Redes.Normalizar(e.Enlace));
-            var p = new Pieza(e, tengo, AlElegir);
+            var p = new Pieza(e, AlElegir) { Guardada = Guardada(e) };
             Piezas.Add(p);
             _ = Miniatura(p, trabajo.Token);
         }
@@ -130,6 +155,15 @@ public sealed class ModeloLista : Observable
         if (!Filtros.Contains(filtro)) filtro = TodosLosFiltros[0];
         Filtrar();
         Avisar();
+    }
+
+    bool SoloAudio => ((Opciones)formato.Valor).Tipo == TipoDescarga.Audio;
+
+    /// <summary>Tener el vídeo no es tener la canción, ni al revés.</summary>
+    long? Guardada(Elemento e)
+    {
+        var en = SoloAudio || e.Clase == ClaseElemento.Audio ? canciones : demas;
+        return e.Clave != null && en.TryGetValue(e.Clave, out long id) || e.Enlace != null && en.TryGetValue(Redes.Normalizar(e.Enlace), out id) ? id : null;
     }
 
     async Task Miniatura(Pieza p, CancellationToken cancelar)
@@ -251,7 +285,39 @@ public sealed class ModeloLista : Observable
     public bool HayElegidas => Piezas.Any(p => p.Elegida);
     public string Resumen => Cuantos(Piezas.Count(p => p.Elegida), "{0} publicación seleccionada", "{0} publicaciones seleccionadas");
     public string Nota => Piezas.Count(p => p.Elegida && !p.Visible) is > 0 and var n ? Cuantos(n, "{0} de ellas no se ve con este filtro", "{0} de ellas no se ven con este filtro")
-        : Piezas.Any(p => p.Tengo) ? Tr("Las que ya tienes en el historial se saltan") : Tr("Se guarda en {0}", servicios.Leer(servicios.DestinoDe(b.Red.Nombre)));
+        : Piezas.Any(p => p.Tengo) ? Tr("Las que ya tienes en el historial se saltan") : Tr("Se guarda en {0}", servicios.Leer(servicios.CarpetaDe(Origen, coleccion)));
+
+    // ---------- Su colección ----------
+    OrigenColeccion Origen => OrigenColeccion.De(b, Titulo);
+    // Los números de un canal son de cada apartado: el primer vídeo y el primer Short llevan los dos el 1. Ahí el orden es el de las fechas.
+    int Sitio(Elemento e) => Secciones.Count > 0 ? 0 : e.Numero;
+
+    Dictionary<string, int> Sitios()
+    {
+        var r = new Dictionary<string, int>();
+        foreach (var e in Piezas.Select(p => p.E).Where(e => Sitio(e) > 0))
+        {
+            if (e.Clave != null) r.TryAdd(e.Clave, e.Numero);
+            if (e.Enlace != null) r.TryAdd(Redes.Normalizar(e.Enlace), e.Numero);
+        }
+        return r;
+    }
+
+    List<(long, int)> YaEstan() => [.. Piezas.Where(p => p.Tengo).Select(p => (p.Guardada!.Value, Sitio(p.E)))];
+
+    /// <summary>
+    /// Deja marcado lo que no se tiene. Una lista se carga entera, porque lo nuevo suele estar al final; en un perfil está
+    /// al principio, y se para al llegar a lo primero que ya se tiene.
+    /// </summary>
+    public async Task BuscarNuevas()
+    {
+        bool perfil = Origen.Tipo == TipoColeccion.Perfil;
+        for (int i = 0; i < 30 && A.HayMas && Aviso.Length == 0 && !(perfil && Piezas.Any(p => p.Tengo)); i++) await Cargar();
+        int hasta = !perfil ? Piezas.Count : Piezas.FirstOrDefault(p => p.Tengo) is { } una ? Piezas.IndexOf(una) : 0;
+        var nuevas = Piezas.Take(hasta).Where(p => p.Puede).ToHashSet();
+        Marcar(nuevas.Contains);
+        if (!HayElegidas && Aviso.Length == 0) Aviso = Tr("No hay nada nuevo en esta lista.");
+    }
 
     // ---------- Formato común ----------
     public IReadOnlyList<OpcionFormato> Formatos { get; } = [
@@ -259,39 +325,49 @@ public sealed class ModeloLista : Observable
         new(Frase("Vídeos en MP4, fotos en JPG"), new Opciones { Foto = FormatoFoto.Jpg }),
         new(Frase("Solo el audio, en MP3"), new Opciones { Tipo = TipoDescarga.Audio })];
     OpcionFormato formato;
-    public OpcionFormato Formato { get => formato; set { if (value != null && Poner(ref formato, value)) Avisar(nameof(VerCalidades)); } }
+    public OpcionFormato Formato
+    {
+        get => formato;
+        set
+        {
+            if (value == null || !Poner(ref formato, value)) return;
+            foreach (var p in Piezas) p.Guardada = Guardada(p.E);
+            Avisar(nameof(VerCalidades));
+            AvisarSeleccion();
+        }
+    }
 
     public IReadOnlyList<OpcionFormato> Calidades { get; } = [new(Frase("La mejor calidad"), int.MaxValue), new(Frase("Hasta 1080p"), 1080), new(Frase("Hasta 720p"), 720), new(Frase("Hasta 480p"), 480)];
     OpcionFormato calidad;
     public OpcionFormato Calidad { get => calidad; set { if (value != null) Poner(ref calidad, value); } }
     public bool VerCalidades => ((Opciones)formato.Valor).Tipo == TipoDescarga.Video && Piezas.Any(p => p.E.Clase is ClaseElemento.Video or ClaseElemento.Carrusel);
 
-    List<(Busqueda, Opciones, byte[]?)> Pedidos()
+    List<Pedido> Pedidos()
     {
         var o = (Opciones)formato.Valor;
         if (o.Tipo == TipoDescarga.Video && (int)calidad.Valor is var alto and < int.MaxValue) o = o with { Alto = alto };
-        var r = new List<(Busqueda, Opciones, byte[]?)>();
+        var r = new List<Pedido>();
         var elegidas = Piezas.Where(p => p.Elegida).ToArray();
         foreach (var p in elegidas.Where(p => p.E.Enlace != null))
         {
             var (e, foto) = (p.E, p.E.Clase is ClaseElemento.Foto);
-            r.Add((new(e.Enlace!, Redes.Identificar(e.Enlace!), new(A.Motor, Fallo.Ninguno, "")
+            r.Add(new(new(e.Enlace!, Redes.Identificar(e.Enlace!), new(A.Motor, Fallo.Ninguno, "")
             {
                 SinAbrir = true, Titulo = e.Titulo, Autor = e.Autor ?? A.Autor, Clave = e.Clave, Publicado = e.Fecha, Segundos = e.Segundos, Elementos = e.Archivos,
                 TieneVideo = e.Clase == ClaseElemento.Video, TieneAudio = e.Clase is ClaseElemento.Video or ClaseElemento.Audio, TieneImagenes = foto || e.Clase == ClaseElemento.Carrusel
-            }, []) { Sesion = b.Sesion }, o, p.Datos));
+            }, []) { Sesion = b.Sesion }, o, p.Datos, [e with { Numero = Sitio(e) }]));
         }
         // Lo que no tiene dirección propia se pide junto: así el álbum se recorre una sola vez.
         var sueltas = elegidas.Where(p => p.E.Enlace is null).ToArray();
         if (sueltas.Length > 0)
-            r.Add((b with
+            r.Add(new(b with
             {
                 Mejor = A with
                 {
                     EsLista = false, Contenido = [], Secciones = [], Solo = string.Join(',', sueltas.Select(p => p.E.Numero)), Elementos = sueltas.Sum(p => p.E.Archivos),
                     TieneImagenes = sueltas.Any(p => p.E.Clase is ClaseElemento.Foto or ClaseElemento.Carrusel), TieneVideo = sueltas.Any(p => p.E.Clase == ClaseElemento.Video)
                 }
-            }, o with { Tipo = TipoDescarga.Imagen }, sueltas[0].Datos));
+            }, o with { Tipo = TipoDescarga.Imagen }, sueltas[0].Datos, [.. sueltas.Select(p => p.E with { Numero = Sitio(p.E) })]));
         return r;
     }
 }

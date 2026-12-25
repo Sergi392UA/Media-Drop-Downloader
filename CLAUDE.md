@@ -111,7 +111,7 @@ Resultados por red: `docs/compatibility.md`.
 - Rangos: `-I 1:30` en yt-dlp incluye el 30; en gallery-dl `--post-range 1:30` no: escribir `1-30`.
 - En las pruebas de ventana, no pulsar «Pegar y buscar»: lee el portapapeles de quien las ejecuta.
 
-## Spotify (1.3, en marcha: apartado 13 de la especificación)
+## Spotify (1.3, en marcha: apartado 13 de la especificación; hechas las fases A y B)
 
 - `LectorSpotify` lee solo los títulos en `open.spotify.com/embed/...`: una petición, sin cookies y sin usar ni guardar la
   clave que trae la página. Contesta 200 aunque la lista no exista o sea privada: el 404 va dentro, en `pageProps.status`.
@@ -136,11 +136,24 @@ Resultados por red: `docs/compatibility.md`.
 - En `settings.json` solo van la ruta del archivo de cookies y los nombres de las redes con «siempre».
 - Las pruebas usan perfiles inventados (`BancoDePruebas.Firefox`). No leer el Firefox de quien las ejecuta.
 
+## Colecciones (1.3)
+
+- `Colecciones.cs` tiene los tipos y `Historial` las guarda. Se reconocen por `OrigenColeccion.Clave` (el enlace), nunca por el nombre.
+- A `history.db` solo se le añaden columnas y tablas (`Historial.Ampliar`): la 1.2 publicada tiene que poder seguir abriéndola. En
+  `colecciones.busca`, que es UNIQUE, los nombres repetidos llevan un añadido invisible.
+- `winsqlite3` viene sin hora local (`date(..., 'localtime')` da NULL): los días se calculan en C#. El SQLite de Python sí la tiene.
+- `faltan` es lo pedido y no conseguido, con su motivo. `Servicios.EnCola` es lo que está de camino, que no cuenta como falta. Reintentar
+  usa la tarjeta que ya haya en la cola.
+- Los archivos no se mueven ni se renombran: el orden bueno es `en_coleccion.posicion`, y con él se reescribe el .m3u8.
+- `ModeloHistorial` lleva las dos vistas y la colección abierta. `Fotos` es la misma lista para todas y cambia de estilo; dentro de una
+  colección se agrupa por `Grupo` vacío, porque al quitar los grupos WPF no cambia de panel.
+- Windows 11 no trae programa para .m3u8 y sí para .wpl: «Escuchar en orden» usa el que haya (`Carpetas.HayPrograma`).
+
 ## Datos (`data/`)
 
 - `settings.json` se escribe en otro archivo y se cambia de golpe. `history.db` usa el SQLite de Windows
   (`winsqlite3.dll`, en `Sqlite.cs`), sin bibliotecas añadidas. Si uno está estropeado se aparta, no se borra.
-- `Plantilla` monta el nombre de archivo con texto y datos. Las colecciones están en `history.db` y no mueven archivos.
+- `Plantilla` monta el nombre de archivo con texto y datos.
 - Borrar manda a la Papelera solo lo apuntado en el historial, y lo que siga en disco no se quita de la lista.
 - Sin otra carpeta elegida, se guarda en `downloads`, junto al programa.
 - `Ubicaciones.PasarNombresAntiguos` cambia al arrancar los nombres de la 1.1 (`datos`, `ajustes.json`, `historial.db`...).

@@ -29,6 +29,20 @@ static class Carpetas
         else if (File.Exists(archivo)) Process.Start(new ProcessStartInfo(archivo) { UseShellExecute = true })?.Dispose();
     }
 
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
+    static extern int AssocQueryStringW(int opciones, int que, string de, string? extra, System.Text.StringBuilder salida, ref int largo);
+
+    /// <summary>Si Windows tiene con qué abrir esos archivos. Sin mirarlo antes saldría su cuadro de «¿Cómo quieres abrirlo?».</summary>
+    public static bool HayPrograma(string extension)
+    {
+        int largo = 512;
+        return AssocQueryStringW(0x400, 4, extension, null, new(largo), ref largo) == 0; // El nombre del programa, sin contar «desconocido».
+    }
+
+    public static void AbrirLista(string archivo) => Process.Start(new ProcessStartInfo(archivo) { UseShellExecute = true })?.Dispose();
+
+    public static void AbrirCarpeta(string carpeta) { if (Directory.Exists(carpeta)) Process.Start("explorer.exe", $"\"{carpeta}\"")?.Dispose(); }
+
     public static void Ensenar(string archivo)
     {
         // El nombre no puede llevar comillas: Windows no las admite en archivos.

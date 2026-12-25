@@ -204,6 +204,8 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
         // Si los subtítulos ya van dentro del vídeo, el archivo suelto que deja yt-dlp sobra.
         if (o is { Tipo: TipoDescarga.Video, Subtitulo: not null, SubtituloDentro: true })
             bajados = [.. bajados.Where(f => Path.GetExtension(f) is not (".vtt" or ".srt"))];
+        // Lo elegido de un álbum se guarda en su orden, no por el nombre que tenía en la red.
+        if (a.Solo != null) bajados = [.. bajados.OrderBy(f => EnAlbum().Match(f) is { Success: true } m ? int.Parse(m.Groups[1].Value) : int.MaxValue)];
         // Un vídeo, su miniatura y sus subtítulos comparten número: 0.mp4, 0.jpg, 0.es.srt.
         var grupos = bajados.GroupBy(f => Numerado().Match(Path.GetFileName(f)) is { Success: true } m ? m.Groups[1].Value : f)
             .Select(g => g.Select(f => (f, Numerado().Match(Path.GetFileName(f)) is { Success: true } m ? m.Groups[2].Value : Path.GetExtension(f))).ToArray()).ToArray();
@@ -215,10 +217,16 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
             TipoDescarga.Audio => o is { Audio: FormatoAudio.Mp3, Kbps: { } k } ? $"{k} kbps" : "",
             _ => ""
         };
-        string nombre = Plantilla.Nombre(o.Nombre, new(a.Autor, a.Titulo, a.Publicado, b.Red.Nombre, calidad, a.Clave?.Split(':', '/')[^1] ?? "", DateTime.Now), maximo);
+        var s = o.Sitio;
+        string nombre = Plantilla.Nombre(s is { Numerar: true } ? Plantilla.Numerada(o.Nombre) : o.Nombre,
+            new(a.Autor, a.Titulo, a.Publicado, b.Red.Nombre, calidad, a.Clave?.Split(':', '/')[^1] ?? "", DateTime.Now)
+            {
+                Album = a.Album ?? s?.Album ?? "", Lista = s?.Lista ?? "", Posicion = s?.Numero ?? "", Pista = s is { Album.Length: > 0 } ? s.Numero : a.Pista is { } p ? $"{p:00}" : ""
+            }, maximo);
         return [.. grupos.SelectMany((g, i) => Nombres.MoverSinPisar(g, destino, grupos.Length == 1 ? nombre : $"{nombre} {i + 1:00}"))];
     }
 
+    [GeneratedRegex(@"_(\d{5,})\.\w+$")] private static partial Regex EnAlbum();
     [GeneratedRegex(@"^(\d+)(\..+)$")] private static partial Regex Numerado();
 
     public void Dispose() { tmp?.Dispose(); parada.Dispose(); }

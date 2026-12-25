@@ -238,3 +238,18 @@ De la ventana: el botón «Pegar y buscar» con el portapapeles real (se ha prob
 pantalla distintas del 125 %.
 
 Carrusel mixto real, disco lleno de verdad y un 429 real.
+
+## Colecciones (fase B de la 1.3)
+
+Probado el 25-12-2026 en la ventana, con datos inventados y con dos descargas reales.
+
+| Prueba | Resultado |
+|---|---|
+| Álbum de Bandcamp, 3 de 29 canciones en MP3 | colección, carpeta, numeración, carátula, autor y duración |
+| Lista de YouTube, 3 de 19 vídeos | colección y carpeta, sin numerar |
+| Abrir un historial con el esquema de la 1.2 | conserva descargas, miniaturas y colecciones |
+| Abrir ese historial, ya ampliado, con la 1.2.0 publicada | se ve entero, también las colecciones nuevas |
+| Ventana de 775 x 525 a 1700 x 1000, y las pantallas en los diez idiomas | sin textos ni botones cortados |
+
+Sin probar con una red real: un perfil de Instagram o de TikTok, reintentar lo que falta y buscar lo nuevo (sí con el motor
+simulado). Tampoco se ha confirmado que el reproductor de Windows abra la lista de «Escuchar en orden».

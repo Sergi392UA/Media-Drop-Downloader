@@ -23,6 +23,7 @@ que es de pago. En «Windows protegió su PC» pulsa «Más información» y «E
 - Vídeo, solo audio y fotos, con la calidad y el formato que elijas. También subtítulos, fragmentos y miniaturas.
 - Listas, perfiles, historias y directos.
 - Historial con búsqueda y colecciones. Se puede borrar desde ahí, y va a la Papelera.
+- Cada lista, álbum o perfil tiene su colección y su carpeta. Guarda el orden, recuerda lo que falta y busca lo nuevo.
 - Nombres de archivo a medida y siete temas de color, en claro y en oscuro.
 - Diez idiomas: inglés, español, chino simplificado, hindi, árabe, francés, bengalí, portugués, ruso e indonesio. Sale en
   el de tu Windows y se puede cambiar en Ajustes.

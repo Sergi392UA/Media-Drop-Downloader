@@ -8,12 +8,13 @@ public sealed class Servicios : IDisposable
 {
     readonly ArchivoAjustes archivo;
     readonly string? destinoFijo;
-    readonly string programa;
+    readonly string programa, temporal;
 
     public Servicios(Ubicaciones sitio, string? destinoFijo = null, Func<Motores, Actualizador>? actualizador = null, string? carpetaNavegadores = null, FrenoRedes? freno = null)
     {
         this.destinoFijo = destinoFijo;
         programa = sitio.Programa;
+        temporal = sitio.Temporal;
         archivo = new(sitio);
         Ajustes = archivo.Leer();
         Motores = new(sitio, freno);
@@ -47,6 +48,52 @@ public sealed class Servicios : IDisposable
     public string Leer(string ruta) => Textos.Ruta(ruta.StartsWith(programa + "\\", StringComparison.OrdinalIgnoreCase) ? Path.GetFileName(programa) + ruta[programa.Length..] : ruta);
     public string Destino => destinoFijo ?? Ajustes.Carpeta?.Resolver(programa) ?? PorDefecto;
     public string DestinoDe(string red) => Ajustes.SubcarpetaPorRed ? Path.Combine(Destino, Nombres.Seguro(red)) : Destino;
+
+    // ---------- Colecciones ----------
+    /// <summary>
+    /// La carpeta de una lista, dentro de la de su red. Si ya la tiene y sigue ahí, es esa, aunque se le haya cambiado el nombre
+    /// a la colección. Dos listas que se llaman igual no comparten carpeta.
+    /// </summary>
+    public string CarpetaDe(OrigenColeccion o, Coleccion? c)
+    {
+        if (c?.Carpeta is { } suya && Directory.Exists(suya)) return suya;
+        var ocupadas = Historial.Colecciones().Where(x => x.Id != c?.Id && x.Carpeta != null).Select(x => x.Carpeta!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string b = Path.Combine(DestinoDe(o.Red), Nombres.Seguro(o.Nombre, 60));
+        for (int n = 1; ; n++) if ((n == 1 ? b : $"{b} ({n})") is var f && !ocupadas.Contains(f)) return f;
+    }
+
+    /// <summary>Lo que se ha pedido de cada colección y está en la cola: todavía no se puede decir que falte.</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<(long Coleccion, string Clave), byte> EnCola { get; } = new();
+
+    readonly Lock escribiendoLista = new();
+    /// <summary>Escribe o vuelve a escribir la lista de reproducción de una colección. Devuelve dónde.</summary>
+    public string EscribirLista(Coleccion c)
+    {
+        string carpeta = c.Carpeta ?? Destino, archivo = Path.Combine(carpeta, Nombres.Seguro(c.Carpeta is null ? c.Nombre : Path.GetFileName(carpeta), 80) + ".m3u8");
+        lock (escribiendoLista) ListaM3u.Guardar(archivo, ListaM3u.Texto(Historial.DeColeccion(c.Id), carpeta));
+        return archivo;
+    }
+
+    /// <summary>Si la colección tiene su lista de reproducción, la pone al día. Que no se pueda no estropea nada de lo demás.</summary>
+    public void PonerListaAlDia(long coleccion)
+    {
+        if (Historial.Coleccion(coleccion) is not { ConLista: true } c) return;
+        try { EscribirLista(c); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Registro.Anotar("No se ha podido escribir la lista de reproducción", e.Message); }
+    }
+
+    /// <summary>Para escuchar en orden: una lista de usar y tirar, con las rutas completas.</summary>
+    /// <param name="wpl">En el formato de Microsoft en vez de .m3u8.</param>
+    public string ListaTemporal(Coleccion c, IReadOnlyList<Entrada> entradas, bool wpl)
+    {
+        QuitarListasTemporales();
+        string archivo = Path.Combine(temporal, "playlist", Nombres.Seguro(c.Nombre, 60) + (wpl ? ".wpl" : ".m3u8"));
+        lock (escribiendoLista) ListaM3u.Guardar(archivo, wpl ? ListaM3u.Wpl(c.Nombre, entradas) : ListaM3u.Texto(entradas, null));
+        return archivo;
+    }
+
+    /// <summary>El reproductor ya la ha leído al abrirla.</summary>
+    public void QuitarListasTemporales() { try { Directory.Delete(Path.Combine(temporal, "playlist"), true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }
 
     /// <summary>Qué se sabe de la sesión en esa red y con qué se usaría.</summary>
     public (EstadoSesion Estado, Sesion? Origen) Sesion(Red red)

@@ -31,6 +31,8 @@ public sealed record Opciones
     [JsonIgnore] public bool DesdeElPrincipio { get; init; }
     [JsonIgnore] public long? BytesPorSegundo { get; init; }
     [JsonIgnore] public string Nombre { get; init; } = Plantilla.PorDefecto;
+    /// <summary>Si se baja de una lista, cuál y en qué sitio va.</summary>
+    [JsonIgnore] public SitioEnLista? Sitio { get; init; }
 }
 
 /// <summary>Lo que un motor cuenta de un enlace, o el motivo por el que no ha podido.</summary>
@@ -40,6 +42,9 @@ public sealed record Analisis(string Motor, Fallo Fallo, string Detalle)
     public string? Autor { get; init; }
     /// <summary>Identificador de la publicación en su red, si el motor lo da.</summary>
     public string? Clave { get; init; }
+    /// <summary>De una canción, si la red lo dice.</summary>
+    public string? Album { get; init; }
+    public int? Pista { get; init; }
     public DateOnly? Publicado { get; init; }
     public double? Segundos { get; init; }
     public bool Directo { get; init; }

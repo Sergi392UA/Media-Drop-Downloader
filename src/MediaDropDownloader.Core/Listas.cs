@@ -16,6 +16,10 @@ public sealed record Elemento(int Numero, ClaseElemento Clase)
     public string? Titulo { get; init; }
     public string? Autor { get; init; }
     public string? Clave { get; init; }
+    /// <summary>Cómo empieza la clave de lo que no tiene dirección propia: una foto de un álbum o una publicación de una red que no la da.</summary>
+    public const string PorArchivo = "archivo:", PorSitio = "sitio:";
+    /// <summary>Con qué se reconoce la próxima vez.</summary>
+    public string Id => Clave ?? (Enlace is null ? "" : Redes.Normalizar(Enlace));
     public double? Segundos { get; init; }
     public DateOnly? Fecha { get; init; }
     /// <summary>YouTube solo dice «hace 3 semanas» en sus listas.</summary>
@@ -76,7 +80,7 @@ static partial class LectorListas
             : tipo.StartsWith("Soundcloud") || tipo.StartsWith("Bandcamp") ? ClaseElemento.Audio : ClaseElemento.Video;
         return new(numero, clase)
         {
-            Enlace = enlace, Titulo = T(e, "title"), Autor = T(e, "uploader", "channel"),
+            Enlace = enlace, Titulo = T(e, "title"), Autor = LectorAnalisis.SinTopic(T(e, "uploader", "channel")),
             Clave = tipo != null && T(e, "id") is { } id ? tipo + ":" + id : null,
             Segundos = LectorAnalisis.Numero(e, "duration") is > 0 and { } s ? s : null,
             Fecha = LectorAnalisis.Numero(e, "timestamp") is { } t and > 0 and < 1e11 ? DateOnly.FromDateTime(DateTimeOffset.FromUnixTimeSeconds((long)t).LocalDateTime) : null,
@@ -143,15 +147,25 @@ static partial class LectorListas
     {
         var d = archivos[0][2];
         var foto = archivos.FirstOrDefault(LectorAnalisis.EsImagen);
+        var enlace = conEnlace ? EnlacePropio(d) : null;
         return new(numero, archivos.Count > 1 ? ClaseElemento.Carrusel : foto.ValueKind == JsonValueKind.Array ? ClaseElemento.Foto
             : T(d, "extension") is "mp3" or "m4a" ? ClaseElemento.Audio : ClaseElemento.Video)
         {
-            Enlace = conEnlace ? EnlacePropio(d) : null, Archivos = archivos.Count,
+            Enlace = enlace, Archivos = archivos.Count, Clave = enlace is null ? DeArchivo(archivos[0][1].GetString(), conEnlace) : null,
             Titulo = Titular(d), Autor = Cuenta(d),
             Fecha = DateTime.TryParse(T(d, "date"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var f) && f.Year > 1990 ? DateOnly.FromDateTime(f) : null,
             Miniatura = foto.ValueKind == JsonValueKind.Array ? LectorAnalisis.Direccion(foto[1].GetString()) : null,
             Segundos = LectorAnalisis.Numero(d, "duration") is > 0 and { } s ? s : null
         };
+    }
+
+    /// <summary>Lo que no tiene dirección propia se reconoce por el nombre de su archivo en la red. El servidor y la firma cambian cada vez.</summary>
+    static string? DeArchivo(string? direccion, bool publicacion)
+    {
+        if (LectorAnalisis.Direccion(direccion) is not { } u) return null;
+        // Un nombre corto, como «1.jpg», se repite en otros álbumes: se usa la ruta entera.
+        string nombre = u.Segments[^1].Trim('/');
+        return (publicacion ? Elemento.PorSitio : Elemento.PorArchivo) + (nombre.Length >= 14 ? nombre : u.AbsolutePath);
     }
 
     /// <summary>La dirección de la publicación. En las redes que no se conocen se pide por su posición.</summary>

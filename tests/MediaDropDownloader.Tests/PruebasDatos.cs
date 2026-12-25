@@ -104,14 +104,14 @@ public sealed class PruebasDatos : IDisposable
         }
         using (var h = new Historial(sitio))
         {
-            Assert.Equal([("Álbum", 0, 0L), ("Recetas de casa", 2, 200L)], h.Colecciones().Select(c => (c.Nombre, c.Cuantas, c.Bytes)));
-            Assert.Equal(["Sopa"], h.Buscar(red: "Vimeo", coleccion: recetas).Select(e => e.Titulo));
+            Assert.Equal([("Recetas de casa", 2, 200L), ("Álbum", 0, 0L)], h.Colecciones().Select(c => (c.Nombre, c.Cuantas, c.Bytes)).OrderBy(c => -c.Cuantas));
+            Assert.Equal(["Sopa"], h.DeColeccion(recetas, "sopa").Select(e => e.Titulo));
             Assert.False(h.RenombrarColeccion(recetas, "album")); // Ya hay otra.
             Assert.True(h.RenombrarColeccion(recetas, "Recetas"));
             h.Sacar(recetas, sopa);
             Assert.Equal([recetas], h.ColeccionesDe(pan));
             h.Quitar(pan);
-            Assert.Equal(0, h.Colecciones()[1].Cuantas);
+            Assert.Equal(0, h.Coleccion(recetas)!.Cuantas);
             h.BorrarColeccion(recetas);
             Assert.Single(h.Colecciones());
             Assert.Single(h.Buscar());
@@ -125,8 +125,7 @@ public sealed class PruebasDatos : IDisposable
         string Archivo(string n) { string f = Path.Combine(raiz, n); File.WriteAllText(f, "x"); return f; }
         string a = Archivo("a.mp4"), b = Archivo("b.mp4"), c = Archivo("c.mp4");
         foreach (var f in new[] { a, b, c }) banco.Servicios.Historial.Anadir(Nueva(Path.GetFileName(f), archivos: f));
-        var m = new ModeloHistorial(banco.Servicios, _ => { });
-        m.Refrescar();
+        var m = PorDia(new(banco.Servicios, _ => { }));
         m.ALaPapelera = f => { foreach (var x in f.Where(x => x != b)) File.Delete(x); };
         m.Marcar(m.Entradas.Where(t => t.Titulo != "c.mp4"));
         m.Borrar.Execute(null); // Sin confirmar no pasa nada.
@@ -152,22 +151,27 @@ public sealed class PruebasDatos : IDisposable
         using var banco = new BancoDePruebas();
         foreach (var t in new[] { "a", "b", "c" }) banco.Servicios.Historial.Anadir(Nueva(t));
         var m = new ModeloHistorial(banco.Servicios, _ => { }) { PedirNombre = (_, _) => "Mías", Confirmar = (_, _, _) => true };
-        m.Refrescar();
+        PorDia(m);
         Assert.False(m.HayColecciones);
         m.Marcar(m.Entradas.Take(2));
         m.MeterEnNueva();
-        var mias = m.Colecciones[1];
-        Assert.Equal("Mías (2)", mias.ToString());
-        Assert.True(m.Estan(mias.Id!.Value));
-        m.Coleccion = mias;
+        var mias = m.Colecciones[0];
+        Assert.Equal(("Mías", 2), (mias.Nombre, mias.Cuantas));
+        m.Marcar(m.Entradas.Where(t => t.Titulo != "a"));
+        Assert.True(m.Estan(mias.Id));
+        m.AbrirColeccion(mias.Id);
         Assert.Equal(2, m.Entradas.Count);
+        Assert.False(m.HayElegida); // El detalle no sale hasta que se elige algo.
+        m.Elegida = m.Entradas[0];
         Assert.Equal("En la colección Mías", m.DondeEsta);
         m.Marcar(m.Entradas.ToArray());
-        m.Alternar(mias.Id.Value); // Estaban todas: se sacan.
+        m.Alternar(mias.Id); // Estaban todas: se sacan.
         Assert.Equal(("Esta colección está vacía", 0), (m.TituloVacio, m.Entradas.Count));
-        m.BorrarColeccion.Execute(null);
+        m.Deshacer(m.Abierta!);
         Assert.Equal((false, 3), (m.HayColecciones, m.Entradas.Count));
     }
+
+    static ModeloHistorial PorDia(ModeloHistorial m) { m.Vista = m.Vistas[1]; m.Refrescar(); return m; }
 
     [Fact]
     public void Se_guarda_dentro_del_programa_salvo_que_se_cambie()

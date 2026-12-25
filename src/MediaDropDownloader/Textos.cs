@@ -100,6 +100,28 @@ public static class Textos
         : a.Segundos is > 0 and { } s ? a.TieneVideo ? Tr("vídeo de {0}", Duracion(s)) : Tr("audio de {0}", Duracion(s))
         : a.TieneVideo ? Tr("vídeo") : Tr("audio");
 
+    // ---------- Colecciones ----------
+    /// <summary>«Lista de YouTube», «Álbum de Nadir», «Hecha por ti».</summary>
+    public static string Origen(Coleccion c) => c.Tipo switch
+    {
+        TipoColeccion.Lista => Tr("Lista de {0}", c.Red),
+        TipoColeccion.Album => Tr("Álbum de {0}", c.Autor.Length > 0 ? c.Autor : c.Red),
+        TipoColeccion.Perfil => Tr("Perfil de {0}", c.Red),
+        _ => Tr("Hecha por ti")
+    };
+
+    /// <summary>«39 de 42 canciones», «8 vídeos, 20 fotos», «31 publicaciones».</summary>
+    public static string Contar(Coleccion c, int faltan)
+    {
+        if (c.Cuantas + faltan == 0) return Tr("vacía");
+        if (faltan > 0 && c.Cuantas + faltan is var t) return c.EsMusica ? Cuantos(t, "{1} de {0} canción", "{1} de {0} canciones", c.Cuantas) : Cuantos(t, "{1} de {0} publicación", "{1} de {0} publicaciones", c.Cuantas);
+        if (c.Tipo == TipoColeccion.Perfil && !c.EsMusica) return Cuantos(c.Cuantas, "{0} publicación", "{0} publicaciones");
+        return Unir(new[] { (Clase.Musica, c.Musica), (Clase.Video, c.Videos), (Clase.Foto, c.Fotos) }.Where(x => x.Item2 > 0).Select(x => Piezas(x.Item1, x.Item2)));
+    }
+
+    public static string Piezas(Clase c, int n) => c switch { Clase.Musica => Cuantos(n, "{0} canción", "{0} canciones"), Clase.Video => Cuantos(n, "{0} vídeo", "{0} vídeos"), _ => Fotos(n) };
+    public static string Faltan(Coleccion c, int n) => n == 0 ? "" : c.EsMusica ? Cuantos(n, "Falta {0} canción", "Faltan {0} canciones") : Cuantos(n, "Falta {0} publicación", "Faltan {0} publicaciones");
+
     public static string Fotos(int n) => Cuantos(n, "{0} foto", "{0} fotos");
     public static string Archivos(int n) => Cuantos(n, "{0} archivo", "{0} archivos");
 }

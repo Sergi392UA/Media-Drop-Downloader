@@ -79,6 +79,17 @@ sealed class Sqlite : IDisposable
         lock (cerrojo) { Hacer(sql, valores); return sqlite3_last_insert_rowid(db); }
     }
 
+    /// <summary>O se hace todo o no se hace nada, y de paso es mucho más rápido.</summary>
+    public void EnBloque(Action hacer)
+    {
+        lock (cerrojo)
+        {
+            Hacer("BEGIN IMMEDIATE");
+            try { hacer(); Hacer("COMMIT"); }
+            catch { try { Hacer("ROLLBACK"); } catch (ErrorSqlite) { } throw; }
+        }
+    }
+
     public void Dispose() { lock (cerrojo) { if (db != 0) sqlite3_close_v2(db); db = 0; } }
 
     public readonly struct Lector(nint o)

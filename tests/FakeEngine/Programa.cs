@@ -95,9 +95,9 @@ string Entradas(int total, string caso)
 
 int YtDlp(string caso)
 {
-    if (args.Contains("-J") && caso is "lista" or "lista429")
+    if (args.Contains("-J") && caso is "lista" or "lista429" or "listarota")
     {
-        Console.WriteLine($$"""{"_type":"playlist","title":"Mi lista","uploader":"Autora","playlist_count":45,"entries":[{{Entradas(45, caso == "lista" ? "ok" : "429")}}]}""");
+        Console.WriteLine($$"""{"_type":"playlist","title":"Mi lista","uploader":"Autora","playlist_count":45,"entries":[{{Entradas(45, caso == "lista" ? "ok" : caso == "listarota" ? "privado" : "429")}}]}""");
         return 0;
     }
     if (args.Contains("-J") && caso == "canal")
@@ -131,7 +131,7 @@ int YtDlp(string caso)
         Console.WriteLine("""{"title":"Título ñ 🍞: ¿qué?","uploader":"CON","duration":10,"formats":[{"vcodec":"avc1","acodec":"mp4a","height":720,"width":1280,"filesize":1000}]}""");
         return 0;
     }
-    string carpeta = args[Array.IndexOf(args, "-P") + 1], final = Path.Combine(carpeta, "0.mp4"), medias = final + ".part";
+    string carpeta = args[Array.IndexOf(args, "-P") + 1], final = Path.Combine(carpeta, args.Contains("-x") ? "0.mp3" : "0.mp4"), medias = final + ".part";
     if (caso == "lento")
     {
         // La primera vez se queda a medias; si encuentra lo que dejó, lo termina.

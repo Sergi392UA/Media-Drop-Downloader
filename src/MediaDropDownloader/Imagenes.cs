@@ -22,6 +22,12 @@ static class Imagenes
         catch (Exception e) when (e is NotSupportedException or IOException or ArgumentException or InvalidOperationException or OverflowException) { return null; }
     }
 
+    public static BitmapImage? LeerArchivo(string archivo, int ancho)
+    {
+        try { return File.Exists(archivo) ? Leer(File.ReadAllBytes(archivo), ancho) : null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     /// <summary>Guarda una copia pequeña en JPG para el historial.</summary>
     public static bool GuardarPequena(byte[] datos, string archivo)
     {

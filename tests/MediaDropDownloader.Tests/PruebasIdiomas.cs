@@ -79,7 +79,7 @@ public sealed partial class PruebasIdiomas : IDisposable
     [Fact]
     public void Un_nombre_a_medida_vale_en_cualquier_idioma()
     {
-        var d = new DatosNombre("Ana", "Pan", new(2026, 12, 20), "YouTube", "1080p", "abc", new(2026, 12, 25, 9, 5, 0));
+        var d = new DatosNombre("Ana", "Pan", new(2026, 12, 20), "YouTube", "1080p", "abc", new(2026, 12, 25, 9, 5, 0)) { Album = "Mapas", Pista = "03", Lista = "Viaje", Posicion = "07" };
         string todo = string.Join(" - ", Plantilla.Datos.Select(x => x.Dato)), esperado = Plantilla.Nombre(todo, d);
         foreach (var c in Codigos)
         {

@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 namespace MediaDropDownloader.Core;
 
 public enum Aspecto { Oscuro, Claro, Windows }
+public enum VistaHistorial { Colecciones, PorDia }
 
 /// <summary>
 /// Una ruta que sobrevive a cambiar de equipo o de letra de unidad. Si está en la misma unidad que el
@@ -44,6 +45,8 @@ public sealed record Ajustes
     /// <summary>El tema de color. Cada uno tiene su versión oscura y clara.</summary>
     public string Tema { get; init; } = "Original";
     public bool AvisarAlTerminar { get; init; } = true;
+    /// <summary>La última que se usó en el historial.</summary>
+    public VistaHistorial Vista { get; init; }
     /// <summary>Permite mirar si hay sesión en el navegador y ofrecerla. Apagado de fábrica; usarla lo decide el usuario en cada red.</summary>
     public bool SesionNavegador { get; init; }
     /// <summary>De qué navegador. Sin valor, el primero que haya.</summary>
