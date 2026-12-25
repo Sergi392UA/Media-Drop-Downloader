@@ -1,0 +1,19 @@
+# Compilación de .NET
+bin/
+obj/
+artifacts/
+TestResults/
+.vs/
+*.user
+
+# Motores descargados (yt-dlp, gallery-dl, FFmpeg, Deno)
+motores/
+
+# Datos personales y descargas: nunca al repositorio
+datos/
+descargas/
+*cookies*.txt
+cookies.sqlite*
+
+# Paquete de arranque: su contenido ya está extraído
+bajatodo-inicio.zip

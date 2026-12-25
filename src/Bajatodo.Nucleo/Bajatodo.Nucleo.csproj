@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="redes.json" LogicalName="redes.json" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,254 @@
+﻿BAJATODO: ESPECIFICACIÓN DEL PROYECTO
+Versión 1, 25 de diciembre de 2026. «Bajatodo» es un nombre provisional.
+
+[ACORDADO]  = lo ha decidido el usuario. No se cambia sin preguntarle.
+[PROPUESTA] = valor por defecto razonable. Se puede cambiar si hay un motivo.
+
+
+1. QUÉ ES
+------------------------------------------------------------
+Aplicación de escritorio portable para Windows que descarga vídeo, audio y
+fotos a partir de un enlace de YouTube, Instagram, Facebook, TikTok, X, Reddit,
+Twitch, Vimeo, SoundCloud, Pinterest y otras muchas webs.
+
+Sustituye a una versión pequeña ya hecha (WinForms, solo YouTube). Su código
+está en referencia/Descargador.cs y sirve de consulta, no de base.
+
+
+2. DECISIONES
+------------------------------------------------------------
+[ACORDADO]  Portable: se extrae y se abre con doble clic. Sin instalador, sin
+            permisos de administrador y sin requisitos previos.
+[ACORDADO]  C# con WPF y .NET moderno. Solo Windows 10 y 11 de 64 bits.
+[ACORDADO]  Contenido: vídeo, audio, fotos, carruseles, listas, perfiles,
+            historias, directos, subtítulos y miniaturas.
+[ACORDADO]  Sesión de Firefox para lo que exija iniciar sesión. El contenido
+            público tiene que descargarse sin cuenta siempre que la red lo
+            permita. El usuario no tiene cuenta de Facebook.
+[ACORDADO]  Interfaz completa con historial (ver carpeta diseno/).
+[PROPUESTA] .NET 10 (LTS), publicación autocontenida para win-x64.
+[PROPUESTA] MVVM con CommunityToolkit.Mvvm. Pocas dependencias más.
+[PROPUESTA] Interfaz en español, con los textos en un archivo de recursos.
+[PROPUESTA] Tema oscuro por defecto; claro y «como Windows» en Ajustes.
+
+
+3. MOTORES
+------------------------------------------------------------
+yt-dlp      Vídeo, audio, listas, directos y subtítulos.
+gallery-dl  Fotos, carruseles, álbumes y perfiles con fotos.
+FFmpeg      Unir pistas y convertir.
+Deno        Lo necesita yt-dlp para YouTube.
+
+Comprobado el 24-12-2026 con yt-dlp 2026.12.12 y gallery-dl 1.32.23 (consultando
+su lista de sitios, sin hacer descargas reales):
+
+  Red          yt-dlp                          gallery-dl
+  YouTube      sí                              no se usa
+  Instagram    publicación, historia;          publicaciones, reels, historias,
+               perfil marcado como roto        destacadas, perfil
+  Facebook     vídeo, reel                     fotos, álbumes, perfil, vídeo
+  TikTok       vídeo, perfil, directo          publicación, perfil, historias
+  X            vídeo                           imágenes, perfil
+  Reddit       vídeo                           publicación, imagen, subreddit
+  Pinterest    pin, colección                  pin, tablero
+  Bluesky      vídeo                           publicación, imágenes
+  Twitch, Vimeo, SoundCloud, Dailymotion       solo yt-dlp
+  LinkedIn, Snapchat                           compatibilidad parcial
+  Threads      no                              no
+
+Los motores se ejecutan como procesos externos (.exe en la carpeta bin), nunca
+enlazados al programa. Así se actualizan por separado.
+
+Elección de motor: una tabla en un archivo de datos asocia dominio y forma del
+enlace con un motor principal y otro de reserva. Si el principal responde «no
+compatible» o «no hay vídeo», se prueba el de reserva. Si el dominio no está en
+la tabla, se prueba yt-dlp y después gallery-dl.
+
+
+4. SESIONES Y CONTENIDO PÚBLICO
+------------------------------------------------------------
+Orden en cada enlace:
+  1. Probar SIN sesión.
+  2. Si la red pide iniciar sesión y Firefox tiene sesión en ESA red, ofrecer
+     el botón «Usar mi sesión de Firefox». Con «usar siempre en esta red» no se
+     vuelve a preguntar.
+  3. Si no hay sesión, explicarlo: «Facebook solo enseña esta publicación con
+     la sesión iniciada».
+
+Aviso realista: Instagram y Facebook a veces piden sesión incluso para
+publicaciones públicas. En ese caso no hay solución sin cuenta, y la app debe
+decirlo con claridad en lugar de dar un error genérico.
+
+  yt-dlp:     --cookies-from-browser firefox
+  gallery-dl: --cookies-from-browser firefox/<dominio>
+  Alternativa en ambos: --cookies <archivo cookies.txt elegido por el usuario>
+
+Privacidad, obligatorio:
+  - Nunca pedir ni guardar contraseñas.
+  - No copiar cookies al historial, a la configuración ni al registro.
+  - Para mostrar «Sesión encontrada» en Ajustes basta con mirar si existe la
+    cookie de sesión de ese dominio, sin leer ni mostrar su valor. Si hay que
+    copiar cookies.sqlite para leerlo con Firefox abierto, borrar la copia.
+  - Sin telemetría. La app solo se conecta a la red del enlace y a los sitios
+    oficiales de los motores.
+
+
+5. FORMATOS Y OPCIONES
+------------------------------------------------------------
+Vídeo   MP4 (por defecto), MKV, WEBM, MOV.
+Audio   MP3, M4A, OPUS, FLAC, WAV. Avisar de que FLAC y WAV ocupan más, pero no
+        mejoran la calidad del original.
+Fotos   Original (por defecto), JPG, PNG.
+
+- Mostrar solo las calidades que existen de verdad en ese enlace, con su tamaño
+  aproximado. Salen de «yt-dlp -J».
+- MP4 y MOV: a igual resolución, preferir H.264 y AAC. Orden que ya funciona:
+  -S "res:1080,fps,vcodec:h264,acodec:aac"
+- Subtítulos: dentro del vídeo, archivo aparte o ninguno. Distinguir los del
+  autor de los automáticos.
+- Miniatura: guardarla aparte. En MP3 y M4A, incrustarla como carátula.
+- Fragmento: hora de inicio y de fin, con --download-sections.
+- Directos: grabar desde ahora o desde el principio si la web lo permite. Al
+  parar, el archivo tiene que quedar reproducible.
+
+
+6. PANTALLAS
+------------------------------------------------------------
+El diseño está en diseno/: las imágenes PNG son la referencia visual y los
+archivos .dc.html contienen medidas y colores exactos (se leen como texto; no
+hace falta abrirlos en un navegador). Los contenidos de ejemplo son inventados.
+
+6.1 Descargar
+  Caja de enlace que admite varios, uno por línea. «Pegar y buscar» lee el
+  portapapeles. Ficha con miniatura, título, autor, red y duración. Selector
+  Vídeo / Solo audio / Imagen, calidades, formato, subtítulos, miniatura y
+  fragmento. A la derecha, la cola: progreso, velocidad, tiempo restante,
+  pausar, reintentar y quitar. Los fallos se explican en la propia tarjeta con
+  un botón que los resuelve.
+
+6.2 Lista o perfil
+  Aparece sola cuando el enlace contiene varios elementos. Cuadrícula con
+  selección múltiple, filtros por tipo, filtro por fecha, seleccionar todas o
+  ninguna, y un formato común. Cargar por páginas, no el perfil entero.
+
+6.3 Historial
+  Galería agrupada por día con búsqueda y filtro por red. Panel de detalle:
+  abrir archivo, ver en su carpeta, descargar en otro formato, copiar enlace y
+  quitar del historial. Si el archivo ya no está, se indica y se ofrece volver
+  a descargarlo. Quitar del historial NO borra el archivo.
+
+6.4 Ajustes
+  Sesión de Firefox y estado por red, archivo de cookies, versiones de los
+  motores y actualización, carpeta, nombre de archivos, subcarpeta por red,
+  aviso de repetidos, descargas a la vez (2), límite de velocidad, aspecto y
+  aviso al terminar la cola.
+
+Estados que el diseño no dibuja y hay que resolver con el mismo estilo:
+  primera apertura sin nada, buscando, sin conexión, enlace no compatible,
+  historial vacío, cola vacía y directo en curso.
+
+Colores
+  Fondo #0F1F24   Panel #172B32   Campo #0A171B   Selección #23404A
+  Texto #EAF2F0   Texto secundario #A9BFBF y #B9CCCB   Borde #4A6B74
+  Acción principal #FFB26B con texto #2A1503   Progreso y enlaces #8FD0E6
+  Aviso: fondo #3A2320, botón #F3D3C7 con texto #3A1710
+Letra: Instrument Sans (licencia OFL), incluida en el programa; reserva, Segoe UI.
+Accesibilidad: uso completo con teclado, foco visible, nombres para el lector de
+pantalla, contraste mínimo 4,5:1 y nitidez con escalado de 100 % a 200 %.
+
+
+7. ARCHIVOS
+------------------------------------------------------------
+  Bajatodo/
+    Bajatodo.exe
+    bin/      yt-dlp.exe, gallery-dl.exe, ffmpeg.exe, ffprobe.exe, deno.exe
+    datos/    ajustes.json, historial.db (SQLite), miniaturas/, registro/, tmp/
+    LEEME.txt
+
+- Todo queda en esa carpeta. Si no se puede escribir en ella, avisar al abrir.
+- Destino por defecto: Descargas\Bajatodo\<Red>\<Autor - Título>.<ext>
+- Guardar rutas relativas a la carpeta del programa cuando el destino esté en la
+  misma unidad, para que funcione desde un USB con otra letra.
+- Nombres seguros para Windows, incluidos emojis, títulos larguísimos y nombres
+  reservados como CON o NUL.
+
+
+8. LECCIONES DE LA VERSIÓN ANTERIOR
+------------------------------------------------------------
+Todas costaron un fallo real o se detectaron probando. No repetirlas.
+
+1. Cada descarga va en su PROPIA carpeta temporal vacía y al terminar se mueve
+   al destino. Si yt-dlp encuentra ahí una descarga anterior del mismo vídeo, la
+   reutiliza con la calidad equivocada o la BORRA al convertir a otro formato.
+2. No sobrescribir nunca: añadir « (2)», « (3)»...
+3. La carpeta temporal se crea dentro del destino (oculta), para que mover sea
+   instantáneo y no haga falta el doble de espacio en otra unidad.
+4. yt-dlp.exe abre procesos hijos. Cancelar exige cerrar todo el árbol: usar un
+   Job Object con cierre automático, que también cubre un cuelgue de la app.
+5. Apuntar TEMP, TMP y DENO_DIR a datos/tmp. Si no, quedan restos al cancelar.
+6. Usar siempre --ignore-config (yt-dlp) y --config-ignore (gallery-dl), para
+   que la configuración personal del equipo no cambie el resultado.
+7. Leer el progreso con --progress-template y prefijos propios, no el texto
+   normal. Forzar UTF-8 con --encoding utf-8.
+8. Pasar los argumentos con ProcessStartInfo.ArgumentList y el enlace siempre
+   después de «--». Nunca montar una línea de comandos con texto del usuario.
+9. Compilar y probar en Windows de verdad. La versión anterior se compiló en
+   Linux y falló en el primer clic por funciones que Windows no tenía.
+
+
+9. ERRORES Y ACTUALIZACIONES
+------------------------------------------------------------
+- Traducir los fallos comunes: privado, eliminado, requiere sesión, límite de
+  edad, bloqueo por país, demasiadas peticiones, sin espacio, sin conexión,
+  protegido con DRM y formato no disponible.
+- Cada mensaje dice qué ha pasado y qué se puede hacer. El detalle técnico se
+  abre aparte y se puede copiar, sin cookies ni datos de sesión.
+- Al recibir «demasiadas peticiones» (429), parar esa red y avisar. En perfiles,
+  dejar pausas entre peticiones.
+- Actualizar motores solo desde sus publicaciones oficiales y comprobar el
+  SHA-256 cuando se publique. Conservar la versión anterior por si la nueva
+  falla. No actualizar con descargas en marcha.
+
+
+10. LÍMITES
+------------------------------------------------------------
+- Sin saltarse DRM (Netflix, Spotify y similares quedan fuera).
+- Sin resolver CAPTCHA, rotar IP ni esquivar bloqueos.
+- Sin acceso a contenido privado que la cuenta del usuario no pueda ver.
+- LEEME.txt recuerda que hay que tener permiso para guardar el contenido y que
+  descargar con sesión puede ir contra las condiciones de cada red.
+- Fuera de esta versión: Threads, Mac, Linux, móvil y extensión de navegador.
+
+
+11. FASES
+------------------------------------------------------------
+Cada fase termina con la app funcionando, pruebas en verde y un commit.
+
+Fase 0. Prueba de motores, sin interfaz.
+  Consola que analiza y descarga. Hecha cuando funciona con un enlace público
+  real de YouTube, Instagram, Facebook, TikTok, X y Reddit, y queda anotado en
+  docs/compatibilidad.md qué redes exigen sesión.
+Fase 1. Núcleo.
+  Elección de motor, análisis, descarga, conversión, cancelación, errores y
+  carpetas temporales. Hecha cuando las lecciones 1 a 8 tienen su prueba.
+Fase 2. Pantalla Descargar y cola.
+  Hecha cuando se descarga vídeo, audio y un carrusel de fotos desde la ventana.
+Fase 3. Historial y Ajustes, con actualización de motores.
+Fase 4. Sesión de Firefox y archivo de cookies.
+Fase 5. Listas y perfiles, historias y directos.
+Fase 6. Portable final: script que genera el ZIP, probado en un Windows sin
+  .NET, desde una ruta con espacios y tildes y desde un USB.
+
+Pruebas: las automáticas usan un motor simulado, sin red. Las de redes reales se
+lanzan aparte, porque fallan cuando cambia la red y no por culpa del código.
+
+
+12. RIESGOS QUE HAY QUE COMPROBAR PRONTO
+------------------------------------------------------------
+- Instagram y Facebook sin sesión: cuánto contenido público dejan ver hoy.
+- gallery-dl.exe: si necesita algún componente de Visual C++ en un Windows
+  limpio, y cómo se actualiza el .exe.
+- Parar un directo sin estropear el archivo: matar el proceso puede dejarlo sin
+  cerrar. Valorar enviar Ctrl+C o reparar el resultado con FFmpeg.
+- Tamaño final: solo yt-dlp, FFmpeg y Deno ya comprimen a unos 100 MB.
+- Windows avisará al abrir la app porque no está firmada.

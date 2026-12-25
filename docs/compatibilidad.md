@@ -1,0 +1,50 @@
+# Compatibilidad sin sesión
+
+Probado el 25-12-2026 desde una conexión, con yt-dlp 2026.12.12, gallery-dl 1.32.23, Deno
+2.9.10 y FFmpeg 9.1. Los enlaces son públicos y salen de las pruebas de yt-dlp y gallery-dl;
+el usuario los ha dado por válidos para la fase 0. Son pocos y algunos antiguos, así que la
+tabla orienta, pero no garantiza que funcione cualquier enlace de esa red.
+
+«Correcto» significa descargado y decodificado entero con FFmpeg sin errores.
+
+| Red | Contenido | yt-dlp | gallery-dl | ¿Pide sesión? |
+|---|---|---|---|---|
+| YouTube | vídeo | correcto (1 de 1) | no se usa | no |
+| Instagram | reel y vídeos | correcto (4 de 4) | error 401 | no, con yt-dlp |
+| Instagram | foto y carrusel de fotos | correcto (2 de 2), en modo «yt-dlp-fotos» | error 401 | no, con yt-dlp |
+| Facebook | vídeo | correcto (2 de 3) | correcto (1 de 3), con imagen y sonido en archivos separados | a veces |
+| Facebook | foto suelta | no compatible | correcto (1 de 1) | no en esta prueba |
+| TikTok | vídeo | correcto (1 de 1) | correcto (1 de 1) | no |
+| TikTok | fotos | no compatible | correcto (1 de 1), con la música en MP3 | no |
+| X | vídeo | correcto (2 de 3) | correcto (2 de 3) | no |
+| X | varias imágenes | no hay vídeo | correcto (1 de 1) | no |
+| Reddit | vídeo | pide cuenta | bloqueado | no, con «reddit-publico» (3 de 3) |
+| Reddit | foto suelta | pide cuenta | bloqueado | no, con «reddit-publico» (3 de 3) |
+| Reddit | galería | pide cuenta | bloqueado | no, con «reddit-publico» (2 de 2) |
+| Bluesky | imagen | no hay vídeo | correcto (1 de 1) | no |
+
+## Detalles
+
+- **Instagram, fotos.** yt-dlp entrega las fotos como miniaturas a tamaño completo (1080
+  píxeles de ancho en las probadas) con `--ignore-no-formats-error --skip-download
+  --write-thumbnail`. Los carruseles con fotos y vídeos mezclados están resueltos en el código
+  y en una prueba simulada, pero no se han probado con uno real.
+- **Facebook.** El vídeo que falla responde «No video found», que tanto puede ser borrado como
+  que pida sesión.
+- **X.** El vídeo que falla estaba en un servidor que ya no existe.
+- **Reddit.** yt-dlp responde «Account authentication is required» y gallery-dl «You've been
+  blocked by network security». `LectorReddit.cs` usa en su lugar `embed.reddit.com`, la página
+  que Reddit ofrece para incrustar publicaciones en otras webs, y `oembed` para el título y el
+  autor. No envía cookies ni se hace pasar por un navegador.
+  - Admite el enlace completo, `/gallery/`, `redd.it` y el que copia el móvil (`/s/`).
+  - La primera respuesta puede llegar a medias: se reintenta hasta dos veces.
+  - No sirve para perfiles, comunidades enteras ni publicaciones que solo enlazan a otra web.
+    Con contenido para adultos o de comunidades privadas no se ha probado.
+  - Depende de cómo sea esa página: si Reddit la cambia, hay que actualizar la app, no un motor.
+- **YouTube.** En un vídeo 4K se han leído las ocho calidades con su tamaño (analizado; la
+  descarga se cortó a propósito para probar la cancelación).
+
+## Sin probar
+
+Historias, perfiles, listas, directos, subtítulos, cualquier descarga con
+sesión y los motores en un Windows sin Visual C++.

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bajatodo.Nucleo\Bajatodo.Nucleo.csproj" />
+  </ItemGroup>
+</Project>

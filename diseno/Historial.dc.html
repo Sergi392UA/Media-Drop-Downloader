@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Historial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#0F1F24}
+a{color:#D5E3E2}a:hover{color:#FFFFFF}
+button,input,select{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #FFB26B;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0F1F24; color: #EAF2F0; font-family: 'Instrument Sans', 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.4; display: flex; flex-direction: column">
+
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 13px; color: #A9BFBF">
+<span>Bajatodo</span>
+<span aria-hidden="true" style="display: flex; gap: 26px"><svg width="12" height="12" viewBox="0 0 12 12" stroke="#A9BFBF" fill="none"><path d="M1 6h10"/></svg><svg width="12" height="12" viewBox="0 0 12 12" stroke="#A9BFBF" fill="none"><rect x="1.5" y="1.5" width="9" height="9"/></svg><svg width="12" height="12" viewBox="0 0 12 12" stroke="#A9BFBF" fill="none"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></span>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 20px; padding: 8px 24px 24px 12px">
+<nav aria-label="Secciones" style="flex: 1 0 172px; display: flex; flex-direction: column; gap: 4px">
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; text-decoration: none">Descargar</a>
+<a href="Historial.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; background: #23404A; color: #FFFFFF; font-weight: 600; text-decoration: none">Historial</a>
+<a href="Ajustes.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; text-decoration: none">Ajustes</a>
+<div style="margin-top: auto; padding: 14px; font-size: 13px; color: #A9BFBF">Motores al día<br>Comprobado hoy, 9:12</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; justify-content: space-between">
+<div><h1 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em">Historial</h1><span style="color: #A9BFBF">64 descargas este mes, 9,3 GB en disco</span></div>
+<input type="search" aria-label="Buscar en el historial" placeholder="Buscar por título, autor o enlace" style="flex: 0 1 340px; min-width: 200px; height: 44px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 1px solid #4A6B74; background: #0A171B; color: #EAF2F0">
+</div>
+
+<div role="group" aria-label="Filtrar por red" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{redes}}" as="r" hint-placeholder-count="6">
+<button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="min-height: 38px; padding: 0 16px; border: 0; border-radius: 19px; background: {{r.bg}}; color: {{r.fg}}; font-weight: 600; font-size: 14px">{{r.label}}</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; flex: 1">
+<div style="flex: 3 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+<sc-for list="{{dias}}" as="d" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">{{d.nombre}}</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px 14px">
+<sc-for list="{{d.items}}" as="p" hint-placeholder-count="3">
+<button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="padding: 0; border: 0; background: transparent; color: #EAF2F0; text-align: left; display: flex; flex-direction: column; gap: 3px">
+<svg aria-hidden="true" viewBox="0 0 320 180" style="display: block; width: 100%; border-radius: 12px; margin-bottom: 6px; background: {{p.cielo}}; box-shadow: 0 0 0 3px {{p.anillo}}"><circle cx="{{p.sx}}" cy="{{p.sy}}" r="{{p.sr}}" fill="{{p.sol}}"/><path d="{{p.a}}" fill="{{p.ca}}"/><path d="{{p.b}}" fill="{{p.cb}}"/></svg>
+<span style="font-weight: 600; font-size: 14px">{{p.titulo}}</span>
+<span style="font-size: 13px; color: #A9BFBF">{{p.dato}}</span>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+
+<aside aria-label="Detalle" style="flex: 1 1 260px; min-width: 0; align-self: flex-start; background: #172B32; border-radius: 18px; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+<svg aria-hidden="true" viewBox="0 0 320 180" style="display: block; width: 100%; border-radius: 12px; background: {{sel.cielo}}"><circle cx="{{sel.sx}}" cy="{{sel.sy}}" r="{{sel.sr}}" fill="{{sel.sol}}"/><path d="{{sel.a}}" fill="{{sel.ca}}"/><path d="{{sel.b}}" fill="{{sel.cb}}"/></svg>
+<div><strong style="font-weight: 600; font-size: 18px; line-height: 1.3">{{sel.titulo}}</strong><br><span style="color: #B9CCCB; font-size: 14px">{{sel.autor}}</span></div>
+<span style="font-size: 14px; color: #B9CCCB; white-space: pre-line">{{sel.ficha}}</span>
+<button type="button" style="min-height: 46px; border: 0; border-radius: 12px; background: #FFB26B; color: #2A1503; font-weight: 700">Abrir archivo</button>
+<button type="button" style="min-height: 44px; border: 1px solid #4A6B74; border-radius: 12px; background: transparent; color: #EAF2F0; font-weight: 600">Ver en su carpeta</button>
+<button type="button" style="min-height: 44px; border: 1px solid #4A6B74; border-radius: 12px; background: transparent; color: #EAF2F0; font-weight: 600">Descargar en otro formato</button>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><button type="button" style="min-height: 36px; padding: 0; border: 0; background: transparent; color: #8FD0E6; font-weight: 600; font-size: 14px">Copiar enlace</button><button type="button" style="min-height: 36px; padding: 0; border: 0; background: transparent; color: #8FD0E6; font-weight: 600; font-size: 14px">Quitar del historial</button></div>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { red: 'Todas', sel: 0 }; }
+renderVals() {
+const mar = 'M0 112h320v68H0z', costa = 'M0 180V96c40 4 62 30 96 40 40 12 60 20 70 44z';
+const monte = 'M0 180l78-104 52 62 58-88 132 130z', nieve = 'M188 50l34 34-20-4-14 14-14-12-12 8z';
+const ciudad = 'M0 180V92h44v-30h38v58h30V46h42v74h34V78h46v32h34V60h52v120z', luces = 'M56 76h10v12H56zM124 62h10v12h-10zM140 86h10v12h-10zM250 124h10v12h-10zM286 78h10v12h-10zM200 94h10v12h-10z';
+const onda = 'M0 118c30-60 54-60 80 0s50 60 80 0 54-60 80 0 50 60 80 0v62H0z', onda2 = 'M0 146c30-34 54-34 80 0s50 34 80 0 54-34 80 0 50 34 80 0v34H0z';
+const pan = 'M46 132c0-52 44-80 114-80s114 28 114 80z', tabla = 'M0 132h320v48H0z';
+const T = [
+['Hoy', 'Atardecer en la cala', 'Instagram', 'MP4', '38 MB', 'Vera Costa', 'Vídeo 1080p, 0:52', '#F4A26C', 214, 92, 34, '#FFE3A8', mar, '#2E6277', costa, '#173640'],
+['Hoy', 'Mercadillo de invierno', 'Facebook', '9 fotos', '21 MB', 'Plaza Vieja', 'Álbum de 9 fotos en original', '#263B63', 262, 40, 16, '#F3EBCB', ciudad, '#4B638F', luces, '#FFD27A'],
+['Hoy', 'Sesión de los jueves #12', 'SoundCloud', 'MP3', '142 MB', 'Nadir', 'Audio 320 kbps, 1:02:18', '#E9C6D2', 254, 44, 20, '#C75878', onda, '#A23E62', onda2, '#5F2140'],
+['Ayer', 'Pan de masa madre paso a paso', 'YouTube', 'MP4', '412 MB', 'Horno de Lucía', 'Vídeo 1080p, 14:32, subtítulos en español', '#E7C79B', 270, 40, 20, '#F7E6C8', tabla, '#8A5A3C', pan, '#B8743F'],
+['Ayer', 'Subida al refugio con nieve', 'TikTok', 'MP4', '17 MB', 'Rutas de Iker', 'Vídeo 1080p, 0:41', '#A9CBE0', 60, 44, 20, '#FFFFFF', monte, '#486A82', nieve, '#FFFFFF'],
+['Ayer', 'La ciudad desde la azotea', 'Reddit', 'WEBM', '64 MB', 'azotea_sur', 'Vídeo 720p, 1:36', '#6A4B7C', 90, 50, 24, '#F7B58C', ciudad, '#2E2140', luces, '#F7B58C']
+].map((t, i) => ({ dia: t[0], titulo: t[1], red: t[2], dato: t[2] + ', ' + t[3] + ', ' + t[4], autor: t[5] + ' en ' + t[2], ficha: t[6] + '\n' + t[3] + ', ' + t[4] + '\nDescargas / Bajatodo / ' + t[2], cielo: t[7], sx: t[8], sy: t[9], sr: t[10], sol: t[11], a: t[12], ca: t[13], b: t[14], cb: t[15], on: this.state.sel === i, anillo: this.state.sel === i ? '#FFB26B' : 'transparent', pick: () => this.setState({ sel: i }) }));
+const red = this.state.red;
+return {
+redes: ['Todas', 'YouTube', 'Instagram', 'Facebook', 'TikTok', 'Reddit', 'SoundCloud'].map(l => ({ label: l, on: red === l, bg: red === l ? '#D5E3E2' : '#1F383F', fg: red === l ? '#0F1F24' : '#D5E3E2', pick: () => this.setState({ red: l, sel: l === 'Todas' ? this.state.sel : T.findIndex(t => t.red === l) }) })),
+dias: ['Hoy', 'Ayer'].map(n => ({ nombre: n, items: T.filter(t => t.dia === n && (red === 'Todas' || t.red === red)) })).filter(d => d.items.length),
+sel: T[this.state.sel]
+};
+}
+}
+</script>
+</body>
+</html>

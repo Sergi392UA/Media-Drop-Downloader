@@ -1,0 +1,39 @@
+using System.Text.Json;
+
+namespace Bajatodo.Nucleo;
+
+public sealed record Red(string Nombre, IReadOnlyList<string> Motores);
+
+/// <summary>Asocia el dominio de un enlace con su red y con los motores que hay que probar, en orden.</summary>
+public static class Redes
+{
+    sealed record Fila(string Red, string[] Dominios, string[] Motores);
+
+    static readonly Fila[] Tabla = Cargar();
+
+    static Fila[] Cargar()
+    {
+        using var s = typeof(Redes).Assembly.GetManifestResourceStream("redes.json")!;
+        return JsonSerializer.Deserialize<Fila[]>(s, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+    }
+
+    /// <summary>Solo se admiten direcciones web completas; devuelve null si el texto no lo es.</summary>
+    public static Uri? LeerEnlace(string? texto)
+    {
+        texto = (texto ?? "").Trim();
+        if (texto.Length == 0 || texto.Any(char.IsWhiteSpace)) return null;
+        if (!texto.Contains("://")) texto = "https://" + texto;
+        return Uri.TryCreate(texto, UriKind.Absolute, out var u)
+            && (u.Scheme == Uri.UriSchemeHttp || u.Scheme == Uri.UriSchemeHttps)
+            && u.Host.Contains('.') ? u : null;
+    }
+
+    public static Red Identificar(Uri enlace)
+    {
+        string host = enlace.Host.ToLowerInvariant();
+        foreach (var f in Tabla)
+            if (f.Dominios.Any(d => host == d || host.EndsWith("." + d)))
+                return new Red(f.Red, f.Motores);
+        return new Red(host.StartsWith("www.") ? host[4..] : host, ["yt-dlp", "gallery-dl"]);
+    }
+}

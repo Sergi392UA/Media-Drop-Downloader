@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ajustes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#0F1F24}
+a{color:#D5E3E2}a:hover{color:#FFFFFF}
+button,input,select{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #FFB26B;outline-offset:2px}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #0F1F24; color: #EAF2F0; font-family: 'Instrument Sans', 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.4; display: flex; flex-direction: column">
+
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 13px; color: #A9BFBF">
+<span>Bajatodo</span>
+<span aria-hidden="true" style="display: flex; gap: 26px"><svg width="12" height="12" viewBox="0 0 12 12" stroke="#A9BFBF" fill="none"><path d="M1 6h10"/></svg><svg width="12" height="12" viewBox="0 0 12 12" stroke="#A9BFBF" fill="none"><rect x="1.5" y="1.5" width="9" height="9"/></svg><svg width="12" height="12" viewBox="0 0 12 12" stroke="#A9BFBF" fill="none"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></span>
+</div>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 20px; padding: 8px 24px 24px 12px">
+<nav aria-label="Secciones" style="flex: 1 0 172px; display: flex; flex-direction: column; gap: 4px">
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; text-decoration: none">Descargar</a>
+<a href="Historial.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; text-decoration: none">Historial</a>
+<a href="Ajustes.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; background: #23404A; color: #FFFFFF; font-weight: 600; text-decoration: none">Ajustes</a>
+<div style="margin-top: auto; padding: 14px; font-size: 13px; color: #A9BFBF">Motores al día<br>Comprobado hoy, 9:12</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em">Ajustes</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+<div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section style="background: #172B32; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 14px">
+<div><h2 style="margin: 0; font-size: 18px; font-weight: 600">Sesión de Firefox</h2><span style="font-size: 14px; color: #B9CCCB">Primero se prueba sin sesión. Solo se usa si la red lo pide.</span></div>
+<button type="button" role="switch" aria-checked="{{sesion}}" aria-label="Usar la sesión de Firefox" onClick="{{cambiar}}" style="flex: none; width: 56px; height: 32px; padding: 4px; border: 0; border-radius: 16px; background: {{pista}}; display: flex; justify-content: {{lado}}"><span style="width: 24px; height: 24px; border-radius: 12px; background: #0F1F24"></span></button>
+</div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{cuentas}}" as="c" hint-placeholder-count="4">
+<div style="display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid #2C4851"><span style="font-weight: 600">{{c.red}}</span><span style="color: {{c.color}}; text-align: right">{{c.estado}}</span></div>
+</sc-for>
+</div>
+<button type="button" style="align-self: flex-start; min-height: 40px; padding: 0; border: 0; background: transparent; color: #8FD0E6; font-weight: 600">Usar un archivo de cookies</button>
+</section>
+
+<section style="background: #172B32; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px"><h2 style="margin: 0; font-size: 18px; font-weight: 600">Motores</h2><button type="button" style="min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #4A6B74; background: transparent; color: #EAF2F0; font-weight: 600">Buscar actualizaciones</button></div>
+<div style="display: flex; flex-direction: column">
+<div style="display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid #2C4851"><span><strong style="font-weight: 600">yt-dlp</strong> <span style="color: #B9CCCB">vídeo y audio</span></span><span style="color: #B9CCCB; font-variant-numeric: tabular-nums">2026.12.12</span></div>
+<div style="display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid #2C4851"><span><strong style="font-weight: 600">gallery-dl</strong> <span style="color: #B9CCCB">fotos y álbumes</span></span><span style="color: #B9CCCB; font-variant-numeric: tabular-nums">1.32.23</span></div>
+<div style="display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid #2C4851"><span><strong style="font-weight: 600">FFmpeg</strong> <span style="color: #B9CCCB">conversión</span></span><span style="color: #B9CCCB; font-variant-numeric: tabular-nums">9.0.2</span></div>
+</div>
+</section>
+</div>
+
+<div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<section style="background: #172B32; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Dónde y cómo se guarda</h2>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="carpeta" style="font-size: 14px; color: #B9CCCB">Carpeta</label>
+<div style="display: flex; gap: 8px"><input id="carpeta" type="text" value="Descargas\Bajatodo" style="flex: 1; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; border: 1px solid #4A6B74; background: #0F1F24; color: #EAF2F0"><button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid #4A6B74; background: transparent; color: #EAF2F0; font-weight: 600">Cambiar</button></div>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #B9CCCB">Nombre de los archivos
+<select style="height: 44px; border-radius: 10px; border: 1px solid #4A6B74; background: #0F1F24; color: #EAF2F0; padding: 0 12px; font-size: 15px"><option>Autor - Título</option><option>Título</option><option>Fecha - Autor - Título</option></select></label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 32px"><input type="checkbox" checked="{{si}}" style="width: 18px; height: 18px; accent-color: #FFB26B">Una subcarpeta por cada red</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 32px"><input type="checkbox" checked="{{si}}" style="width: 18px; height: 18px; accent-color: #FFB26B">Avisar si ya lo descargué antes</label>
+</section>
+
+<section style="background: #172B32; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Descargas</h2>
+<label style="display: flex; align-items: center; justify-content: space-between; gap: 14px">Descargas a la vez
+<select style="width: 96px; height: 44px; border-radius: 10px; border: 1px solid #4A6B74; background: #0F1F24; color: #EAF2F0; padding: 0 12px"><option>2</option><option>1</option><option>3</option><option>4</option></select></label>
+<label style="display: flex; align-items: center; justify-content: space-between; gap: 14px">Límite de velocidad
+<select style="width: 160px; height: 44px; border-radius: 10px; border: 1px solid #4A6B74; background: #0F1F24; color: #EAF2F0; padding: 0 12px"><option>Sin límite</option><option>5 MB/s</option><option>2 MB/s</option></select></label>
+<label style="display: flex; align-items: center; justify-content: space-between; gap: 14px">Aspecto
+<select style="width: 160px; height: 44px; border-radius: 10px; border: 1px solid #4A6B74; background: #0F1F24; color: #EAF2F0; padding: 0 12px"><option>Oscuro</option><option>Claro</option><option>Como Windows</option></select></label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 32px"><input type="checkbox" checked="{{si}}" style="width: 18px; height: 18px; accent-color: #FFB26B">Avisar cuando termine la cola</label>
+</section>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { on: true }; }
+renderVals() {
+const on = this.state.on, ok = '#8FD0E6', no = '#B9CCCB';
+const c = (red, con) => ({ red, estado: on && con ? 'Sesión encontrada' : 'Solo contenido público', color: on && con ? ok : no });
+return { si: true, sesion: on, pista: on ? '#FFB26B' : '#6F8C93', lado: on ? 'flex-end' : 'flex-start', cambiar: () => this.setState({ on: !on }),
+cuentas: [c('Instagram', true), c('Facebook', false), c('TikTok', false), c('X', true)] };
+}
+}
+</script>
+</body>
+</html>
