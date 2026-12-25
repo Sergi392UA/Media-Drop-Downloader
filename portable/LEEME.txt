@@ -62,7 +62,10 @@ PRIVACIDAD
   en Ajustes, se lee en el momento y no se guarda en los ajustes, el historial ni el
   registro. Chrome, Edge y Brave protegen sus sesiones y casi nunca se podrán usar:
   Firefox sí lo permite.
-- La carpeta «data» contiene tu historial. No la compartas si no quieres que se vea.
+- La cola se guarda para poder seguir si la aplicación se cierra: el enlace, lo que elegiste
+  y la carpeta. Se borra al terminar o al descartarla.
+- La carpeta «data» contiene tu historial y tu cola. No la compartas si no quieres que se
+  vean.
 
 
 LICENCIA Y CÓDIGO

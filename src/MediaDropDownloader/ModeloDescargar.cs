@@ -50,7 +50,11 @@ public sealed class ModeloDescargar : Observable
             // Primero las que esperan: si no, irían arrancando según se paran las otras.
             foreach (var t in Tarjetas.OrderBy(t => t.E.Estado != EstadoCola.Esperando).ToArray()) if (pausar) Cola.Pausar(t.E); else if (t.EnPausa) Cola.Continuar(t.E);
         });
-        QuitarTerminadas = new(() => { foreach (var t in Tarjetas.Where(t => t.Terminada).ToArray()) t.Quitar.Execute(null); });
+        QuitarTerminadas = new(() => Sacar([.. Filas.Where(f => f.Terminada).SelectMany(f => f is TarjetaLista l ? l.Piezas : [(TarjetaCola)f])]));
+        ContinuarRecuperadas = new(() => { foreach (var f in PorDecidir()) f.Continuar.Execute(null); DejarDePreguntar(); });
+        PausarRecuperadas = new(DejarDePreguntar);
+        // Lo que falta de una colección se sigue recordando en ella: descartar solo vacía la cola.
+        DescartarRecuperadas = new(() => { Sacar([.. PorDecidir().SelectMany(f => f is TarjetaLista l ? l.Piezas : [(TarjetaCola)f])], olvidar: false); DejarDePreguntar(); });
     }
 
     public Cola Cola { get; }
@@ -60,6 +64,10 @@ public sealed class ModeloDescargar : Observable
     public event Action<int, int>? AlTerminarCola;
     /// <summary>La pone la ventana: abre el cuadro para elegir carpeta.</summary>
     public Func<string?> ElegirCarpeta { get; set; } = () => null;
+    /// <summary>La pone la ventana: pregunta antes de hacer algo que no se puede deshacer.</summary>
+    public Func<string, string, string, bool> Confirmar { get; set; } = (_, _, _) => false;
+    /// <summary>La pone la ventana principal: abre una colección en el historial.</summary>
+    public Action<long> VerColeccion { get; set; } = _ => { };
 
     public Orden Buscar { get; }
     public Orden Cancelar { get; }
@@ -75,6 +83,9 @@ public sealed class ModeloDescargar : Observable
     public Orden DescargarTodas { get; }
     public Orden PausarTodo { get; }
     public Orden QuitarTerminadas { get; }
+    public Orden ContinuarRecuperadas { get; }
+    public Orden PausarRecuperadas { get; }
+    public Orden DescartarRecuperadas { get; }
 
     // ---------- Búsqueda ----------
     string texto = "";
@@ -186,10 +197,89 @@ public sealed class ModeloDescargar : Observable
 
     // ---------- Cola ----------
     public ObservableCollection<TarjetaCola> Tarjetas { get; } = [];
+    /// <summary>Lo que se ve: las descargas sueltas y, juntas en una sola tarjeta, las de cada lista.</summary>
+    public ObservableCollection<IFilaCola> Filas { get; } = [];
+
+    /// <summary>Lo que quedó a medias la última vez y sigue sin decidir. Está en la cola, en pausa.</summary>
+    public ObservableCollection<IFilaCola> Recuperadas { get; } = [];
+    /// <summary>Se pregunta en el sitio de la ficha. Si se busca un enlace manda él, y lo pendiente se queda en pausa.</summary>
+    public bool Preguntando => Recuperadas.Count > 0 && Vacia;
+    public bool SinNada => Vacia && !Preguntando;
+    // En la aplicación todo esto pasa en el hilo de la ventana; en las pruebas no hay ventana y los avisos llegan desde varios.
+    readonly Lock listas = new();
+    IFilaCola[] PorDecidir() { lock (listas) return [.. Recuperadas]; }
+    void DejarDePreguntar() { lock (listas) Recuperadas.Clear(); Avisar(nameof(Preguntando)); Avisar(nameof(SinNada)); }
+
+    /// <summary>Al abrir la aplicación: pone en la cola, en pausa, lo que quedó sin terminar, y limpia lo que dejó un cierre brusco.</summary>
+    public void Recuperar()
+    {
+        var h = servicios.Historial;
+        IReadOnlyList<Pendiente> todo;
+        try
+        {
+            todo = h.RecogerPendientes();
+            h.LimpiarMiniaturasPendientes();
+            foreach (var p in todo.Where(p => p.Enlace is null)) h.QuitarPendiente(p.Id, p.Coleccion);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { servicios.Registro.Anotar("No se ha podido leer lo que quedó en la cola", e.Message); return; }
+        // Las carpetas temporales van dentro del destino. Puede ser un disco lento o que ya no está.
+        var carpetas = todo.Select(p => servicios.Resolver(p.Destino)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        LimpiezaDeRestos = Task.Run(() => { foreach (var c in carpetas) try { CarpetaTemporal.LimpiarRestos(c); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } });
+
+        var pendientes = todo.Where(p => p.Enlace != null).ToArray();
+        // Si han deshecho la colección, lo suyo sigue como descargas sueltas.
+        var colecciones = pendientes.Select(p => p.Coleccion).Where(id => id != 0).Distinct().ToDictionary(id => id, id => h.Coleccion(id));
+        foreach (var g in pendientes.GroupBy(p => colecciones.GetValueOrDefault(p.Coleccion) is null ? -p.Id : p.Coleccion))
+        {
+            var faltan = g.Where(p => !p.Hecho).ToArray();
+            if (faltan.Length == 0) { foreach (var p in g) h.QuitarPendiente(p.Id, p.Coleccion); continue; }
+            var c = colecciones.GetValueOrDefault(faltan[0].Coleccion);
+            var pedidos = faltan.Select(p => new Pedido(p.Busqueda, p.ConTodo, Leer(h.MiniaturaPendiente(p.Id)), p.Piezas) { Guardado = p }).ToArray();
+            Encolar(pedidos, c is null ? null : c with { Total = Math.Max(c.Total, g.SelectMany(p => p.Piezas).Max(x => (int?)x.Numero) ?? 0) }, hechas: [.. g.Where(p => p.Hecho)]);
+        }
+        lock (listas) foreach (var f in Filas) Recuperadas.Add(f);
+        Avisar(nameof(Preguntando));
+        Avisar(nameof(SinNada));
+
+        static byte[]? Leer(string f) { try { return File.Exists(f) ? File.ReadAllBytes(f) : null; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; } }
+    }
+    internal Task LimpiezaDeRestos { get; private set; } = Task.CompletedTask;
+
+    readonly Dictionary<TarjetaCola, (EnDisco Disco, Pedido P, Coleccion? C)> detalles = [];
+
+    /// <summary>Saca de la cola y borra lo que hubiera a medias. Los archivos ya terminados no se tocan.</summary>
+    /// <param name="olvidar">Lo que no se ha llegado a intentar tampoco se recuerda como que falta en su colección.</param>
+    void Sacar(IReadOnlyList<TarjetaCola> estas, bool olvidar = true)
+    {
+        if (estas.Count == 0) return;
+        var datos = estas.Select(t => (T: t, D: detalles[t])).ToArray();
+        // Primero las que esperan: si no, irían arrancando según se quitan las otras. Y antes de tocar el disco, para no cruzarse con una que esté acabando.
+        foreach (var (t, d) in datos.OrderBy(x => x.T.E.Estado == EstadoCola.Descargando)) { d.Disco.Soltar(); Cola.Quitar(t.E); }
+        try
+        {
+            servicios.Historial.Junto(() =>
+            {
+                foreach (var (t, (disco, p, c)) in datos)
+                {
+                    disco.Borrar();
+                    // Quitarla antes de intentarlo es decir que no se quiere. Lo que ya ha fallado sigue faltando.
+                    if (c != null) foreach (var x in p.Elementos) { servicios.EnCola.TryRemove((c.Id, x.Id), out _); fallidas.TryRemove(new((c.Id, x.Id), t.E)); if (olvidar) servicios.Historial.QuitarFalta(c.Id, x.Id, sinIntentar: true); }
+                }
+            });
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { servicios.Registro.Anotar("No se ha podido apuntar la cola", x.Message); }
+        lock (listas)
+        {
+            foreach (var l in Filas.OfType<TarjetaLista>().ToArray())
+                if (estas.Where(l.Piezas.Contains).ToArray() is { Length: > 0 } suyas) { l.Sacar(suyas); if (l.Piezas.Count == 0) Filas.Remove(l); }
+            foreach (var t in estas) { Tarjetas.Remove(t); Filas.Remove(t); detalles.Remove(t); }
+        }
+        AvisarCola();
+    }
     public bool ColaVacia => Tarjetas.Count == 0;
     bool HayParaPausar => Tarjetas.Any(t => t.SePuedePausar);
     public string TextoPausarTodo => HayParaPausar ? Tr("Pausar todo") : Tarjetas.Any(t => t.EnPausa) ? Tr("Continuar todo") : "";
-    public bool HayTerminadas => Tarjetas.Any(t => t.Terminada);
+    public bool HayTerminadas => Filas.Any(t => t.Terminada);
     string confirmacion = "";
     /// <summary>Lo que lee el lector de pantalla al añadir algo a la cola.</summary>
     public string Confirmacion { get => confirmacion; private set => Poner(ref confirmacion, value); }
@@ -257,10 +347,12 @@ public sealed class ModeloDescargar : Observable
 
     /// <param name="c">La colección a la que va, o null si es algo suelto.</param>
     /// <param name="destino">Dónde se guarda lo que no va a una colección. Sin él, en la carpeta de su red.</param>
-    void Encolar(IReadOnlyList<Pedido> pedidos, Coleccion? c = null, string? destino = null)
+    /// <param name="hechas">Al recuperar la cola, lo que ya se había descargado de esta lista. Entonces entra en pausa.</param>
+    void Encolar(IReadOnlyList<Pedido> pedidos, Coleccion? c = null, string? destino = null, IReadOnlyList<Pendiente>? hechas = null)
     {
         if (pedidos.Count == 0) return;
         int n = pedidos.Count;
+        var nuevas = new List<TarjetaCola>();
         foreach (var p in pedidos)
         {
             var o = p.Opciones with { Nombre = servicios.Ajustes.Nombre, BytesPorSegundo = servicios.Ajustes.LimiteMB * 1048576L };
@@ -268,28 +360,55 @@ public sealed class ModeloDescargar : Observable
             {
                 o = o with { Sitio = new(c.Nombre, p.Elementos.Count == 1 ? p.Elementos[0].Numero : 0, c.Total, o.Tipo == TipoDescarga.Audio && c.Tipo is TipoColeccion.Lista or TipoColeccion.Album) { Album = c.Tipo == TipoColeccion.Album ? c.Nombre : "" } };
                 // Se apunta ya: si se cierra la aplicación a medias, la colección sabrá lo que faltaba.
-                foreach (var x in p.Elementos) { servicios.EnCola[(c.Id, x.Id)] = 0; servicios.Historial.AnotarFalta(c.Id, Falta(p, x, "")); }
+                foreach (var x in p.Elementos) servicios.EnCola[(c.Id, x.Id)] = 0;
             }
-            var e = Cola.Anadir(p.Busqueda, o, c?.Carpeta ?? destino ?? servicios.DestinoDe(p.Busqueda.Red.Nombre), x => Apuntar(x, p, c));
+            EnDisco? disco = null;
+            var e = Cola.Anadir(p.Busqueda, o, (p.Guardado is { } g ? servicios.Resolver(g.Destino) : null) ?? c?.Carpeta ?? destino ?? servicios.DestinoDe(p.Busqueda.Red.Nombre),
+                x => { Apuntar(x, p, c); disco!.Acabar(x.Resultado!.Fallo); }, enPausa: hechas != null);
+            disco = new(servicios, e, p, c?.Id ?? 0);
+            e.Cambio += disco.AlDia;
             // Una fallida que se reintenta desde su tarjeta vuelve a estar de camino.
             if (c != null) e.Cambio += () => { if (e.Estado == EstadoCola.Esperando) foreach (var x in p.Elementos) servicios.EnCola[(c.Id, x.Id)] = 0; };
             e.Cambio += () => { if (pantalla is null) AvisarCola(); else pantalla.Post(_ => AvisarCola(), null); };
-            Tarjetas.Add(new TarjetaCola(Cola, e, servicios, t =>
+            nuevas.Add(new(Cola, e, servicios, t => Sacar([t]), () => ElegirCarpeta())
             {
-                Tarjetas.Remove(t);
-                // Quitarla antes de intentarlo es decir que no se quiere. Lo que ya ha fallado sigue faltando.
-                if (c != null) foreach (var x in p.Elementos) { servicios.EnCola.TryRemove((c.Id, x.Id), out _); fallidas.TryRemove(new((c.Id, x.Id), e)); servicios.Historial.QuitarFalta(c.Id, x.Id, sinIntentar: true); }
-                AvisarCola();
-            }, () => ElegirCarpeta()));
+                Numero = p.Elementos.Count == 1 ? p.Elementos[0].Numero : 0, Piezas = Math.Max(1, p.Elementos.Count), Empezado = p.Guardado?.Empezado == true,
+                Imagen = p.Miniatura is { } m && (c is null || nuevas.Count == 0) ? Imagenes.Leer(m, 92) : null
+            });
+            detalles[nuevas[^1]] = (disco, p, c);
+            lock (listas) Tarjetas.Add(nuevas[^1]);
+        }
+        try
+        {
+            servicios.Historial.Junto(() =>
+            {
+                foreach (var t in nuevas)
+                {
+                    detalles[t].Disco.Empezar(imagen: c is null || t == nuevas[0]);
+                    // Se apunta ya: si se cierra la aplicación a medias, la colección sabrá lo que faltaba.
+                    if (c != null) foreach (var x in detalles[t].P.Elementos) servicios.Historial.AnotarFalta(c.Id, Falta(detalles[t].P, x, ""));
+                }
+            });
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { servicios.Registro.Anotar("No se ha podido apuntar la cola", x.Message); }
+
+        // Una lista ocupa una sola tarjeta. Si ya tenía la suya, lo nuevo va con lo demás.
+        lock (listas)
+        {
+            var suya = c is null ? null : Filas.OfType<TarjetaLista>().FirstOrDefault(l => l.C.Id == c.Id);
+            if (c != null && suya is null && (n > 1 || hechas?.Count > 0))
+                Filas.Add(suya = new(Cola, servicios, c, nuevas.Count(t => t.E.Opciones.Tipo == TipoDescarga.Audio) * 2 > n, hechas ?? [], t => Sacar(t), (a, b, d) => Confirmar(a, b, d), () => ElegirCarpeta(), id => VerColeccion(id)));
+            if (suya != null) suya.Anadir(nuevas); else foreach (var t in nuevas) Filas.Add(t);
         }
         avisada = false;
         Cola.Arrancar();
         AvisarCola();
+        if (hechas != null) return;
         Confirmacion = "";
         Confirmacion = Cuantos(n, "Añadido a la cola", "{0} añadidos a la cola");
     }
 
-    static Falta Falta(Pedido p, Elemento e, string motivo) => new(e.Id, e.Numero, e.Titulo?.ReplaceLineEndings(" ") ?? "", e.Autor ?? "", (e.Enlace ?? p.Busqueda.Enlace).OriginalString, motivo) { Opciones = p.Opciones };
+    static Falta Falta(Pedido p, Elemento e, string motivo) => new(e.Id, e.Numero, e.Titulo?.ReplaceLineEndings(" ") ?? "", e.Autor ?? "", Redes.SePuedeGuardar(e.Enlace ?? p.Busqueda.Enlace) ? (e.Enlace ?? p.Busqueda.Enlace).OriginalString : "", motivo) { Opciones = p.Opciones };
 
     void Apuntar(ElementoCola e, Pedido p, Coleccion? c)
     {
@@ -347,12 +466,22 @@ public sealed class ModeloDescargar : Observable
 
     bool avisada = true;
     string resumen = "";
-    void AvisarCola()
+    void AvisarCola() { lock (listas) PonerColaAlDia(); }
+    void PonerColaAlDia()
     {
         // Lo terminado baja al final, para que siempre se vea lo que está en marcha.
-        for (int i = 0, fin = Tarjetas.Count; i < fin;)
-            if (Tarjetas[i].Terminada && Tarjetas.Skip(i).Any(t => !t.Terminada)) { Tarjetas.Move(i, Tarjetas.Count - 1); fin--; }
-            else i++;
+        Bajar(Tarjetas);
+        Bajar(Filas);
+        static void Bajar<T>(ObservableCollection<T> cuales) where T : IFilaCola
+        {
+            for (int i = 0, fin = cuales.Count; i < fin;)
+                if (cuales[i].Terminada && cuales.Skip(i).Any(t => !t.Terminada)) { cuales.Move(i, cuales.Count - 1); fin--; }
+                else i++;
+        }
+        // Si se decide desde su tarjeta, ya no hay que preguntar por ella.
+        int antes = Recuperadas.Count;
+        foreach (var f in Recuperadas.Where(f => !f.TodoEnPausa || !Filas.Contains(f)).ToArray()) Recuperadas.Remove(f);
+        if (antes > 0 && Recuperadas.Count == 0) DejarDePreguntar();
         if (!avisada && Tarjetas.Count > 0 && Tarjetas.All(t => t.Terminada || t.Fallida))
         {
             avisada = true;

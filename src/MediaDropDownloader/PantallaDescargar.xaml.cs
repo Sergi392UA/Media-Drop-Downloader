@@ -15,7 +15,8 @@ public partial class PantallaDescargar : UserControl
     public PantallaDescargar()
     {
         InitializeComponent();
-        // Al volver de una lista, el teclado no se queda en un botón que ya no se ve.
+        // Al volver de una lista o contestar qué se hace con lo que quedó, el teclado no se queda en un botón que ya no se ve.
+        Pregunta.IsVisibleChanged += AlVolver;
         PLista.IsVisibleChanged += AlVolver;
         PSpotify.IsVisibleChanged += AlVolver;
         void AlVolver(object s, DependencyPropertyChangedEventArgs e) { if (e.NewValue is false && IsVisible) Dispatcher.InvokeAsync(Enfocar, System.Windows.Threading.DispatcherPriority.Loaded); }
@@ -35,7 +36,7 @@ public partial class PantallaDescargar : UserControl
         Zonas.RowDefinitions[1].Height = estrecha ? GridLength.Auto : new GridLength(0);
         Derecha.Margin = new Thickness(0, estrecha ? 20 : 4, 0, 0);
         // Con la columna única se desliza todo junto, sin barras dentro de otras.
-        Deslizar.VerticalScrollBarVisibility = DeslizarCola.VerticalScrollBarVisibility = estrecha ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
+        Deslizar.VerticalScrollBarVisibility = DeslizarPregunta.VerticalScrollBarVisibility = DeslizarCola.VerticalScrollBarVisibility = estrecha ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
     }
 
     void AlTeclear(object s, KeyEventArgs e)

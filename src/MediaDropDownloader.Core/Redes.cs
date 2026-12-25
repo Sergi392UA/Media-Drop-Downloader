@@ -25,7 +25,7 @@ public sealed record Red(string Nombre, IReadOnlyList<string> Motores)
 }
 
 /// <summary>Asocia el dominio y la forma de un enlace con su red y con los motores que hay que probar, en orden.</summary>
-public static class Redes
+public static partial class Redes
 {
     sealed record Forma(string Patron, string[] Motores);
     sealed record Fila(string Red, string[] Dominios, string[] Motores, Forma[]? Formas = null, string[]? Sesion = null, string[]? ConSesion = null, bool DesdeElPrincipio = false);
@@ -66,6 +66,14 @@ public static class Redes
         string q = string.Join('&', quedan);
         return host + u.AbsolutePath.TrimEnd('/') + (q.Length > 0 ? "?" + q : "");
     }
+
+    /// <summary>
+    /// Si un enlace se puede apuntar para más tarde. No, si lleva dentro una contraseña o una firma: es la dirección directa
+    /// de un archivo, que sirve para entrar sin permiso y además caduca.
+    /// </summary>
+    public static bool SePuedeGuardar(Uri u) => u.UserInfo.Length == 0 && !Firma().IsMatch(u.PathAndQuery);
+    [GeneratedRegex(@"[?&/~;](x-(amz|goog|oss)-[\w-]+|x-(expires|signature)|l?sig|signature|sign|hmac|hdn(ts|ea)|(access_|auth_)?token|auth_key|policy|key-pair-id|expires?|exp|oh|oe)=", RegexOptions.IgnoreCase)]
+    private static partial Regex Firma();
 
     static Red Crear(Fila f, string[] motores) => new(f.Red, motores) { Dominios = f.Dominios, MotoresConSesion = f.ConSesion, CookiesSesion = f.Sesion ?? [], DirectosDesdeElPrincipio = f.DesdeElPrincipio };
 

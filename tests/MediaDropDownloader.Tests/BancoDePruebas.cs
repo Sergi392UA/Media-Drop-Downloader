@@ -31,6 +31,9 @@ public sealed class BancoDePruebas : IDisposable
     public Servicios Servicios => servicios ??= new(new Ubicaciones(Bin, Datos), Destino, carpetaNavegadores: Navegadores, freno: SinPausas());
     static FrenoRedes SinPausas() => new(pausa: TimeSpan.FromMilliseconds(5));
 
+    /// <summary>Como cerrar la aplicación y volver a abrirla, con los mismos datos.</summary>
+    public Servicios Reabrir() { servicios?.Motores.Ejecutor.Cerrar().Wait(); servicios?.Dispose(); servicios = null; return Servicios; }
+
     /// <summary>Pone el motor simulado en el lugar de FFmpeg, que entonces solo copia.</summary>
     public void PonerFfmpeg() => File.Copy(Path.Combine(AppContext.BaseDirectory, "FakeEngine.exe"), Path.Combine(Bin, "ffmpeg.exe"), true);
     public string[] Llamadas() => File.Exists(Path.Combine(Bin, "llamadas.txt")) ? File.ReadAllLines(Path.Combine(Bin, "llamadas.txt")) : [];

@@ -23,6 +23,7 @@ signed (signing costs money). In “Windows protected your PC”, press “More 
 - Video, audio only and photos, in the quality and format you choose. Also subtitles, clips and thumbnails.
 - Playlists, profiles, stories and live streams.
 - A history you can search and sort into collections. Files deleted from there go to the Recycle Bin.
+- If the app closes halfway, even abruptly, you can pick up the rest of the queue when you open it again.
 - Lists, albums and profiles get their own collection and folder. It keeps their order, remembers what's missing and
   finds what's new.
 - Edit your music's tags and cover, one song at a time or the whole collection, without re-encoding the audio.

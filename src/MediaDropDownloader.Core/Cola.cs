@@ -41,12 +41,16 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
 
     readonly List<ElementoCola> elementos = [];
 
+    /// <summary>Hay algo que se cortaría al cerrar. Lo que está en pausa sin haber empezado sigue igual la próxima vez.</summary>
+    public bool SeCortaria { get { lock (elementos) return elementos.Any(e => e.EnMarcha || e.Estado == EstadoCola.Esperando || e.Estado == EstadoCola.Pausada && e.Descarga != null); } }
+
     public bool HayActivas { get { lock (elementos) return elementos.Any(e => e.EnMarcha || e.Estado is EstadoCola.Esperando or EstadoCola.Pausada); } }
 
     /// <param name="alTerminar">Se llama al acabar, bien o mal, mientras todavía cuenta como activa: cerrar la aplicación lo espera.</param>
-    public ElementoCola Anadir(Busqueda b, Opciones o, string destino, Action<ElementoCola>? alTerminar = null)
+    /// <param name="enPausa">No arranca hasta que se continúe.</param>
+    public ElementoCola Anadir(Busqueda b, Opciones o, string destino, Action<ElementoCola>? alTerminar = null, bool enPausa = false)
     {
-        var e = new ElementoCola(b, o, destino) { AlTerminar = alTerminar };
+        var e = new ElementoCola(b, o, destino) { AlTerminar = alTerminar, Estado = enPausa ? EstadoCola.Pausada : EstadoCola.Esperando };
         lock (elementos) elementos.Add(e);
         return e;
     }
@@ -179,6 +183,8 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
         var directos = todos.Where(e => e.Grabando).ToArray();
         for (int i = 0; i < 6000 && directos.Any(e => e.EnMarcha); i++) { foreach (var e in directos) Parar(e); await Task.Delay(100); }
         foreach (var e in todos.Reverse()) Quitar(e); // Al revés, para que no arranquen las que esperan.
-        for (int i = 0; i < 50 && todos.Any(e => e.EnMarcha); i++) await Task.Delay(100);
+        // Con el cerrojo: una descarga deja de estar en marcha un momento antes de borrar su carpeta, y hay que esperar también a eso.
+        bool Quedan() { lock (elementos) return todos.Any(e => e.EnMarcha); }
+        for (int i = 0; i < 50 && Quedan(); i++) await Task.Delay(100);
     }
 }

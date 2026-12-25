@@ -46,6 +46,7 @@ public partial class App : Application
         var modelo = new ModeloPrincipal(servicios, Carpetas.LeerPortapapeles);
         var ventana = new VentanaPrincipal(modelo);
         ventana.Show();
+        modelo.Descargar.Recuperar();
         string? elegido = servicios.Ajustes.Idioma;
         servicios.CambioAjustes += () =>
         {

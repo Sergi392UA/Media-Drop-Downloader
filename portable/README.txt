@@ -67,8 +67,10 @@ PRIVACY
   on in Settings, it's read when needed and never saved in the settings, the history
   or the log. Chrome, Edge and Brave protect their sessions, so they can almost never
   be used: Firefox does allow it.
-- The “data” folder contains your history. Don't share it if you don't want others to
-  see it.
+- The queue is saved so you can pick it up if the app closes: the link, what you chose
+  and the folder. It's erased when it finishes or when you discard it.
+- The “data” folder contains your history and your queue. Don't share it if you don't
+  want others to see them.
 
 
 LICENSE AND CODE

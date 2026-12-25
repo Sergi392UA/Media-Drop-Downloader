@@ -4,7 +4,7 @@ using MediaDropDownloader.Core;
 namespace MediaDropDownloader;
 
 /// <summary>Cómo se ve una descarga en la cola.</summary>
-public sealed class TarjetaCola : Observable
+public sealed class TarjetaCola : Observable, IFilaCola
 {
     readonly Cola cola;
     readonly Servicios servicios;
@@ -22,6 +22,7 @@ public sealed class TarjetaCola : Observable
     public Orden Ensenar { get; }
     public Orden CopiarDetalle { get; }
 
+    /// <param name="alQuitar">La saca de la cola.</param>
     /// <param name="elegirCarpeta">Pregunta por otra carpeta; devuelve null si se cancela.</param>
     public TarjetaCola(Cola cola, ElementoCola e, Servicios servicios, Action<TarjetaCola> alQuitar, Func<string?> elegirCarpeta)
     {
@@ -41,19 +42,30 @@ public sealed class TarjetaCola : Observable
         Pausar = new(() => cola.Pausar(e));
         Parar = new(() => cola.Parar(e));
         Continuar = new(() => cola.Continuar(e));
-        Quitar = new(() => { cola.Quitar(e); alQuitar(this); });
+        Quitar = new(() => alQuitar(this));
         Abrir = new(() => { if (e.Resultado?.Archivos.Count > 0) Carpetas.Abrir(e.Resultado.Archivos[0]); });
         Ensenar = new(() => { if (e.Resultado?.Archivos.Count > 0) Carpetas.Ensenar(e.Resultado.Archivos[0]); });
         CopiarDetalle = new(() => Carpetas.Copiar(e.Resultado?.Detalle ?? ""));
-        Resolver = new(() =>
-        {
-            tope = 0;
-            if (Remedio == Remedio.CambiarFormato && !EsMp4) cola.Continuar(e, e.Opciones with { Video = FormatoVideo.Mp4 });
-            else if (Remedio == Remedio.CambiarCarpeta) { if (elegirCarpeta() is { } otra) cola.Continuar(e, otroDestino: otra); }
-            else if (Remedio == Remedio.UsarSesion && origen != null) cola.Continuar(e, sesion: origen);
-            else cola.Continuar(e);
-        });
+        Resolver = new(() => Arreglar(elegirCarpeta));
     }
+
+    /// <summary>Lo que hace el botón que acompaña al fallo.</summary>
+    public void Arreglar(Func<string?> elegirCarpeta)
+    {
+        tope = 0;
+        if (Remedio == Remedio.CambiarFormato && !EsMp4) cola.Continuar(E, E.Opciones with { Video = FormatoVideo.Mp4 });
+        else if (Remedio == Remedio.CambiarCarpeta) { if (elegirCarpeta() is { } otra) cola.Continuar(E, otroDestino: otra); }
+        else if (Remedio == Remedio.UsarSesion && origen != null) cola.Continuar(E, sesion: origen);
+        else cola.Continuar(E);
+    }
+
+    /// <summary>Su sitio en la lista de la que sale, o cero.</summary>
+    public int Numero { get; init; }
+    /// <summary>Cuántas publicaciones son. Lo que se elige de un álbum de fotos se baja junto.</summary>
+    public int Piezas { get; init; } = 1;
+    public System.Windows.Media.ImageSource? Imagen { get; init; }
+    /// <summary>La última vez se quedó a medias.</summary>
+    public bool Empezado { get; init; }
 
     Avance? V => E.Avance;
     bool EsMp4 => E.Opciones.Tipo != TipoDescarga.Video || E.Opciones.Video == FormatoVideo.Mp4;
@@ -85,16 +97,42 @@ public sealed class TarjetaCola : Observable
         EstadoCola.Fallida => "",
         _ => V switch
         {
-            null => E.Busqueda.Mejor.SinAbrir ? Tr("Buscando") : Tr("Empezando"),
-            { Etapa: Etapa.Convirtiendo } => Tr("Convirtiendo"),
-            { Etapa: Etapa.Guardando } => Tr("Guardando"),
+            null => Haciendo,
+            { Etapa: Etapa.Convirtiendo or Etapa.Guardando } or { Etapa: Etapa.Descargando, BytesPorSegundo: null } => Haciendo,
             { Etapa: Etapa.Grabando, Bytes: 0 } => Tr("Conectando con la emisión"),
             { Etapa: Etapa.Grabando } => Textos.Unir(Tr("Grabando"), Textos.Duracion(V.Lleva.TotalSeconds), Textos.Tamano(V.Bytes)),
             { Queda: { } q, BytesPorSegundo: { } v } => Tr("Quedan {0} a {1}/s", Textos.Queda(q), Textos.Tamano(v)),
             { BytesPorSegundo: { } v } => Tr("A {0}/s", Textos.Tamano(v)),
-            _ => Tr("Descargando")
+            _ => Haciendo
         }
     };
+
+    /// <summary>Qué se está haciendo, en una palabra.</summary>
+    internal string Haciendo => V switch
+    {
+        null => E.Busqueda.Mejor.SinAbrir ? Tr("Buscando") : Tr("Empezando"),
+        { Etapa: Etapa.Convirtiendo } => Tr("Convirtiendo"),
+        { Etapa: Etapa.Guardando } => Tr("Guardando"),
+        _ => Tr("Descargando")
+    };
+
+    // ---------- Como una línea de su lista ----------
+    internal static string Numerar(int n, string titulo) => n > 0 ? Tr("{0}. {1}", n, titulo) : titulo;
+    public string Linea => Numerar(Numero, Titulo);
+    public string Corto => E.Estado switch
+    {
+        EstadoCola.Esperando => Tr("Esperando"),
+        EstadoCola.Pausada => Tr("En pausa"),
+        EstadoCola.Terminada => Tr("Guardado"),
+        EstadoCola.Fallida => Tr("No se ha podido"),
+        _ => V is { Etapa: Etapa.Descargando, Fraccion: not null } ? Tr("{0} %", Math.Floor(Porcentaje)) : Haciendo
+    };
+    public bool SePuedeQuitar => !Terminada && !Fallida;
+
+    // ---------- Al preguntar qué se hace con lo que quedó ----------
+    public bool TodoEnPausa => EnPausa;
+    public string CuentaAntes => Empezado ? Tr("Empieza de nuevo") : Tr("Sin empezar");
+    public string DatoAntes => Ficha.Describir(E.Busqueda, E.Opciones);
 
     long? peso;
     long Peso()

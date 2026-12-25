@@ -257,6 +257,23 @@ Probado el 25-12-2026 en la ventana, con dos listas públicas de 30 y 98 cancion
   álbum, una canción suelta y un 429. Tienen pruebas sin red.
 - «Escuchar» y pegar un enlace a mano tampoco se han pulsado con el navegador de verdad: tienen pruebas sin red.
 
+## Recuperar la cola (fase E de la 1.3)
+
+Probado el 25-12-2026 en la ventana, con una lista pública de YouTube de 11 vídeos en MP3 y un vídeo suelto.
+
+| Prueba | Resultado |
+|---|---|
+| Matar la aplicación con 2 de 11 guardadas | al abrir pregunta, con «2 de 11»; ningún motor se queda vivo y se borra la carpeta temporal |
+| Continuar todo | sigue por la tercera; la que estaba a medias empieza de nuevo |
+| Cerrar con descargas en marcha | avisa, cierra en medio segundo y no deja carpetas temporales |
+| Descartar | vacía la cola, no vuelve a preguntar y la colección dice que faltan 8 |
+| Reintentar las 8 desde la colección | una sola tarjeta; terminan las 8 |
+| Mil descargas inventadas en la cola, en pausa | abre y pregunta en 2,4 s; al desplegar la lista, la ventana se para cerca de un segundo |
+
+- Con el motor simulado: directos, dos ventanas a la vez, sesión, enlaces firmados, un 429 y una colección deshecha.
+- Sin probar: un corte de luz de verdad, y recuperar algo que necesite la sesión del navegador.
+- Las fotos elegidas de un álbum se piden por su sitio: si el álbum cambia antes de continuar, podrían ser otras.
+
 ## Etiquetas (fase D de la 1.3)
 
 Probado el 25-12-2026 en la ventana, con descargas reales de YouTube y YouTube Music.

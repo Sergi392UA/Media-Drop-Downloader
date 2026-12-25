@@ -44,7 +44,7 @@ public sealed partial class Historial : IDisposable
 {
     const string Columnas = "id, fecha, red, titulo, autor, enlace, clave, formato, detalle, bytes, archivos, album, segundos, clase, origen";
     readonly Sqlite db;
-    readonly string programa, miniaturas;
+    readonly string programa, miniaturas, temporal;
 
     /// <summary>Verdadero si el archivo estaba estropeado y se ha empezado uno nuevo. El viejo se conserva.</summary>
     public bool Recuperado { get; }
@@ -52,6 +52,7 @@ public sealed partial class Historial : IDisposable
     public Historial(Ubicaciones sitio)
     {
         programa = sitio.Programa;
+        temporal = sitio.Temporal;
         miniaturas = Path.Combine(sitio.Datos, "thumbnails");
         Directory.CreateDirectory(miniaturas);
         string archivo = Path.Combine(sitio.Datos, "history.db");
@@ -109,6 +110,8 @@ public sealed partial class Historial : IDisposable
             CREATE TABLE IF NOT EXISTS faltan(coleccion INTEGER NOT NULL, clave TEXT NOT NULL, posicion INTEGER NOT NULL, titulo TEXT NOT NULL,
             autor TEXT NOT NULL, enlace TEXT NOT NULL, motivo TEXT NOT NULL, opciones TEXT NOT NULL, PRIMARY KEY(coleccion, clave)) WITHOUT ROWID
             """);
+        // La cola, para seguir con ella al volver a abrir. Los números no se reutilizan: con ellos se llama la miniatura.
+        db.Hacer("CREATE TABLE IF NOT EXISTS pendientes(id INTEGER PRIMARY KEY AUTOINCREMENT, coleccion INTEGER NOT NULL, hecho INTEGER NOT NULL DEFAULT 0, ventana TEXT NOT NULL, datos TEXT NOT NULL)");
         // Lo apuntado por la 1.2, o por ella después de haber usado la 1.3: qué es se sabe por el archivo, y cuánto dura, por el detalle.
         foreach (var (id, archivos, detalle) in db.Pedir("SELECT id, archivos, detalle FROM descargas WHERE clase = 0", l => (l.Numero(0), l.Texto(1)!, l.Texto(2)!)))
         {
@@ -386,7 +389,7 @@ public sealed partial class Historial : IDisposable
 
     public string Miniatura(long id) => Path.Combine(miniaturas, id.ToString(CultureInfo.InvariantCulture) + ".jpg");
 
-    public void Dispose() => db.Dispose();
+    public void Dispose() { db.Dispose(); viva?.Dispose(); }
 
     /// <summary>Para que «cancion» encuentre «Canción».</summary>
     static string SinTildes(string t) => string.Concat(t.ToLowerInvariant().Normalize(NormalizationForm.FormD)

@@ -28,7 +28,7 @@ public partial class VentanaPrincipal : Window
             var d = new OpenFileDialog { Title = Tr("Elige tu archivo de cookies"), Filter = Tr("Archivo de cookies") + " (*.txt)|*.txt|" + Tr("Todos los archivos") + "|*.*" };
             return d.ShowDialog(this) == true ? d.FileName : null;
         };
-        modelo.Historial.Confirmar = (titulo, texto, boton) => Dialogo.Preguntar(this, titulo, texto, boton);
+        modelo.Descargar.Confirmar = modelo.Historial.Confirmar = (titulo, texto, boton) => Dialogo.Preguntar(this, titulo, texto, boton);
         modelo.Historial.Etiquetas.ElegirImagen = () =>
         {
             var d = new OpenFileDialog { Title = Tr("Elige la carátula"), Filter = Tr("Imágenes") + " (*.jpg, *.png, *.webp)|*.jpg;*.jpeg;*.png;*.webp;*.bmp" };
@@ -93,7 +93,7 @@ public partial class VentanaPrincipal : Window
         base.OnClosing(e);
         if (cerrada) return;
         e.Cancel = true;
-        if (modelo.Descargar.Cola.HayActivas && !Dialogo.Preguntar(this, Tr("¿Cerrar la aplicación?"), modelo.Descargar.Cola.HayGrabaciones ? Tr("Se está grabando un directo. Si cierras, se guarda lo grabado y se pierde cualquier otra descarga a medias.") : Tr("Hay descargas sin terminar. Si cierras, se pierde lo que llevan."), Tr("Cerrar"))) return;
+        if (modelo.Descargar.Cola.SeCortaria && !Dialogo.Preguntar(this, Tr("¿Cerrar la aplicación?"), modelo.Descargar.Cola.HayGrabaciones ? Tr("Se está grabando un directo. Si cierras, se guarda lo grabado. Con las demás descargas podrás seguir al volver a abrir.") : Tr("Hay descargas sin terminar. Podrás seguir con ellas al volver a abrir; lo que esté a medias empezará de nuevo."), Tr("Cerrar"))) return;
         IsEnabled = false;
         await modelo.Cerrar();
         cerrada = true;

@@ -15,6 +15,10 @@ public sealed record Mensaje(string QueHaPasado, string QueHacer, Remedio Remedi
 
 public static partial class Fallos
 {
+    /// <summary>Con el tiempo, con otra carpeta o con la sesión puede ir bien. Lo demás (borrado, privado...) fallaría igual.</summary>
+    public static bool TieneArreglo(Fallo f) => f is Fallo.SinConexion or Fallo.TiempoAgotado or Fallo.DemasiadasPeticiones or Fallo.Robot or Fallo.SinEspacio or Fallo.SinPermiso
+        or Fallo.RequiereSesion or Fallo.CookiesIlegibles or Fallo.FaltaMotor;
+
     // El orden importa: lo más concreto va primero.
     static readonly (Fallo Tipo, string Patron)[] Reglas =
     [

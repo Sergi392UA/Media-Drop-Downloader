@@ -16,6 +16,7 @@ public sealed class ModeloPrincipal : Observable
         Ajustes = new(s, () => Descargar.Cola);
         Historial.BuscarNuevas = enlace => { EnDescargar = true; _ = Descargar.BuscarNuevas(enlace); };
         Historial.PedirLoQueFalta = Descargar.PedirLoQueFalta;
+        Descargar.VerColeccion = id => { EnHistorial = true; Historial.AbrirColeccion(id); };
         // Si no se está viendo, se lee al entrar.
         Descargar.AlGuardar += () => { if (EnHistorial) Historial.Refrescar(); };
         Ajustes.PropertyChanged += (_, _) => { Avisar(nameof(EstadoMotores)); Avisar(nameof(FechaMotores)); };

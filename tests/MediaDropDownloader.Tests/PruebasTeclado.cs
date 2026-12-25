@@ -165,6 +165,20 @@ public sealed partial class PruebasTeclado
         m.AbrirLista.Execute(null);
         int fichas = m.Fichas.Count, tarjetas = m.Tarjetas.Count;
         var cortados = new List<string>();
+        async Task Revisar(string idioma, string nombre)
+        {
+            // Nada de lo que ya estaba escrito se queda en el idioma anterior.
+            foreach (var t in idioma == "es" ? [] : Hijos(v).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0 && !Inventado().IsMatch(t.Text)))
+                if (Idiomas.Leer(idioma).FirstOrDefault(f => f.Key.Split('{')[0] is { Length: > 5 } c && t.Text.StartsWith(c) && !f.Value.StartsWith(c)).Key != null) cortados.Add($"{idioma}, {nombre}, sin traducir: {t.Text}");
+            foreach (int ancho in new[] { 760, 1280 })
+            {
+                v.Width = ancho;
+                await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+                foreach (var t in Hijos(v).OfType<TextBlock>().Where(t => t.IsVisible && t.TextWrapping == TextWrapping.NoWrap && t.TextTrimming == TextTrimming.None && t.Text.Length > 0))
+                    if (Recortado(t)) cortados.Add($"{idioma}, {nombre}, {ancho}: {t.Text}");
+                Fotografiar(v, $"{idioma}-{nombre}-{ancho}");
+            }
+        }
         foreach (var i in Idiomas.Todos)
         {
             paso = "idioma " + i.Codigo;
@@ -175,17 +189,7 @@ public sealed partial class PruebasTeclado
             foreach (var (nombre, poner) in new (string, Action)[] { ("lista", () => p.EnDescargar = true), ("aviso", () => m.ListaAbierta!.Volver.Execute(null)), ("descargar", () => m.Siguiente.Execute(null)), ("spotify", () => { m.Siguiente.Execute(null); m.AbrirLista.Execute(null); }), ("por día", () => p.EnHistorial = true), ("historial", () => h.Vista = h.Vistas[0]), ("colección", () => h.AbrirColeccion(c.Id)), ("colección entera", () => h.Etiquetas.Modo = h.Etiquetas.Modos[1]), ("ajustes", () => p.EnAjustes = true) })
             {
                 poner();
-                // Nada de lo que ya estaba escrito se queda en el idioma anterior.
-                foreach (var t in i.Codigo == "es" ? [] : Hijos(v).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0 && !Inventado().IsMatch(t.Text)))
-                    if (Idiomas.Leer(i.Codigo).FirstOrDefault(f => f.Key.Split('{')[0] is { Length: > 5 } c && t.Text.StartsWith(c) && !f.Value.StartsWith(c)).Key != null) cortados.Add($"{i.Codigo}, {nombre}, sin traducir: {t.Text}");
-                foreach (int ancho in new[] { 760, 1280 })
-                {
-                    v.Width = ancho;
-                    await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-                    foreach (var t in Hijos(v).OfType<TextBlock>().Where(t => t.IsVisible && t.TextWrapping == TextWrapping.NoWrap && t.TextTrimming == TextTrimming.None && t.Text.Length > 0))
-                        if (Recortado(t)) cortados.Add($"{i.Codigo}, {nombre}, {ancho}: {t.Text}");
-                    Fotografiar(v, $"{i.Codigo}-{nombre}-{ancho}");
-                }
+                await Revisar(i.Codigo, nombre);
             }
             h.Volver.Execute(null);
             h.Vista = h.Vistas[1];
@@ -196,6 +200,62 @@ public sealed partial class PruebasTeclado
             m.AbrirLista.Execute(null);
         }
         Idiomas.PonerEnEsteHilo(null);
+
+        // Lo que quedó a medias la última vez: la pregunta, y la lista desplegada con una ya hecha y otra que ha fallado.
+        paso = "recuperar";
+        v = v.Rehacer();
+        p.EnDescargar = true;
+        m.Cancelar.Execute(null);
+        m.QuitarTerminadas.Execute(null);
+        using (var antes = new Historial(new Ubicaciones(banco.Bin, banco.Datos)))
+        {
+            void Dejar(string caso, long coleccion, int n, string titulo, bool hecho = false)
+            {
+                var u = new Uri("https://falso.test/" + caso);
+                var o = new Opciones { Tipo = coleccion > 0 ? TipoDescarga.Audio : TipoDescarga.Video, Alto = coleccion > 0 ? null : 1080 };
+                long id = antes.Guardar(Pendiente.De(new(u, Redes.Identificar(u), new("yt-dlp", Fallo.Ninguno, "") { Titulo = titulo, TieneVideo = true, TieneAudio = true }, []), o,
+                    banco.Servicios.Guardada(banco.Destino), coleccion > 0 ? [new(n, ClaseElemento.Audio) { Titulo = titulo, Clave = "r" + n }] : [], n == 5) with { Coleccion = coleccion });
+                if (hecho) antes.PendienteHecho(id, coleccion);
+            }
+            Dejar("privado/1", c.Id, 2, "Canción 2");
+            Dejar("lento/2", c.Id, 3, "Canción 3 con un nombre bastante más largo que el sitio que tiene");
+            Dejar("ok/3", c.Id, 1, "Canción 1", hecho: true);
+            Dejar("ok/4", 0, 5, "Título ñ de prueba");
+        }
+        m.Recuperar();
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        Assert.True(m.Preguntando && m.Filas.Count == 2);
+        var grupo = (TarjetaLista)m.Filas[0];
+        grupo.Desplegar.Execute(null);
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        // Continuar, dejar en pausa y descartar; y en la cola, los de la lista, los de cada canción y los de la suelta.
+        RecorrerPantalla("pregunta", v.Pantalla, v.Pantalla.Enfocar, 12);
+        foreach (var i in Idiomas.Todos)
+        {
+            paso = "recuperar en " + i.Codigo;
+            Idiomas.PonerEnEsteHilo(i.Codigo);
+            System.Globalization.CultureInfo.CurrentCulture = Idiomas.Cultura;
+            v = v.Rehacer();
+            await Revisar(i.Codigo, "recuperar");
+        }
+        Idiomas.PonerEnEsteHilo(null);
+        v = v.Rehacer();
+        m.Cola.ALaVez = 1;
+        grupo.Continuar.Execute(null);
+        while (!grupo.HayFallidas || grupo.Piezas[1].E.Avance is null) await Task.Delay(50);
+        foreach (var i in Idiomas.Todos)
+        {
+            paso = "lista en marcha en " + i.Codigo;
+            Idiomas.PonerEnEsteHilo(i.Codigo);
+            System.Globalization.CultureInfo.CurrentCulture = Idiomas.Cultura;
+            v = v.Rehacer();
+            await Revisar(i.Codigo, "lista en la cola");
+        }
+        Idiomas.PonerEnEsteHilo(null);
+        v = v.Rehacer();
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        Assert.True(m.Preguntando && m.Recuperadas.Count == 1); // La suelta sigue sin decidir.
+        RecorrerPantalla("lista en la cola", v.Pantalla, v.Pantalla.Enfocar, 14);
         Assert.True(cortados.Count == 0, string.Join("\n", cortados));
 
         Assert.True(alDibujar.Count == 0, string.Join("\n\n", alDibujar.Take(3)));

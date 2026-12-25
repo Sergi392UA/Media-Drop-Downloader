@@ -31,6 +31,7 @@ sealed class Sqlite : IDisposable
     static readonly nint Copiar = -1; // SQLite se queda su propia copia del texto.
     readonly Lock cerrojo = new();
     nint db;
+    bool enBloque;
 
     public Sqlite(string archivo) : this(archivo, LeerEscribirCrear) { }
 
@@ -84,9 +85,12 @@ sealed class Sqlite : IDisposable
     {
         lock (cerrojo)
         {
+            if (enBloque) { hacer(); return; } // Dentro de otro: acaba con él.
             Hacer("BEGIN IMMEDIATE");
+            enBloque = true;
             try { hacer(); Hacer("COMMIT"); }
             catch { try { Hacer("ROLLBACK"); } catch (ErrorSqlite) { } throw; }
+            finally { enBloque = false; }
         }
     }
 

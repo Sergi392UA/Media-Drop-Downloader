@@ -63,7 +63,11 @@ public sealed class Pieza(Elemento e, Action<Pieza> alElegir) : Observable
 /// <summary>Algo para la cola.</summary>
 /// <param name="Miniatura">Si ya se tiene, para no pedirla otra vez.</param>
 /// <param name="Elementos">Qué publicaciones de una lista son. Vacío si es un enlace suelto.</param>
-public sealed record Pedido(Busqueda Busqueda, Opciones Opciones, byte[]? Miniatura, IReadOnlyList<Elemento> Elementos);
+public sealed record Pedido(Busqueda Busqueda, Opciones Opciones, byte[]? Miniatura, IReadOnlyList<Elemento> Elementos)
+{
+    /// <summary>Si es algo que quedó a medias la última vez, lo que se apuntó.</summary>
+    public Pendiente? Guardado { get; init; }
+}
 
 /// <summary>Lo que se pide de una lista, con lo que hace falta para su colección.</summary>
 /// <param name="Sitios">En qué sitio está ahora cada publicación que se ha cargado, por su clave y por su enlace.</param>

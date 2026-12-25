@@ -46,6 +46,9 @@ public sealed class Servicios : IDisposable
     public string DescargasDeWindows => Path.Combine(Carpetas.Descargas(), "Media Drop Downloader");
     /// <summary>Una carpeta escrita para leerla. Si está dentro del programa, empieza por la suya.</summary>
     public string Leer(string ruta) => Textos.Ruta(ruta.StartsWith(programa + "\\", StringComparison.OrdinalIgnoreCase) ? Path.GetFileName(programa) + ruta[programa.Length..] : ruta);
+    /// <summary>Para apuntar una carpeta de modo que siga valiendo si se mueve el programa o cambia la letra del USB.</summary>
+    public RutaGuardada Guardada(string ruta) => RutaGuardada.De(ruta, programa);
+    public string Resolver(RutaGuardada r) => r.Resolver(programa);
     public string Destino => destinoFijo ?? Ajustes.Carpeta?.Resolver(programa) ?? PorDefecto;
     public string DestinoDe(string red) => Ajustes.SubcarpetaPorRed ? Path.Combine(Destino, Nombres.Seguro(red)) : Destino;
 
