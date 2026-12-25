@@ -87,7 +87,7 @@ public sealed class PruebasSpotify : IDisposable
     [Theory]
     [InlineData("<html>otra cosa</html>")]
     [InlineData("""<script id="__NEXT_DATA__" type="application/json">{"props":{}}</script>""")]
-    [InlineData("""<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"status":500}}}</script>""")]
+    [InlineData("""<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"status":403}}}</script>""")]
     [InlineData("""<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"title":"X","trackList":[{"uri":"a","name":"y","duration":1}]}}}}}}</script>""")]
     [InlineData("""<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"title":"X","trackList":[{"title":"a","duration":"mucho"}]}}}}}}</script>""")]
     [InlineData("""<script id="__NEXT_DATA__" type="application/json">{roto</script>""")]
@@ -114,6 +114,7 @@ public sealed class PruebasSpotify : IDisposable
     [Theory]
     [InlineData(HttpStatusCode.TooManyRequests, Fallo.DemasiadasPeticiones)]
     [InlineData(HttpStatusCode.Forbidden, Fallo.PaginaCambiada)]
+    [InlineData(HttpStatusCode.GatewayTimeout, Fallo.TiempoAgotado)] // Pasó de verdad: no es que haya cambiado la página.
     [InlineData(HttpStatusCode.Found, Fallo.PaginaCambiada)] // No se sigue a ningún otro sitio.
     public async Task Si_no_contesta_bien_no_insiste(HttpStatusCode estado, Fallo esperado)
     {

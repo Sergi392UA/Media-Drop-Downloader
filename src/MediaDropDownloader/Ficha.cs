@@ -27,7 +27,7 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
     // ---------- Estado ----------
     public bool Buscando => Busqueda is null;
     public bool Lista => Busqueda?.Mejor.Fallo == Fallo.Ninguno;
-    public Mensaje? Error => Busqueda is { Mejor.Fallo: not Fallo.Ninguno } b ? Fallos.Explicar(b.Mejor.Fallo, Red, Sesion, servicios.NombreNavegador) : null;
+    public Mensaje? Error => Busqueda is { Mejor.Fallo: not Fallo.Ninguno } b ? b.Mejor.Motor == LectorSpotify.Motor ? LectorSpotify.Explicar(b.Mejor.Fallo) : Fallos.Explicar(b.Mejor.Fallo, Red, Sesion, servicios.NombreNavegador) : null;
     public string Detalle => Busqueda is null ? "" : string.Join("\n", Busqueda.Intentos.Select(i => $"[{i.Motor}] {i.Fallo}: {i.Detalle}"));
     public EstadoSesion Sesion { get; private set; }
     public bool SeOfreceSesion => Error?.Remedio == Remedio.UsarSesion && Sesion is EstadoSesion.Disponible or EstadoSesion.Posible;
@@ -39,14 +39,17 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
     public string TextoSiempre => Tr("Usarla siempre que {0} la pida, sin preguntar", Red);
 
     /// <summary>Por qué todavía no se puede descargar algo que sí se ha encontrado.</summary>
-    public string Impedimento => A is not { } a ? "" : a.EsLista ? Tr("Contiene varias publicaciones. Ábrela para elegir cuáles descargar.") : "";
+    public string Impedimento => A is not { } a ? "" : a.Canciones != null ? Tr("De Spotify solo se leen los títulos; el audio se busca en YouTube Music.") : a.EsLista ? Tr("Contiene varias publicaciones. Ábrela para elegir cuáles descargar.") : "";
     public bool EsLista => A?.EsLista == true;
     public bool EnDirecto => A?.Directo == true;
     /// <summary>La cuadrícula de una lista o un perfil. Se conserva para poder volver a ella.</summary>
     public ModeloLista? Contenido { get; set; }
+    /// <summary>Lo mismo, si es de Spotify.</summary>
+    public ModeloSpotify? Canciones { get; set; }
+    public ListaSpotify? DeSpotify => A?.Canciones;
     public bool SePuede => Lista && Impedimento.Length == 0;
 
-    public string Cabecera => A is { } a ? Textos.Unir(Red, Textos.Contenido(a), Busqueda!.Sesion != null ? Tr("con tu sesión") : "") : Red;
+    public string Cabecera => A is { Canciones: { } l } ? Textos.Unir(Red, Textos.Piezas(Core.Clase.Musica, l.Canciones.Count)) : A is { } a ? Textos.Unir(Red, Textos.Contenido(a), Busqueda!.Sesion != null ? Tr("con tu sesión") : "") : Red;
     public string Titulo => A?.Titulo?.ReplaceLineEndings(" ") ?? Tr("Sin título");
     public string Autor => A?.Autor ?? "";
 

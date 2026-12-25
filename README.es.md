@@ -24,6 +24,8 @@ que es de pago. En «Windows protegió su PC» pulsa «Más información» y «E
 - Listas, perfiles, historias y directos.
 - Historial con búsqueda y colecciones. Se puede borrar desde ahí, y va a la Papelera.
 - Cada lista, álbum o perfil tiene su colección y su carpeta. Guarda el orden, recuerda lo que falta y busca lo nuevo.
+- Listas, álbumes y canciones públicas de Spotify: lee los títulos, busca cada canción en YouTube Music y te deja revisar
+  las dudosas antes de descargar. Lee las 100 primeras de cada lista.
 - Nombres de archivo a medida y siete temas de color, en claro y en oscuro.
 - Diez idiomas: inglés, español, chino simplificado, hindi, árabe, francés, bengalí, portugués, ruso e indonesio. Sale en
   el de tu Windows y se puede cambiar en Ajustes.
@@ -36,6 +38,7 @@ que es de pago. En «Windows protegió su PC» pulsa «Más información» y «E
 - No salta protecciones contra copia (DRM), CAPTCHA ni bloqueos, ni enseña contenido privado que tu cuenta no vea.
 - No usa la sesión de Chrome, Edge o Brave si el navegador la cifra solo para él, que es lo normal ahora. Con Firefox
   o con un archivo de cookies sí se puede. Viene desactivado.
+- No descarga nada de Spotify ni tiene relación con esa empresa. De allí solo lee los títulos.
 - No envía estadísticas ni pide contraseñas.
 
 Hay cosas que todavía no se han probado, como las cuentas reales. Están apuntadas en

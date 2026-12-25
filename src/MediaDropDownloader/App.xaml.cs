@@ -14,7 +14,12 @@ public partial class App : Application
         DispatcherUnhandledException += (_, x) =>
         {
             x.Handled = true;
-            Avisar(Tr("Algo ha fallado, pero puedes seguir usando la aplicación.\n\n") + Fallos.Limpiar(x.Exception.Message));
+            // Con el aviso abierto se sigue dibujando. Si lo que falla es el dibujo, volvería a avisar dentro del aviso hasta agotar la pila.
+            if (avisando) return;
+            avisando = true;
+            servicios?.Registro.Anotar("Fallo de la ventana: " + x.Exception.GetType().Name, Fallos.Limpiar(x.Exception.ToString()));
+            try { Avisar(Tr("Algo ha fallado, pero puedes seguir usando la aplicación.\n\n") + Fallos.Limpiar(x.Exception.Message)); }
+            finally { avisando = false; }
         };
 
         // «--destino», «--datos» y «--navegadores» (con «firefox», «brave»... dentro), con una carpeta, sirven para probar sin tocar las de verdad.
@@ -59,6 +64,7 @@ public partial class App : Application
     static void PonerIdioma(string? codigo) { Idiomas.Poner(codigo); CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = Cultura; }
 
     Servicios? servicios;
+    bool avisando;
     protected override void OnExit(ExitEventArgs e) { servicios?.Dispose(); base.OnExit(e); }
 
     static void Avisar(string texto) => MessageBox.Show(texto, Aplicacion, MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, Actual.DeDerechaAIzquierda ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign : 0);

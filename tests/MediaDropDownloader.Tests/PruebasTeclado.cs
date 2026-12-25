@@ -36,6 +36,7 @@ public sealed class PruebasTeclado
     }
 
     static string paso = "";
+    const string Spotify = "https://open.spotify.com/playlist/AAAAAAAAAAAAAAAAAAAAAA";
 
     static async Task Recorrer()
     {
@@ -47,6 +48,9 @@ public sealed class PruebasTeclado
         var p = new ModeloPrincipal(banco.Servicios, () => "https://falso.test/completo\nhttps://falso.test/fotos");
         var m = p.Descargar;
         var v = new VentanaPrincipal(p) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -9000, Top = 0, ShowActivated = false, ShowInTaskbar = false };
+        // Un error al dibujar no llega a quien espera: sin esto, la prueba seguiría como si nada.
+        var alDibujar = new List<string>();
+        v.Dispatcher.UnhandledException += (_, x) => { x.Handled = true; alDibujar.Add($"{paso}: {x.Exception}"); };
         v.Show();
         paso = "buscar";
         await m.Lanzar();
@@ -92,6 +96,13 @@ public sealed class PruebasTeclado
         await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         RecorrerPantalla("lista", v.Pantalla.PLista, () => v.Pantalla.PLista.Vuelta.Focus(), 7);
 
+        banco.Servicios.Motores.RedDePrueba = new PruebasCanciones.Pagina(PruebasCanciones.DeLista("Canción", "Dudosa", "Inexistente", "Rara"));
+        m.Texto = Spotify;
+        await m.Lanzar();
+        while (m.CancionesAbiertas!.Buscando) await Task.Delay(50);
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        Assert.Equal(3, RecorrerPantalla("Spotify", v.Pantalla.PSpotify, () => v.Pantalla.PSpotify.Vuelta.Focus(), 8)); // El filtro, la canción y lo encontrado.
+
         // Los temas calculados y los del diseño, en claro y en oscuro, tienen que poder leerse.
         paso = "temas";
         var malos = new List<string>();
@@ -125,11 +136,13 @@ public sealed class PruebasTeclado
         // El aspecto claro tiene los mismos colores que el oscuro: si falta uno, el control se queda sin él.
         ResourceDictionary Tema(string t) => new() { Source = new Uri($"/MediaDropDownloader;component/Themes/{t}.xaml", UriKind.Relative) };
         Assert.Equal(Tema("Oscuro").Keys.Cast<string>().Order(), Tema("Claro").Keys.Cast<string>().Order());
+        // Un estilo con el nombre de un color lo tapa, y al dibujar con ese color se rompe la ventana.
+        Assert.Empty(new ResourceDictionary { Source = new("/MediaDropDownloader;component/Estilos.xaml", UriKind.Relative) }.Keys.OfType<string>().Intersect(Tema("Oscuro").Keys.Cast<string>()));
 
         // La misma ventana en cada idioma: se vuelve a crear, conserva lo que había y no corta ningún botón.
         p.EnDescargar = true;
-        m.ListaAbierta!.Volver.Execute(null);
-        m.Texto = "https://falso.test/lista\nhttps://falso.test/completo";
+        m.CancionesAbiertas!.Volver.Execute(null);
+        m.Texto = "https://falso.test/lista\nhttps://falso.test/completo\n" + Spotify;
         await m.Lanzar();
         m.AbrirLista.Execute(null);
         int fichas = m.Fichas.Count, tarjetas = m.Tarjetas.Count;
@@ -141,7 +154,7 @@ public sealed class PruebasTeclado
             System.Globalization.CultureInfo.CurrentCulture = Idiomas.Cultura; // Como hace App: WPF la usa para dibujar las cifras.
             v = v.Rehacer();
             Assert.Equal((fichas, tarjetas, i.DeDerechaAIzquierda), (m.Fichas.Count, m.Tarjetas.Count, v.FlowDirection == FlowDirection.RightToLeft));
-            foreach (var (nombre, poner) in new (string, Action)[] { ("lista", () => p.EnDescargar = true), ("aviso", () => m.ListaAbierta!.Volver.Execute(null)), ("descargar", () => m.Siguiente.Execute(null)), ("por día", () => p.EnHistorial = true), ("historial", () => h.Vista = h.Vistas[0]), ("colección", () => h.AbrirColeccion(c.Id)), ("ajustes", () => p.EnAjustes = true) })
+            foreach (var (nombre, poner) in new (string, Action)[] { ("lista", () => p.EnDescargar = true), ("aviso", () => m.ListaAbierta!.Volver.Execute(null)), ("descargar", () => m.Siguiente.Execute(null)), ("spotify", () => { m.Siguiente.Execute(null); m.AbrirLista.Execute(null); }), ("por día", () => p.EnHistorial = true), ("historial", () => h.Vista = h.Vistas[0]), ("colección", () => h.AbrirColeccion(c.Id)), ("ajustes", () => p.EnAjustes = true) })
             {
                 poner();
                 // Nada de lo que ya estaba escrito se queda en el idioma anterior.
@@ -159,11 +172,15 @@ public sealed class PruebasTeclado
             h.Volver.Execute(null);
             h.Vista = h.Vistas[1];
             p.EnDescargar = true;
+            m.CancionesAbiertas!.Volver.Execute(null);
+            m.Anterior.Execute(null);
             m.Anterior.Execute(null);
             m.AbrirLista.Execute(null);
         }
         Idiomas.PonerEnEsteHilo(null);
         Assert.True(cortados.Count == 0, string.Join("\n", cortados));
+
+        Assert.True(alDibujar.Count == 0, string.Join("\n\n", alDibujar.Take(3)));
 
         paso = "cerrar";
         await m.Cola.Cerrar();
@@ -251,6 +268,7 @@ public sealed class PruebasTeclado
         Mide(4.5, "Enlace", "Ventana", "Panel"); Mide(4.5, "AvisoLetra", "Aviso", "Ventana", "Panel", "Seleccion"); Mide(4.5, "AvisoTexto", "AvisoBoton");
         Mide(4.5, "AccionTexto", "Accion"); Mide(4.5, "Guia", "Campo"); Mide(4.5, "SeccionTexto", "Ventana"); Mide(4.5, "SeccionOnTexto", "Seleccion");
         Mide(4.5, "TipoOnTexto", "TipoOn"); Mide(4.5, "ChipTexto", "Chip", "Seleccion"); Mide(4.5, "ChipOnTexto", "ChipOn");
+        Mide(4.5, "BienTexto", "BienFondo"); Mide(4.5, "DudaTexto", "DudaFondo");
         Mide(3, "Marca", "Ventana", "Panel", "Menu");
     }
 

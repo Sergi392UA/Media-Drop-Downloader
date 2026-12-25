@@ -239,6 +239,24 @@ pantalla distintas del 125 %.
 
 Carrusel mixto real, disco lleno de verdad y un 429 real.
 
+## Pantalla de Spotify (fase C de la 1.3)
+
+Probado el 25-12-2026 en la ventana, con dos listas públicas de 30 y 98 canciones.
+
+| Qué | Resultado |
+|---|---|
+| Buscar una lista de 30 canciones | 27 seguras y 3 dudosas, en unos 130 segundos |
+| Parar, descargar cuatro en MP3 | en su carpeta, numeradas, a 320 kbps, con título y artista de la lista y su .m3u8 |
+| Volver a abrir la misma lista | reconoce las descargadas y solo busca las demás |
+| Lista que no existe | explica que no existe o es privada, y cómo hacerla pública |
+| Spotify contesta 504 (pasó una vez) | dice que ha tardado demasiado y ofrece reintentar |
+
+- Una canción de la lista trae el nombre del artista mal escrito en la propia página de Spotify, y por eso queda dudosa.
+- El año sale de la descripción de YouTube Music. Si no está, se deja vacío.
+- Sin probar en la ventana con Spotify de verdad: el aviso de las 100 canciones (las listas usadas tienen menos), un
+  álbum, una canción suelta y un 429. Tienen pruebas sin red.
+- «Escuchar» y pegar un enlace a mano tampoco se han pulsado con el navegador de verdad: tienen pruebas sin red.
+
 ## Colecciones (fase B de la 1.3)
 
 Probado el 25-12-2026 en la ventana, con datos inventados y con dos descargas reales.

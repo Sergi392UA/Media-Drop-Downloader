@@ -171,7 +171,7 @@
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><b:Rejilla MinAncho="214" Hueco="18" Rellenar="True" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate>
-              <Button Style="{StaticResource Tarjeta}" Command="{Binding DataContext.VerColeccion, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding}" ContextMenuOpening="AlAbrirMenuColeccion">
+              <Button Style="{StaticResource TarjetaPulsable}" Command="{Binding DataContext.VerColeccion, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding}" ContextMenuOpening="AlAbrirMenuColeccion">
                 <Button.ContextMenu><ContextMenu /></Button.ContextMenu>
                 <StackPanel>
                   <ContentControl Height="150" Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource Portada}" />
@@ -193,7 +193,7 @@
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><b:Rejilla MinAncho="220" Hueco="16" Rellenar="True" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Button Style="{StaticResource Tarjeta}" Command="{Binding DataContext.VerSueltas, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding}">
+                  <Button Style="{StaticResource TarjetaPulsable}" Command="{Binding DataContext.VerSueltas, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" AutomationProperties.Name="{Binding}">
                     <DockPanel>
                       <Border DockPanel.Dock="Left" Width="76" Height="50" CornerRadius="8" Background="{DynamicResource Campo}" SizeChanged="AlMedir" Margin="0,0,12,0">
                         <Image Source="{Binding Imagen}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />

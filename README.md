@@ -25,6 +25,8 @@ signed (signing costs money). In “Windows protected your PC”, press “More 
 - A history you can search and sort into collections. Files deleted from there go to the Recycle Bin.
 - Lists, albums and profiles get their own collection and folder. It keeps their order, remembers what's missing and
   finds what's new.
+- Public Spotify playlists, albums and songs: it reads the titles, looks for each song on YouTube Music and lets you
+  review the unsure ones before downloading. It reads the first 100 songs of each playlist.
 - Custom file names and seven color themes, light and dark.
 - Ten languages: English, Spanish, Simplified Chinese, Hindi, Arabic, French, Bengali, Portuguese, Russian and
   Indonesian. It starts in the language of your Windows, and you can change it in Settings.
@@ -37,6 +39,7 @@ signed (signing costs money). In “Windows protected your PC”, press “More 
 - It doesn't bypass copy protection (DRM), CAPTCHAs or blocks, and it doesn't show private content your account can't see.
 - It can't use your Chrome, Edge or Brave session when the browser encrypts it for itself, which is now the usual case.
   Firefox or a cookies file do work. This option is off by default.
+- It downloads nothing from Spotify and isn't related to that company. It only reads the titles there.
 - It doesn't collect statistics or ask for passwords.
 
 Some things haven't been tested yet, such as real accounts. They're listed in

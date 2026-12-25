@@ -116,7 +116,8 @@
   <!-- El marco del foco sobresale 4 puntos. El sitio lo deja el margen del contenido: el Padding de un ScrollViewer lo cortaría. -->
   <Grid>
   <b:PantallaLista x:Name="PLista" DataContext="{Binding ListaAbierta}" Visibility="{Binding DataContext.ListaAbierta, RelativeSource={RelativeSource AncestorType=b:PantallaDescargar}, Converter={StaticResource HayAlgo}}" />
-  <ScrollViewer x:Name="Todo" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="-6" Visibility="{Binding ListaAbierta, Converter={StaticResource HayAlgo}, ConverterParameter=no}">
+  <b:PantallaSpotify x:Name="PSpotify" DataContext="{Binding CancionesAbiertas}" Visibility="{Binding DataContext.CancionesAbiertas, RelativeSource={RelativeSource AncestorType=b:PantallaDescargar}, Converter={StaticResource HayAlgo}}" />
+  <ScrollViewer x:Name="Todo" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="-6" Visibility="{Binding HayAbierta, Converter={StaticResource HayAlgo}, ConverterParameter=no}">
     <Grid x:Name="Contenido" Margin="6">
       <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 

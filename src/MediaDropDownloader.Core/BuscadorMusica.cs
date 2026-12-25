@@ -138,6 +138,9 @@ public static partial class Parecido
         (Reparo.Remix, Expresion("remix(es)?|mashup|bootleg|rework|extended|megamix|mix")),
         (Reparo.Version, Expresion("cover(s|ed)?|covering|version|ver|acoustic|acustic[ao]|piano|orchestral|a ?cappella|demo|maqueta|clean|edit|tv size|reaction|parodia|parody|guitar|drum|歌ってみた"))
     ];
+    /// <summary>Si la propia lista pide esa versión: entonces el reparo es que lo encontrado no lo es.</summary>
+    public static bool Pide(CancionPedida c, Reparo r) => Versiones.Any(v => v.Cual == r && v.Patron.IsMatch(Llano(c.Titulo)));
+
     static Regex Expresion(string p) => new($@"(?<![\p{{L}}\p{{N}}])({p})(?![\p{{L}}\p{{N}}])", RegexOptions.CultureInvariant);
 
     /// <summary>Discos de versiones: «J-Pop Cover Vol. 14», «A Tribute to…».</summary>

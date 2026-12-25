@@ -80,6 +80,8 @@ Resultados por red: `docs/compatibility.md`.
 - Colores: `Themes/Oscuro.xaml` y `Themes/Claro.xaml`, con las mismas claves (lo comprueba una prueba). Usarlos
   con `DynamicResource`; con `StaticResource` no cambian al elegir otro aspecto.
 - Los demás temas salen de esos dos cambiando el tono (`Tema.Colores`). `PruebasTeclado` comprueba el contraste de todos.
+- Un estilo no puede llamarse como un color: lo tapa y, al dibujar, se cierra la ventana (hay prueba). Pasó con «Tarjeta».
+- `PruebasTeclado` recoge los errores de dibujo con `Dispatcher.UnhandledException`: no llegan a quien espera.
 - No poner `Padding` a un `ScrollViewer`: recorta el marco del foco. Va como `Margin` del contenido (hay prueba).
 - `Dialogo` pregunta o pide un nombre con los colores de la app. Los modelos lo usan por `Confirmar` y `PedirNombre`.
 - No crear `App` en las pruebas: ejecuta el arranque y abre otra ventana.
@@ -111,7 +113,7 @@ Resultados por red: `docs/compatibility.md`.
 - Rangos: `-I 1:30` en yt-dlp incluye el 30; en gallery-dl `--post-range 1:30` no: escribir `1-30`.
 - En las pruebas de ventana, no pulsar «Pegar y buscar»: lee el portapapeles de quien las ejecuta.
 
-## Spotify (1.3, en marcha: apartado 13 de la especificación; hechas las fases A y B)
+## Spotify (1.3, en marcha: apartado 13 de la especificación; hechas las fases A, B y C)
 
 - `LectorSpotify` lee solo los títulos en `open.spotify.com/embed/...`: una petición, sin cookies y sin usar ni guardar la
   clave que trae la página. Contesta 200 aunque la lista no exista o sea privada: el 404 va dentro, en `pageProps.status`.
@@ -120,6 +122,14 @@ Resultados por red: `docs/compatibility.md`.
   Segura es sin ningún `Reparo`; con alguno, dudosa. Ante la duda, dudosa: es mejor preguntar que bajar otra canción.
 - El catálogo da los títulos japoneses en letra latina si no se pide `lang=ja` (`Parecido.Idioma`).
 - `spotify ... --guardar x.json` y `repasar x.json` vuelven a puntuar sin internet: usarlo al tocar `Parecido`.
+- `ModeloSpotify` y `PantallaSpotify` ocupan el sitio de Descargar, como una lista. `Ficha.Canciones` guarda lo buscado al volver atrás.
+  No se descarga mientras se busca: la cola y la búsqueda se quitarían el turno en `FrenoRedes`.
+- La portada es de YouTube Music. La carátula de Spotify no se baja: sería otra petición y algo suyo.
+- `Opciones.Cancion` lleva el título y el artista de la lista: mandan en el nombre, el historial y las etiquetas (`Argumentos.Etiquetas`).
+  El año es el del disco, nunca el de subida; si no se sabe, vacío.
+- `en_coleccion.clave` es el identificador en Spotify: con él no se vuelve a buscar lo que ya se tiene.
+- Un 5xx de Spotify es pasajero (`TiempoAgotado`), no `PaginaCambiada`. Se ha visto un 504.
+- En las pruebas, `Motores.RedDePrueba` contesta por Spotify y por las miniaturas.
 - `docs/compatibility.md` es público: sin los enlaces ni los nombres de las listas de nadie.
 
 ## Sesión

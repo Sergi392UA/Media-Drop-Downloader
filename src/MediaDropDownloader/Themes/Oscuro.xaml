@@ -21,6 +21,10 @@
   <SolidColorBrush x:Key="AvisoLetra" Color="#F0CFC4" />
   <SolidColorBrush x:Key="AvisoBoton" Color="#F3D3C7" />
   <SolidColorBrush x:Key="AvisoTexto" Color="#3A1710" />
+  <SolidColorBrush x:Key="BienFondo" Color="#214638" />
+  <SolidColorBrush x:Key="BienTexto" Color="#A9EBC6" />
+  <SolidColorBrush x:Key="DudaFondo" Color="#FFD59A" />
+  <SolidColorBrush x:Key="DudaTexto" Color="#3A2405" />
   <SolidColorBrush x:Key="Apagado" Color="#2C4851" />
   <SolidColorBrush x:Key="BotonFondo" Color="#1A3138" />
   <SolidColorBrush x:Key="Hueco" Color="#0F1F24" />

@@ -68,7 +68,13 @@ public sealed record Pedido(Busqueda Busqueda, Opciones Opciones, byte[]? Miniat
 /// <summary>Lo que se pide de una lista, con lo que hace falta para su colección.</summary>
 /// <param name="Sitios">En qué sitio está ahora cada publicación que se ha cargado, por su clave y por su enlace.</param>
 /// <param name="YaEstan">Lo de esta lista que ya estaba en el historial: entra en la colección sin bajarse otra vez.</param>
-public sealed record PedidoLista(OrigenColeccion Origen, IReadOnlyList<Pedido> Pedidos, IReadOnlyDictionary<string, int> Sitios, IReadOnlyList<(long Id, int Posicion)> YaEstan);
+public sealed record PedidoLista(OrigenColeccion Origen, IReadOnlyList<Pedido> Pedidos, IReadOnlyDictionary<string, int> Sitios, IReadOnlyList<(long Id, int Posicion, string Clave)> YaEstan)
+{
+    /// <summary>Va a una colección aunque sea una sola; o a ninguna, aunque ya la hubiera. Sin valor, según cuántas sean.</summary>
+    public bool? EnColeccion { get; init; }
+    /// <summary>Tener al día el archivo .m3u8. Sin valor, como estuviera.</summary>
+    public bool? ConLista { get; init; }
+}
 
 /// <summary>La pantalla de lista o perfil: qué hay, qué se elige y en qué formato.</summary>
 public sealed class ModeloLista : Observable
@@ -303,7 +309,7 @@ public sealed class ModeloLista : Observable
         return r;
     }
 
-    List<(long, int)> YaEstan() => [.. Piezas.Where(p => p.Tengo).Select(p => (p.Guardada!.Value, Sitio(p.E)))];
+    List<(long, int, string)> YaEstan() => [.. Piezas.Where(p => p.Tengo).Select(p => (p.Guardada!.Value, Sitio(p.E), p.E.Clave ?? ""))];
 
     /// <summary>
     /// Deja marcado lo que no se tiene. Una lista se carga entera, porque lo nuevo suele estar al final; en un perfil está

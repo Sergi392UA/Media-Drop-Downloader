@@ -12,6 +12,8 @@ public sealed class Motores(Ubicaciones sitio, FrenoRedes? freno = null)
     internal Argumentos Argumentos { get; } = new(sitio);
     internal FrenoRedes Freno { get; } = freno ?? new();
     internal Ubicaciones Sitio => sitio;
+    /// <summary>Solo en las pruebas, para no salir a internet.</summary>
+    internal HttpMessageHandler? RedDePrueba { get; set; }
 
     /// <summary>
     /// Prueba los motores de esa red en orden. Pasa al siguiente si uno no entiende el enlace, no encuentra
@@ -38,6 +40,7 @@ public sealed class Motores(Ubicaciones sitio, FrenoRedes? freno = null)
 
     public async Task<Analisis> Analizar(string motor, Uri enlace, CancellationToken cancelar = default, Sesion? sesion = null, int desde = 1, bool porArchivos = false, int salto = 0)
     {
+        if (motor == LectorSpotify.Motor) return await LectorSpotify.Analizar(enlace, cancelar, RedDePrueba);
         if (motor == LectorReddit.Motor)
         {
             var publico = await LectorReddit.Analizar(enlace, cancelar);

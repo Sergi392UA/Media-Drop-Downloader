@@ -97,16 +97,31 @@ public sealed class ModeloDescargar : Observable
     public string TextoDescargar => Actual?.EnDirecto == true ? Tr("Grabar") : Tr("Descargar");
     ModeloLista? lista;
     /// <summary>La lista o el perfil que se está viendo en lugar de la ficha, o null.</summary>
-    public ModeloLista? ListaAbierta { get => lista; private set => Poner(ref lista, value); }
+    public ModeloLista? ListaAbierta { get => lista; private set { if (Poner(ref lista, value)) Avisar(nameof(HayAbierta)); } }
+    /// <summary>Se está viendo una lista, y no la caja de enlaces y la cola.</summary>
+    public bool HayAbierta => lista != null || canciones != null;
 
-    void Abrir(Ficha f) => ListaAbierta = f.Contenido ??= new(servicios, f.Busqueda!, () => ListaAbierta = null,
+    ModeloSpotify? canciones;
+    /// <summary>Lo mismo con una lista de Spotify.</summary>
+    public ModeloSpotify? CancionesAbiertas { get => canciones; private set { if (Poner(ref canciones, value)) Avisar(nameof(HayAbierta)); } }
+
+    void Abrir(Ficha f)
+    {
+        if (f.DeSpotify is not { } l) { AbrirDeRed(f); return; }
+        bool nueva = f.Canciones is null;
+        f.Canciones ??= new(servicios, l, () => CancionesAbiertas = null, pedidos => { EncolarLista(pedidos); if (pedidos.Pedidos.Count > 0) CancionesAbiertas = null; });
+        if (nueva) _ = f.Canciones.Buscar(); else f.Canciones.PonerAlDia();
+        CancionesAbiertas = f.Canciones;
+    }
+
+    void AbrirDeRed(Ficha f) => ListaAbierta = f.Contenido ??= new(servicios, f.Busqueda!, () => ListaAbierta = null,
         pedidos => { ListaAbierta = null; EncolarLista(pedidos); }, u => _ = BuscarEnlace(u.OriginalString));
 
     void Repetida(Ficha f) =>
         f.Repetida = f.SePuede && servicios.Ajustes.AvisarRepetidos && servicios.Historial.Ultima(f.Busqueda!.Clave) is { } antes
             ? Tr("Ya lo descargaste: {0} a las {1}, en {2}. Si lo descargas otra vez, no se sobrescribe.", Textos.EnFrase(Textos.Dia(antes.Fecha, DateTime.Now)), Textos.Hora(antes.Fecha), antes.Formato) : "";
 
-    void Olvidar() { ListaAbierta = null; foreach (var f in Fichas) f.Contenido?.Parar(); }
+    void Olvidar() { ListaAbierta = null; CancionesAbiertas = null; foreach (var f in Fichas) { f.Contenido?.Parar(); f.Canciones?.Detener(); } }
 
     public string SeGuardaEn => Actual is null ? "" : Tr("Se guarda en {0}", servicios.Leer(servicios.DestinoDe(Actual.Red)));
 
@@ -158,6 +173,8 @@ public sealed class ModeloDescargar : Observable
         Repetida(f);
         f.Contenido?.Parar();
         f.Contenido = null;
+        f.Canciones?.Detener();
+        f.Canciones = null;
         // Con un solo enlace, la lista se abre sola.
         if (f.EsLista && Fichas.Count == 1) Abrir(f);
         if (!f.Lista) servicios.Registro.Anotar($"Buscar en {f.Red}: {f.Busqueda!.Mejor.Fallo}", f.Detalle);
@@ -165,7 +182,7 @@ public sealed class ModeloDescargar : Observable
     }
 
     /// <summary>Lo que ya está escrito en la ficha se vuelve a escribir en el idioma nuevo.</summary>
-    public void CambiarIdioma() { foreach (var f in Fichas) { f.CambiarIdioma(); if (f.Lista) Repetida(f); } resumen = ""; Aviso = ""; Confirmacion = ""; }
+    public void CambiarIdioma() { foreach (var f in Fichas) { f.CambiarIdioma(); f.Canciones?.CambiarIdioma(); if (f.Lista) Repetida(f); } resumen = ""; Aviso = ""; Confirmacion = ""; }
 
     // ---------- Cola ----------
     public ObservableCollection<TarjetaCola> Tarjetas { get; } = [];
@@ -195,10 +212,11 @@ public sealed class ModeloDescargar : Observable
     void EncolarLista(PedidoLista p)
     {
         var h = servicios.Historial;
-        if (h.DeOrigen(p.Origen) is null && p.Pedidos.Sum(x => x.Elementos.Count) < 2) { Encolar(p.Pedidos); return; }
+        if (!(p.EnColeccion ?? (h.DeOrigen(p.Origen) != null || p.Pedidos.Sum(x => x.Elementos.Count) >= 2))) { Encolar(p.Pedidos, destino: servicios.DestinoDe(p.Origen.Red)); return; }
         var c = h.Abrir(p.Origen);
         h.Ordenar(c.Id, p.Sitios);
-        foreach (var (id, sitio) in p.YaEstan) h.Meter(c.Id, id, sitio);
+        foreach (var (id, sitio, clave) in p.YaEstan) { h.Meter(c.Id, id, sitio, clave); h.QuitarFalta(c.Id, clave); }
+        if (p.ConLista is { } conLista) h.PonerConLista(c.Id, conLista);
         string carpeta = servicios.CarpetaDe(p.Origen, c);
         h.PonerCarpeta(c.Id, carpeta);
         Encolar(p.Pedidos, c with { Carpeta = carpeta, Total = Math.Max(p.Origen.Total, p.Sitios.Count == 0 ? 0 : p.Sitios.Values.Max()) });
@@ -238,8 +256,10 @@ public sealed class ModeloDescargar : Observable
     }
 
     /// <param name="c">La colección a la que va, o null si es algo suelto.</param>
-    void Encolar(IReadOnlyList<Pedido> pedidos, Coleccion? c = null)
+    /// <param name="destino">Dónde se guarda lo que no va a una colección. Sin él, en la carpeta de su red.</param>
+    void Encolar(IReadOnlyList<Pedido> pedidos, Coleccion? c = null, string? destino = null)
     {
+        if (pedidos.Count == 0) return;
         int n = pedidos.Count;
         foreach (var p in pedidos)
         {
@@ -250,7 +270,7 @@ public sealed class ModeloDescargar : Observable
                 // Se apunta ya: si se cierra la aplicación a medias, la colección sabrá lo que faltaba.
                 foreach (var x in p.Elementos) { servicios.EnCola[(c.Id, x.Id)] = 0; servicios.Historial.AnotarFalta(c.Id, Falta(p, x, "")); }
             }
-            var e = Cola.Anadir(p.Busqueda, o, c?.Carpeta ?? servicios.DestinoDe(p.Busqueda.Red.Nombre), x => Apuntar(x, p, c));
+            var e = Cola.Anadir(p.Busqueda, o, c?.Carpeta ?? destino ?? servicios.DestinoDe(p.Busqueda.Red.Nombre), x => Apuntar(x, p, c));
             // Una fallida que se reintenta desde su tarjeta vuelve a estar de camino.
             if (c != null) e.Cambio += () => { if (e.Estado == EstadoCola.Esperando) foreach (var x in p.Elementos) servicios.EnCola[(c.Id, x.Id)] = 0; };
             e.Cambio += () => { if (pantalla is null) AvisarCola(); else pantalla.Post(_ => AvisarCola(), null); };
@@ -313,7 +333,7 @@ public sealed class ModeloDescargar : Observable
             Bytes = archivos.Sum(f => new FileInfo(f).Length), Archivos = archivos, Album = a.Album ?? e.Opciones.Sitio?.Album ?? "",
             Segundos = (int)Math.Round(e.Opciones.Fragmento is { } g ? (g.Fin - g.Inicio).TotalSeconds : a.Segundos ?? 0), Origen = c?.Id ?? 0
         });
-        if (c != null && cual != null) { servicios.Historial.Meter(c.Id, x.Id, cual.Numero); servicios.Historial.QuitarFalta(c.Id, cual.Id); }
+        if (c != null && cual != null) { servicios.Historial.Meter(c.Id, x.Id, cual.Numero, cual.Clave ?? ""); servicios.Historial.QuitarFalta(c.Id, cual.Id); }
         if (c is { Tipo: TipoColeccion.Album } && a.Autor is { Length: > 0 } autor) servicios.Historial.PonerAutor(c.Id, autor);
         // Sin miniatura de la red vale la primera foto descargada, o un fotograma del vídeo.
         var datos = miniatura;

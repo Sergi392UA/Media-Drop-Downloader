@@ -33,6 +33,16 @@ public sealed record Opciones
     [JsonIgnore] public string Nombre { get; init; } = Plantilla.PorDefecto;
     /// <summary>Si se baja de una lista, cuál y en qué sitio va.</summary>
     [JsonIgnore] public SitioEnLista? Sitio { get; init; }
+    /// <summary>De una canción buscada por su nombre: manda este y no el que tenga el vídeo. Se guarda con lo que falta, para reintentarlo igual.</summary>
+    public Cancion? Cancion { get; init; }
+}
+
+/// <summary>Cómo se llama una canción en la lista de la que sale. El álbum solo se sabe si la lista es un álbum.</summary>
+public sealed record Cancion(string Titulo, string Artista)
+{
+    public string? Album { get; init; }
+    public string? AutorAlbum { get; init; }
+    public int? Pista { get; init; }
 }
 
 /// <summary>Lo que un motor cuenta de un enlace, o el motivo por el que no ha podido.</summary>
@@ -77,6 +87,8 @@ public sealed record Analisis(string Motor, Fallo Fallo, string Detalle)
     public (int Ancho, int Alto)? TamanoImagen { get; init; }
     /// <summary>Posición de los elementos que solo son una foto (0 si la publicación tiene uno solo).</summary>
     public IReadOnlyList<int> SoloFotos { get; init; } = [];
+    /// <summary>Los títulos leídos en Spotify. Todavía no se sabe de dónde se bajará cada uno.</summary>
+    public ListaSpotify? Canciones { get; init; }
     /// <summary>Direcciones directas que ha encontrado LectorReddit. Llevan firma: no se registran.</summary>
     public Uri? Video { get; init; }
     public IReadOnlyList<Uri> Imagenes { get; init; } = [];

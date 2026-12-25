@@ -24,7 +24,13 @@ if (yo is "yt-dlp" or "gallery-dl")
     // Se queda con la copia de las cookies de Firefox, para que la prueba vea qué ha recibido.
     if (Array.IndexOf(args, "--cookies-from-browser") is >= 0 and var n)
         File.Copy(Path.Combine(args[n + 1][(args[n + 1].IndexOf(':') + 1)..].Replace("::all", ""), args[n + 1].StartsWith("chrome") ? "Cookies" : "cookies.sqlite"), Path.Combine(AppContext.BaseDirectory, "recibida.sqlite"), true);
-    if (args[^1].Contains("youtube.com/") || args[^1].StartsWith("ytsearch")) return Musica(Uri.UnescapeDataString(args[^1]));
+    if (args.Contains("--print")) return Musica(Uri.UnescapeDataString(args[^1]));
+    if (args[^1].Contains("youtube.com/watch?v=") && args.Contains("-J") && !args[^1].EndsWith("privada"))
+    {
+        Console.WriteLine($$"""{"title":"Título del vídeo","uploader":"Un canal","extractor_key":"Youtube","id":"{{args[^1].Split("v=")[1]}}","duration":200,"formats":[{"vcodec":"none","acodec":"mp4a","filesize":1000}]}""");
+        return 0;
+    }
+    if (args[^1].Contains("youtube.com/watch?v=")) return YtDlp(args[^1].EndsWith("privada") ? "privado" : "ok");
     string caso = new Uri(args[^1]).AbsolutePath.Trim('/').Split('/')[0];
     return yo == "yt-dlp" ? YtDlp(caso) : GalleryDl(caso);
 }
@@ -55,6 +61,8 @@ int Musica(string que)
     if (que.Contains("Retirada") && que.Contains("music.")) return Error("[youtube] aaa: Video unavailable");
     if (que.Contains("watch?v=buena")) Linea("buena", "Canción", "Autora", 200, "Autora", "Disco");
     else if (que.Contains("watch?v=otra")) Linea("otra", "Otra cosa", "Nadie", 90, "Nadie");
+    else if (que.StartsWith("ytsearch") && que.Contains("Dudosa")) { Linea("duda", "Autora - Dudosa (Live)", "Autora", 229); Linea("letra", "Autora - Dudosa (Lyrics)", "Letras", 200); }
+    else if (que.StartsWith("ytsearch") && que.Contains("Privada")) Linea("privada", "Autora - Privada", "Autora", 200);
     else if (que.StartsWith("ytsearch")) { if (!que.Contains("Inexistente")) Linea("video", que.Contains("Retirada") ? "Autora - Retirada" : "Autora - Rara", "Autora", 201); }
     else if (que.Contains("Canción")) { Linea("otra", "Otra cosa", "", null); Linea("buena", "Canción", "", null); }
     else Linea("otra", "Otra cosa", "", null);

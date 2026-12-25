@@ -100,6 +100,8 @@ public sealed partial class Historial : IDisposable
         foreach (var c in new[] { "tipo", "total", "conlista", "fecha" }) Columna("colecciones", c, Numero);
         Columna("colecciones", "clave", "TEXT"); Columna("colecciones", "carpeta", "TEXT");
         Columna("en_coleccion", "posicion", Numero);
+        // Quién es en la lista original, si allí se llama de otra forma: una canción de Spotify se baja de YouTube.
+        Columna("en_coleccion", "clave", Texto);
         // El nombre se puede repetir; el enlace de origen, no. Las hechas por el usuario no tienen.
         db.Hacer("CREATE UNIQUE INDEX IF NOT EXISTS por_origen ON colecciones(clave) WHERE clave IS NOT NULL");
         db.Hacer("CREATE INDEX IF NOT EXISTS por_descarga ON en_coleccion(descarga)");
@@ -294,8 +296,8 @@ public sealed partial class Historial : IDisposable
     /// </summary>
     public void Ordenar(long id, IReadOnlyDictionary<string, int> sitios) => db.EnBloque(() =>
     {
-        int Nuevo(string clave, string enlace) => sitios.TryGetValue(clave, out int n) || Core.Redes.LeerEnlace(enlace) is { } u && sitios.TryGetValue(Core.Redes.Normalizar(u), out n) ? n : 0;
-        var hay = db.Pedir("SELECT d.id, d.clave, d.enlace, e.posicion FROM en_coleccion e JOIN descargas d ON d.id = e.descarga WHERE e.coleccion = ? AND e.posicion > 0", l => (Id: l.Numero(0), Antes: (int)l.Numero(3), Ahora: Nuevo(l.Texto(1)!, l.Texto(2)!)), id);
+        int Nuevo(string clave, string enlace, string suya = "") => sitios.TryGetValue(clave, out int n) || sitios.TryGetValue(suya, out n) || Core.Redes.LeerEnlace(enlace) is { } u && sitios.TryGetValue(Core.Redes.Normalizar(u), out n) ? n : 0;
+        var hay = db.Pedir("SELECT d.id, d.clave, d.enlace, e.posicion, e.clave FROM en_coleccion e JOIN descargas d ON d.id = e.descarga WHERE e.coleccion = ? AND e.posicion > 0", l => (Id: l.Numero(0), Antes: (int)l.Numero(3), Ahora: Nuevo(l.Texto(1)!, l.Texto(2)!, l.Texto(4)!)), id);
         var faltan = db.Pedir("SELECT clave, posicion FROM faltan WHERE coleccion = ? AND posicion > 0", l => (Clave: l.Texto(0)!, Antes: (int)l.Numero(1), Ahora: Nuevo(l.Texto(0)!, "")), id);
         var (hasta, corre) = hay.Select(x => (x.Antes, x.Ahora)).Concat(faltan.Select(x => (x.Antes, x.Ahora))).Where(x => x.Ahora > 0).OrderByDescending(x => x.Antes).Select(x => (x.Antes, x.Ahora - x.Antes)).FirstOrDefault();
         int Sitio(int antes, int ahora) => ahora > 0 ? ahora : antes > hasta ? Math.Max(1, antes + corre) : antes;
@@ -352,12 +354,24 @@ public sealed partial class Historial : IDisposable
     }
 
     /// <summary>Si ya estaba, solo se le pone el sitio.</summary>
-    public void Meter(long coleccion, long descarga, int posicion = 0)
+    /// <param name="clave">Con qué se reconoce en la lista original.</param>
+    public void Meter(long coleccion, long descarga, int posicion = 0, string clave = "")
     {
         // Pueden haberla deshecho mientras se descargaba.
         db.Hacer("INSERT OR IGNORE INTO en_coleccion(coleccion, descarga, posicion) SELECT id, ?, ? FROM colecciones WHERE id = ?", descarga, posicion, coleccion);
         if (posicion > 0) db.Hacer("UPDATE en_coleccion SET posicion = ? WHERE coleccion = ? AND descarga = ?", posicion, coleccion, descarga);
+        if (clave.Length > 0) db.Hacer("UPDATE en_coleccion SET clave = ? WHERE coleccion = ? AND descarga = ? AND clave = ''", clave, coleccion, descarga);
     }
+
+    /// <summary>Lo que ya se tiene de una lista y sigue en el disco, por su clave en ella.</summary>
+    public IReadOnlyDictionary<string, long> ClavesDe(long coleccion)
+    {
+        var r = new Dictionary<string, long>();
+        foreach (var (clave, id, archivos) in db.Pedir("SELECT e.clave, d.id, d.archivos FROM en_coleccion e JOIN descargas d ON d.id = e.descarga WHERE e.coleccion = ? AND e.clave <> ''", l => (l.Texto(0)!, l.Numero(1), l.Texto(2)!), coleccion))
+            if (JsonSerializer.Deserialize<RutaGuardada[]>(archivos)!.Any(a => File.Exists(a.Resolver(programa)))) r.TryAdd(clave, id);
+        return r;
+    }
+
     public void Sacar(long coleccion, long descarga) => db.Hacer("DELETE FROM en_coleccion WHERE coleccion = ? AND descarga = ?", coleccion, descarga);
     /// <summary>En qué colecciones está una descarga.</summary>
     public IReadOnlySet<long> ColeccionesDe(long descarga) => db.Pedir("SELECT coleccion FROM en_coleccion WHERE descarga = ?", l => l.Numero(0), descarga).ToHashSet();

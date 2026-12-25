@@ -55,6 +55,9 @@ PRIVACIDAD
 
 - No envía estadísticas ni datos tuyos. Se conecta a la red del enlace que pegas y,
   para ver si hay versiones nuevas, a las páginas oficiales de los programas de «bin».
+- Con un enlace de Spotify lee una vez su página pública, sin cookies ni cuenta, y solo
+  para saber los títulos. Después busca esas canciones en YouTube Music, que es de donde
+  sale el audio. La aplicación no tiene relación con Spotify.
 - Nunca pide contraseñas. La sesión del navegador viene desactivada. Si la activas
   en Ajustes, se lee en el momento y no se guarda en los ajustes, el historial ni el
   registro. Chrome, Edge y Brave protegen sus sesiones y casi nunca se podrán usar:

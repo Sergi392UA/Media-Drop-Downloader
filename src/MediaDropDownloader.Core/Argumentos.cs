@@ -88,6 +88,7 @@ public sealed class Argumentos(Ubicaciones sitio)
         {
             string f = o.Audio.ToString().ToLowerInvariant();
             r.AddRange(["-f", o.Audio == FormatoAudio.M4a ? "ba[ext=m4a]/ba/b" : "ba/b", "-x", "--audio-format", f]);
+            if (o.Cancion is { } c) r.AddRange(Etiquetas(c));
             if (o.Audio == FormatoAudio.Mp3) r.AddRange(["--audio-quality", o.Kbps is { } k ? k + "K" : "0"]);
             portada = o.Audio is FormatoAudio.Mp3 or FormatoAudio.M4a;
         }
@@ -114,6 +115,20 @@ public sealed class Argumentos(Ubicaciones sitio)
         if (portada || o.GuardarMiniatura) r.AddRange(["--convert-thumbnails", "jpg"]);
         if (o.Fragmento is { } g) r.AddRange(["--download-sections", $"*{Hora(g.Inicio)}-{Hora(g.Fin)}", "--force-keyframes-at-cuts"]);
         return r;
+    }
+
+    /// <summary>
+    /// Escribe dentro del archivo el título y el artista de la lista, y no los del vídeo. Lo que empieza por «meta_» manda sobre
+    /// lo que ponga --embed-metadata. El texto va entre dos «=» para que yt-dlp no confunda un título como «Numb» con un dato suyo.
+    /// </summary>
+    static IEnumerable<string> Etiquetas(Cancion c)
+    {
+        foreach (var (que, valor) in new[] { ("title", c.Titulo), ("artist", c.Artista), ("album", c.Album), ("album_artist", c.AutorAlbum), ("track", c.Pista?.ToString(CultureInfo.InvariantCulture)) })
+            if (valor is { Length: > 0 }) { yield return "--parse-metadata"; yield return $"={valor.ReplaceLineEndings(" ").Replace("%", "%%").Replace(":", "\\:")}=:(?s)^=(?P<meta_{que}>.*)=$"; }
+        // La fecha que pone yt-dlp es la de subida a YouTube: se vacía, porque es mejor ningún año que uno falso. La del disco la da
+        // yt-dlp a veces, y YouTube Music la escribe casi siempre en la descripción. Manda la última que se encuentre.
+        foreach (string fecha in new[] { ":(?P<meta_date>)", "%(release_year)s:(?P<meta_date>[0-9]{4})", "%(release_date)s:(?P<meta_date>[0-9]{4})", @"%(description)s:Released on:\s*(?P<meta_date>[0-9]{4})" })
+        { yield return "--parse-metadata"; yield return fecha; }
     }
 
     // ---------- Buscar una canción ----------

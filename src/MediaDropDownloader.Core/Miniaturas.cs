@@ -15,7 +15,7 @@ public static class Miniaturas
     {
         try
         {
-            var datos = await Web.GetByteArrayAsync(direccion, cancelar);
+            var datos = await (motores.RedDePrueba is { } falsa ? new(falsa) : Web).GetByteArrayAsync(direccion, cancelar);
             if (datos is [0xFF, 0xD8, ..] or [0x89, 0x50, ..]) return datos;
             using var tmp = new CarpetaTemporal(motores.Sitio.Temporal);
             string entrada = Path.Combine(tmp.Ruta, "m"), salida = Path.Combine(tmp.Ruta, "m.png");

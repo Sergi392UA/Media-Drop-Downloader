@@ -115,6 +115,7 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
         // El formato es común a toda la lista: a lo que no tiene vídeo se le da lo que tenga.
         if (o.Tipo == TipoDescarga.Video && !a.TieneVideo) o = o with { Tipo = a.TieneImagenes && !a.TieneAudio ? TipoDescarga.Imagen : TipoDescarga.Audio };
         else if (o.Tipo == TipoDescarga.Audio && !a.TieneAudio) return new(Fallo.SinContenido, "", []);
+        if (o.Cancion is { } c) b = b with { Mejor = a with { Titulo = c.Titulo, Autor = c.Artista, Album = c.Album ?? a.Album, Pista = c.Pista ?? a.Pista } };
         lock (elementos) { e.Busqueda = b; e.Opciones = o; }
         e.Avisar();
         return null;

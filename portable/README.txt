@@ -60,6 +60,9 @@ PRIVACY
 - It sends no statistics and none of your data. It connects to the site of the link
   you paste and, to look for new versions, to the official pages of the programs in
   “bin”.
+- With a Spotify link, it reads its public page once, without cookies or an account, and
+  only to get the titles. Then it looks for those songs on YouTube Music, which is where
+  the audio comes from. The app isn't related to Spotify.
 - It never asks for passwords. The browser session is off by default. If you turn it
   on in Settings, it's read when needed and never saved in the settings, the history
   or the log. Chrome, Edge and Brave protect their sessions, so they can almost never

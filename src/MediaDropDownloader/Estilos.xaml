@@ -183,7 +183,7 @@
   </Style>
 
   <!-- Una tarjeta que se pulsa entera: solo se le ve el marco al pasar por encima. -->
-  <Style x:Key="Tarjeta" TargetType="Button">
+  <Style x:Key="TarjetaPulsable" TargetType="Button">
     <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}" /><Setter Property="Cursor" Value="Hand" /><Setter Property="Foreground" Value="{DynamicResource Texto}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="Template">

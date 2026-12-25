@@ -36,6 +36,16 @@ public sealed record ListaSpotify(TipoSpotify Tipo, string Titulo, IReadOnlyList
 public static partial class LectorSpotify
 {
     public const string Red = "Spotify";
+    /// <summary>Cómo se llama en redes.json, junto a los motores de verdad.</summary>
+    public const string Motor = "spotify-publico";
+
+    /// <summary>Lo mismo, como lo entiende el resto de la aplicación: algo que se abre para elegir.</summary>
+    internal static async Task<Analisis> Analizar(Uri enlace, CancellationToken cancelar, HttpMessageHandler? red)
+    {
+        var (l, fallo, detalle) = await Leer(enlace, cancelar, red);
+        return new(Motor, fallo, detalle) { Titulo = l?.Titulo, Autor = l?.Autor, EsLista = l != null, Total = l?.Canciones.Count, TieneAudio = l != null, Canciones = l };
+    }
+
     /// <summary>Lo máximo que enseña la página.</summary>
     public const int Tope = 100;
 
@@ -70,17 +80,20 @@ public static partial class LectorSpotify
         {
             using var r = await web.GetAsync($"https://open.spotify.com/embed/{Nombre(tipo)}/{id}", cancelar);
             if (!r.IsSuccessStatusCode)
-                return (null, r.StatusCode switch
-                {
-                    HttpStatusCode.TooManyRequests => Fallo.DemasiadasPeticiones,
-                    HttpStatusCode.NotFound => Fallo.Eliminado,
-                    _ => Fallo.PaginaCambiada
-                }, $"open.spotify.com ha contestado {(int)r.StatusCode}.");
+                return (null, DeEstado((int)r.StatusCode), $"open.spotify.com ha contestado {(int)r.StatusCode}.");
             return LeerPagina(await r.Content.ReadAsStringAsync(cancelar), tipo, id);
         }
         catch (HttpRequestException e) { return (null, Fallo.SinConexion, Fallos.Limpiar(e.Message)); }
         catch (TaskCanceledException) when (!cancelar.IsCancellationRequested) { return (null, Fallo.TiempoAgotado, ""); }
     }
+
+    static Fallo DeEstado(int estado) => estado switch
+    {
+        429 => Fallo.DemasiadasPeticiones,
+        404 => Fallo.Eliminado,
+        >= 500 => Fallo.TiempoAgotado, // Le falla el servidor: se arregla solo, y no con otra versión de la aplicación.
+        _ => Fallo.PaginaCambiada
+    };
 
     /// <summary>Saca los títulos de la página. Del resto de lo que trae no se guarda nada, ni en los detalles de un error.</summary>
     public static (ListaSpotify? Lista, Fallo Fallo, string Detalle) LeerPagina(string html, TipoSpotify tipo, string id)
@@ -93,7 +106,7 @@ public static partial class LectorSpotify
             var p = doc.RootElement.GetProperty("props").GetProperty("pageProps");
             // Contesta 200 aunque no exista: el código de verdad va dentro. A una lista privada le pasa lo mismo.
             if (p.TryGetProperty("status", out var s) && s.TryGetInt32(out int estado))
-                return estado == 404 ? (null, Fallo.Eliminado, "404") : Cambiada($"estado {estado}");
+                return (null, DeEstado(estado), $"estado {estado}");
             var e = p.GetProperty("state").GetProperty("data").GetProperty("entity");
             string titulo = Texto(e, "title") ?? Texto(e, "name") ?? "";
             var pedidas = new List<CancionPedida>();

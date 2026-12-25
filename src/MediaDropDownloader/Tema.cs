@@ -70,7 +70,7 @@ public static class Tema
                 // El panel deja ver un poco el fondo. Los menús flotan sobre cualquier cosa y tienen que ser opacos.
                 "Panel" => Fijo(Oklch(l, claro ? 0 : .04, p.Tono), .78),
                 // Los avisos conservan su color, que ya significa algo.
-                _ when k.StartsWith("Aviso") => Fijo(c),
+                _ when k.StartsWith("Aviso") || k.StartsWith("Bien") || k.StartsWith("Duda") => Fijo(c),
                 _ => Fijo(Oklch(l, Math.Min(croma * 1.7, .06), p.Tono))
             };
         }
