@@ -30,7 +30,7 @@ public sealed record Opciones
     /// <summary>En un directo, bajar también lo ya emitido. Solo en las webs que lo permiten.</summary>
     [JsonIgnore] public bool DesdeElPrincipio { get; init; }
     [JsonIgnore] public long? BytesPorSegundo { get; init; }
-    [JsonIgnore] public NombreArchivo Nombre { get; init; }
+    [JsonIgnore] public string Nombre { get; init; } = Plantilla.PorDefecto;
 }
 
 /// <summary>Lo que un motor cuenta de un enlace, o el motivo por el que no ha podido.</summary>

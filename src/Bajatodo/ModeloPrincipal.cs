@@ -16,7 +16,7 @@ public sealed class ModeloPrincipal : Observable
         Ajustes = new(s, () => Descargar.Cola);
         Descargar.AlGuardar += Historial.Refrescar;
         Ajustes.PropertyChanged += (_, _) => { Avisar(nameof(EstadoMotores)); Avisar(nameof(FechaMotores)); };
-        IrAAjustes = new(() => EnAjustes = true);
+        IrAAjustes = Descargar.IrAAjustes = new(() => EnAjustes = true);
     }
 
     public ModeloDescargar Descargar { get; }

@@ -250,7 +250,7 @@ public sealed class ModeloLista : Observable
     public bool HayElegidas => Piezas.Any(p => p.Elegida);
     public string Resumen => Piezas.Count(p => p.Elegida) is var n && n == 1 ? "1 publicación seleccionada" : $"{n} publicaciones seleccionadas";
     public string Nota => Piezas.Count(p => p.Elegida && !p.Visible) is > 0 and var n ? $"{n} de ellas no se ven con este filtro"
-        : Piezas.Any(p => p.Tengo) ? "Las que ya tienes en el historial se saltan" : "Se guarda en " + Textos.Ruta(servicios.DestinoDe(b.Red.Nombre));
+        : Piezas.Any(p => p.Tengo) ? "Las que ya tienes en el historial se saltan" : "Se guarda en " + servicios.Leer(servicios.DestinoDe(b.Red.Nombre));
 
     // ---------- Formato común ----------
     public IReadOnlyList<OpcionFormato> Formatos { get; } = [

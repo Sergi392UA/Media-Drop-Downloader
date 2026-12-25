@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace Bajatodo.Nucleo;
 
-public enum NombreArchivo { AutorTitulo, Titulo, FechaAutorTitulo }
 public enum Aspecto { Oscuro, Claro, Windows }
 
 /// <summary>
@@ -31,17 +30,22 @@ public sealed record RutaGuardada(string Completa, string? Relativa)
 
 public sealed record Ajustes
 {
-    /// <summary>Sin valor, Descargas\Bajatodo.</summary>
+    /// <summary>Sin valor, la carpeta «downloads» del programa.</summary>
     public RutaGuardada? Carpeta { get; init; }
-    public NombreArchivo Nombre { get; init; }
+    /// <summary>Cómo se llaman los archivos: texto y datos entre llaves (ver <see cref="Plantilla"/>).</summary>
+    public string Nombre { get; init; } = Plantilla.PorDefecto;
     public bool SubcarpetaPorRed { get; init; } = true;
     public bool AvisarRepetidos { get; init; } = true;
     public int ALaVez { get; init; } = 2;
     public int? LimiteMB { get; init; }
     public Aspecto Aspecto { get; init; }
+    /// <summary>El tema de color. Cada uno tiene su versión oscura y clara.</summary>
+    public string Tema { get; init; } = "Original";
     public bool AvisarAlTerminar { get; init; } = true;
-    /// <summary>Permite mirar si hay sesión en Firefox y ofrecerla. Usarla lo decide el usuario en cada red.</summary>
-    public bool SesionFirefox { get; init; } = true;
+    /// <summary>Permite mirar si hay sesión en el navegador y ofrecerla. Apagado de fábrica; usarla lo decide el usuario en cada red.</summary>
+    public bool SesionNavegador { get; init; }
+    /// <summary>De qué navegador. Sin valor, el primero que haya.</summary>
+    public string? Navegador { get; init; }
     /// <summary>Solo la ruta: su contenido no se guarda en ningún sitio.</summary>
     public RutaGuardada? ArchivoCookies { get; init; }
     /// <summary>Redes en las que se ha elegido «Usar siempre en esta red».</summary>
@@ -70,7 +74,9 @@ public sealed class ArchivoAjustes(Ubicaciones sitio)
         {
             if (!File.Exists(archivo)) return new();
             var a = JsonSerializer.Deserialize<Ajustes>(File.ReadAllText(archivo), Formato) ?? new();
-            return a with { ALaVez = Math.Clamp(a.ALaVez, 1, 4), LimiteMB = a.LimiteMB is > 0 ? a.LimiteMB : null };
+            // Hasta la 1.0 el nombre se elegía entre tres fijos.
+            string nombre = a.Nombre switch { "AutorTitulo" or "" or null => Plantilla.PorDefecto, "Titulo" => "{título}", "FechaAutorTitulo" => "{fecha} - {autor} - {título}", var n => n };
+            return a with { Nombre = nombre, ALaVez = Math.Clamp(a.ALaVez, 1, 4), LimiteMB = a.LimiteMB is > 0 ? a.LimiteMB : null };
         }
         catch (JsonException)
         {

@@ -6,7 +6,7 @@ using Bajatodo.Nucleo;
 
 namespace Bajatodo;
 
-public sealed class TarjetaHistorial(Entrada e, string miniatura) : Observable
+public sealed class TarjetaHistorial(Entrada e, string miniatura, Func<string, string>? leer = null) : Observable
 {
     public Entrada E => e;
     public string Titulo => e.Titulo;
@@ -14,7 +14,7 @@ public sealed class TarjetaHistorial(Entrada e, string miniatura) : Observable
     public string Dato => $"{e.Red}, {e.Formato}, {Textos.Tamano(e.Bytes)}";
     public string Autor => e.Autor.Length > 0 ? $"{e.Autor} en {e.Red}" : e.Red;
     public string Datos => string.Join("\n", new[] { e.Detalle, $"{e.Formato}, {Textos.Tamano(e.Bytes)}", $"Descargado a las {e.Fecha:H:mm}",
-        e.Archivos.Count > 0 ? Textos.Ruta(Path.GetDirectoryName(e.Archivos[0])!) : "" }.Where(t => t.Length > 0));
+        e.Archivos.Count > 0 ? (leer ?? (r => Textos.Ruta(r)))(Path.GetDirectoryName(e.Archivos[0])!) : "" }.Where(t => t.Length > 0));
     public override string ToString() => $"{Titulo}. {Dato}{(Falta ? ". El archivo ya no está" : "")}";
 
     ImageSource? imagen;
@@ -36,6 +36,12 @@ public sealed class TarjetaHistorial(Entrada e, string miniatura) : Observable
     }
 }
 
+/// <param name="Id">Null es «Todo».</param>
+public sealed record OpcionColeccion(long? Id, string Nombre, int Cuantas)
+{
+    public override string ToString() => Id is null ? Nombre : $"{Nombre} ({Cuantas})";
+}
+
 public sealed class ModeloHistorial : Observable
 {
     const int Pagina = 60;
@@ -51,14 +57,22 @@ public sealed class ModeloHistorial : Observable
         Ensenar = new(() => { if (Elegida is { } t) Carpetas.Ensenar(t.Primero ?? t.E.Archivos.FirstOrDefault() ?? ""); });
         OtroFormato = new(() => { if (Elegida is { } t) buscarEnlace(t.E.Enlace); });
         CopiarEnlace = new(() => { if (Elegida is { } t) Carpetas.Copiar(t.E.Enlace); });
-        Quitar = new(() =>
+        AbrirOriginal = new(() => { if (Elegida is { } t) Carpetas.AbrirEnlace(t.E.Enlace); });
+        CopiarArchivo = new(() => { if (Elegidas.SelectMany(t => t.E.Archivos).Where(File.Exists).ToArray() is { Length: > 0 } f) Carpetas.CopiarArchivos(f); });
+        Quitar = new(() => Retirar(Elegidas));
+        Borrar = new(BorrarElegidas);
+        NuevaColeccion = new(() => { if (PedirNombre("Nueva colección", "") is { } n) { servicios.Historial.CrearColeccion(n); Refrescar(); } });
+        RenombrarColeccion = new(() =>
         {
-            if (Elegida is not { } t) return;
-            int i = Entradas.IndexOf(t);
-            servicios.Historial.Quitar(t.E.Id);
-            Entradas.Remove(t);
-            Elegida = Entradas.Count == 0 ? null : Entradas[Math.Min(i, Entradas.Count - 1)];
-            Resumir();
+            if (Coleccion is not { Id: { } id } c || PedirNombre("Cambiar el nombre", c.Nombre) is not { } n) return;
+            if (!servicios.Historial.RenombrarColeccion(id, n)) Aviso = "Ya hay otra colección con ese nombre.";
+            Refrescar();
+        });
+        BorrarColeccion = new(() =>
+        {
+            if (Coleccion is not { Id: { } id } c || !Confirmar($"¿Deshacer la colección «{c.Nombre}»?", "Sus descargas siguen en el historial y los archivos no se borran.", "Deshacer")) return;
+            servicios.Historial.BorrarColeccion(id);
+            Refrescar();
         });
     }
 
@@ -67,7 +81,99 @@ public sealed class ModeloHistorial : Observable
     public Orden Ensenar { get; }
     public Orden OtroFormato { get; }
     public Orden CopiarEnlace { get; }
+    public Orden CopiarArchivo { get; }
+    public Orden AbrirOriginal { get; }
+    /// <summary>Solo quita la anotación.</summary>
     public Orden Quitar { get; }
+    /// <summary>Manda los archivos a la Papelera y quita la anotación.</summary>
+    public Orden Borrar { get; }
+    public Orden NuevaColeccion { get; }
+    public Orden RenombrarColeccion { get; }
+    public Orden BorrarColeccion { get; }
+
+    // Las pone la ventana. Sin ella no se borra ni se crea nada.
+    public Func<string, string, string, bool> Confirmar { get; set; } = (_, _, _) => false;
+    public Func<string, string, string?> PedirNombre { get; set; } = (_, _) => null;
+    public Action<IReadOnlyList<string>> ALaPapelera { get; set; } = _ => { };
+
+    string aviso = "";
+    public string Aviso { get => aviso; private set => Poner(ref aviso, value); }
+
+    // ---------- Una o varias a la vez ----------
+    IReadOnlyList<TarjetaHistorial> varias = [];
+    /// <summary>Sobre lo que actúan el menú y los botones.</summary>
+    public IReadOnlyList<TarjetaHistorial> Elegidas => varias.Count > 1 ? varias : Elegida is { } t ? [t] : [];
+    /// <summary>La lista avisa de todo lo que hay marcado.</summary>
+    public void Marcar(IEnumerable<TarjetaHistorial> cuales) { varias = [.. cuales]; Avisar(nameof(VariasElegidas)); Avisar(nameof(TextoVarias)); }
+    public bool VariasElegidas => varias.Count > 1;
+    public string TextoVarias => VariasElegidas ? $"{varias.Count} descargas elegidas" : "";
+
+    void Retirar(IReadOnlyList<TarjetaHistorial> cuales)
+    {
+        if (cuales.Count == 0) return;
+        int i = Entradas.IndexOf(cuales[0]);
+        foreach (var t in cuales.ToArray()) { servicios.Historial.Quitar(t.E.Id); Entradas.Remove(t); }
+        varias = [];
+        Elegida = Entradas.Count == 0 ? null : Entradas[Math.Clamp(i, 0, Entradas.Count - 1)];
+        LeerColecciones();
+        Resumir();
+    }
+
+    void BorrarElegidas()
+    {
+        Aviso = "";
+        var cuales = Elegidas;
+        if (cuales.Count == 0) return;
+        var archivos = cuales.SelectMany(t => t.E.Archivos).Where(File.Exists).ToArray();
+        string que = cuales.Count == 1 ? $"«{cuales[0].Titulo}»" : $"{cuales.Count} descargas";
+        string texto = archivos.Length == 0 ? "Los archivos ya no están en su sitio. Solo se quita del historial."
+            : $"{(archivos.Length == 1 ? "Se manda a la Papelera un archivo" : $"Se mandan a la Papelera {archivos.Length} archivos")} ({Textos.Tamano(archivos.Sum(f => (double)new FileInfo(f).Length))}) y se quita del historial.";
+        if (!Confirmar($"¿Borrar {que}?", texto, "Borrar")) return;
+        ALaPapelera(archivos);
+        // Lo que Windows no haya podido borrar sigue apuntado, para no perderle la pista.
+        var fuera = cuales.Where(t => !t.E.Archivos.Any(File.Exists)).ToArray();
+        Retirar(fuera);
+        if (fuera.Length < cuales.Count) Aviso = "No se ha borrado todo. Puede que algún archivo esté abierto en otro programa: ciérralo y vuelve a intentarlo.";
+    }
+
+    // ---------- Colecciones ----------
+    static readonly OpcionColeccion Todo = new(null, "Todo", 0);
+    public IReadOnlyList<OpcionColeccion> Colecciones { get; private set; } = [Todo];
+    public bool HayColecciones => Colecciones.Count > 1;
+    OpcionColeccion coleccion = Todo;
+    public OpcionColeccion Coleccion { get => coleccion; set { if (value != null && Poner(ref coleccion, value)) { Avisar(nameof(EnColeccion)); Traer(0); } } }
+    public bool EnColeccion => coleccion.Id != null;
+
+    void LeerColecciones()
+    {
+        Colecciones = [Todo, .. servicios.Historial.Colecciones().Select(c => new OpcionColeccion(c.Id, c.Nombre, c.Cuantas))];
+        coleccion = Colecciones.FirstOrDefault(c => c.Id == coleccion.Id) ?? Colecciones[0];
+        foreach (var p in new[] { nameof(Colecciones), nameof(HayColecciones), nameof(Coleccion), nameof(EnColeccion), nameof(DondeEsta) }) Avisar(p);
+    }
+
+    /// <summary>«En las colecciones Recetas y Viajes», de la descarga elegida.</summary>
+    public string DondeEsta => Elegida is not { } t || servicios.Historial.ColeccionesDe(t.E.Id) is not { Count: > 0 } en ? ""
+        : (en.Count == 1 ? "En la colección " : "En las colecciones ") + string.Join(", ", Colecciones.Where(c => c.Id is { } i && en.Contains(i)).Select(c => c.Nombre));
+
+    /// <summary>Si todas las elegidas están ya en esa colección.</summary>
+    public bool Estan(long id) => Elegidas.Count > 0 && Elegidas.All(t => servicios.Historial.ColeccionesDe(t.E.Id).Contains(id));
+
+    /// <summary>Mete las elegidas en una colección o, si ya están todas, las saca.</summary>
+    public void Alternar(long id)
+    {
+        bool sacar = Estan(id);
+        foreach (var t in Elegidas) if (sacar) servicios.Historial.Sacar(id, t.E.Id); else servicios.Historial.Meter(id, t.E.Id);
+        LeerColecciones();
+        if (EnColeccion) Traer(0);
+    }
+
+    public void MeterEnNueva()
+    {
+        var cuales = Elegidas;
+        if (cuales.Count == 0 || PedirNombre("Nueva colección", "") is not { } n || servicios.Historial.CrearColeccion(n) is not { } id) return;
+        foreach (var t in cuales) servicios.Historial.Meter(id, t.E.Id);
+        LeerColecciones();
+    }
 
     public ObservableCollection<TarjetaHistorial> Entradas { get; } = [];
     public IReadOnlyList<string> Redes { get; private set; } = [Todas];
@@ -75,15 +181,16 @@ public sealed class ModeloHistorial : Observable
     public bool HayMas { get; private set; }
     public string Resumen { get; private set; } = "";
     public bool Vacio => Entradas.Count == 0;
-    public string TituloVacio => texto.Trim().Length > 0 || red != Todas ? "No hay nada con esa búsqueda" : "Todavía no has descargado nada";
-    public string TextoVacio => texto.Trim().Length > 0 || red != Todas ? "Prueba con otra palabra o elige «Todas»." : "Lo que descargues quedará apuntado aquí para volver a encontrarlo.";
+    bool ColeccionVacia => EnColeccion && coleccion.Cuantas == 0;
+    public string TituloVacio => ColeccionVacia ? "Esta colección está vacía" : texto.Trim().Length > 0 || red != Todas ? "No hay nada con esa búsqueda" : "Todavía no has descargado nada";
+    public string TextoVacio => ColeccionVacia ? "Elige «Todo», pulsa con el botón derecho en una descarga y añádela." : texto.Trim().Length > 0 || red != Todas ? "Prueba con otra palabra o elige «Todas»." : "Lo que descargues quedará apuntado aquí para volver a encontrarlo.";
 
     string texto = "";
     public string Texto { get => texto; set { if (Poner(ref texto, value)) _ = Esperar(); } }
     string red = Todas;
     public string Red { get => red; set { if (value != null && Poner(ref red, value)) Traer(0); } }
     TarjetaHistorial? elegida;
-    public TarjetaHistorial? Elegida { get => elegida; set { if (Poner(ref elegida, value)) Avisar(nameof(HayElegida)); } }
+    public TarjetaHistorial? Elegida { get => elegida; set { if (Poner(ref elegida, value)) { Avisar(nameof(HayElegida)); Aviso = ""; Avisar(nameof(DondeEsta)); } } }
     public bool HayElegida => elegida != null;
 
     async Task Esperar()
@@ -100,20 +207,22 @@ public sealed class ModeloHistorial : Observable
         Avisar(nameof(Redes));
         Avisar(nameof(HayRedes));
         Avisar(nameof(Red));
+        LeerColecciones();
         Traer(0);
     }
 
     void Traer(int desde)
     {
         long? antes = elegida?.E.Id;
-        var pagina = servicios.Historial.Buscar(texto, red == Todas ? null : red, Pagina + 1, desde);
+        var pagina = servicios.Historial.Buscar(texto, red == Todas ? null : red, Pagina + 1, desde, coleccion.Id);
         if (desde == 0) Entradas.Clear();
         foreach (var e in pagina.Take(Pagina))
         {
-            var t = new TarjetaHistorial(e, servicios.Historial.Miniatura(e.Id));
+            var t = new TarjetaHistorial(e, servicios.Historial.Miniatura(e.Id), servicios.Leer);
             Entradas.Add(t);
             _ = t.Cargar();
         }
+        if (desde == 0) varias = [];
         HayMas = pagina.Count > Pagina;
         if (desde == 0) Elegida = Entradas.FirstOrDefault(t => t.E.Id == antes) ?? Entradas.FirstOrDefault();
         Resumir();
@@ -122,7 +231,7 @@ public sealed class ModeloHistorial : Observable
     void Resumir()
     {
         var (n, b) = servicios.Historial.EsteMes(DateTime.Now);
-        Resumen = n == 0 ? "Ninguna descarga este mes" : $"{n.ToString("N0", CultureInfo.GetCultureInfo("es-ES"))} {(n == 1 ? "descarga" : "descargas")} este mes, {Textos.Tamano(b)}";
+        Resumen = n == 0 ? "Ninguna descarga este mes" : $"{n.ToString("N0", CultureInfo.GetCultureInfo("es-ES"))} {(n == 1 ? "descarga" : "descargas")} este mes, {Textos.Tamano(b).Replace(' ', '\u00a0')}";
         foreach (var p in new[] { nameof(Resumen), nameof(HayMas), nameof(Vacio), nameof(TituloVacio), nameof(TextoVacio) }) Avisar(p);
     }
 }

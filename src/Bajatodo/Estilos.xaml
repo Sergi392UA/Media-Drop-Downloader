@@ -272,12 +272,79 @@
             </ToggleButton>
             <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}" Margin="16,0,34,0" VerticalAlignment="Center" />
             <Popup x:Name="PART_Popup" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Placement="Bottom" VerticalOffset="4" Focusable="False">
-              <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="10" Padding="4"
+              <Border Background="{DynamicResource Menu}" BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="10" Padding="4"
                       MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
                 <ScrollViewer><ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" /></ScrollViewer>
               </Border>
             </Popup>
           </Grid>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- ==================== Menús ==================== -->
+  <Style TargetType="ContextMenu">
+    <Setter Property="FontFamily" Value="{StaticResource Letra}" /><Setter Property="FontSize" Value="14" /><Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    <Setter Property="HasDropShadow" Value="False" /><Setter Property="MinWidth" Value="230" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ContextMenu">
+          <Border Background="{DynamicResource Menu}" BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="12" Padding="5">
+            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="MenuItem">
+    <Setter Property="Foreground" Value="{DynamicResource Texto}" /><Setter Property="FocusVisualStyle" Value="{x:Null}" /><Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="MenuItem">
+          <Border x:Name="F" CornerRadius="8" Background="Transparent" MinHeight="34" Padding="8,0">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+              <Path x:Name="V" Data="M1,5.5L4.5,9L11,1.5" Stroke="{DynamicResource Marca}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Visibility="Hidden" />
+              <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center" Margin="2,0,18,0" />
+              <TextBlock x:Name="Tecla" Grid.Column="2" Text="{TemplateBinding InputGestureText}" FontSize="13" Foreground="{DynamicResource Texto2}" VerticalAlignment="Center" />
+              <Path x:Name="Mas" Grid.Column="2" Data="M0,0L4.5,4.5L0,9" Stroke="{DynamicResource Texto2}" StrokeThickness="1.6" VerticalAlignment="Center" Margin="0,0,4,0" Visibility="Collapsed" />
+              <Popup x:Name="PART_Popup" Grid.ColumnSpan="3" Placement="Right" HorizontalOffset="8" VerticalOffset="-6" AllowsTransparency="True" Focusable="False" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                <Border Background="{DynamicResource Menu}" BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="12" Padding="5" MinWidth="200" MaxWidth="380">
+                  <ScrollViewer MaxHeight="380" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" /></ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="F" Property="Background" Value="{DynamicResource Resalte}" /></Trigger>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="V" Property="Visibility" Value="Visible" /></Trigger>
+            <Trigger Property="HasItems" Value="True"><Setter TargetName="Mas" Property="Visibility" Value="Visible" /></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource Inactivo}" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Separator"><Border Height="1" Margin="8,5" Background="{DynamicResource Apagado}" /></ControlTemplate></Setter.Value></Setter>
+  </Style>
+
+  <!-- ==================== Temas de color ==================== -->
+  <Style x:Key="TemaItem" TargetType="ListBoxItem">
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}" /><Setter Property="Cursor" Value="Hand" /><Setter Property="Foreground" Value="{DynamicResource Texto}" />
+    <Setter Property="AutomationProperties.Name" Value="{Binding Nombre}" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <StackPanel Background="Transparent">
+            <Border x:Name="F" CornerRadius="13" BorderThickness="2" BorderBrush="Transparent" Padding="3"><Border Height="44" CornerRadius="9" Background="{Binding Muestra}" /></Border>
+            <TextBlock x:Name="T" Text="{Binding Nombre}" FontSize="13" HorizontalAlignment="Center" Margin="0,3,0,0" />
+          </StackPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="F" Property="BorderBrush" Value="{DynamicResource Borde}" /></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="F" Property="BorderBrush" Value="{DynamicResource Marca}" /><Setter TargetName="T" Property="FontWeight" Value="SemiBold" /></Trigger>
+          </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
@@ -291,8 +358,8 @@
         <ControlTemplate TargetType="ProgressBar">
           <Grid>
             <Border x:Name="PART_Track" CornerRadius="4" Background="{DynamicResource Apagado}" />
-            <Border x:Name="PART_Indicator" CornerRadius="4" Background="{DynamicResource Enlace}" HorizontalAlignment="Left" />
-            <Border x:Name="Pulso" CornerRadius="4" Background="{DynamicResource Enlace}" Opacity="0" />
+            <Border x:Name="PART_Indicator" CornerRadius="4" Background="{DynamicResource Barra}" HorizontalAlignment="Left" />
+            <Border x:Name="Pulso" CornerRadius="4" Background="{DynamicResource Barra}" Opacity="0" />
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsIndeterminate" Value="True">

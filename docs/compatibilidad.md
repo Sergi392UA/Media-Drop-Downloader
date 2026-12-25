@@ -101,6 +101,16 @@ probado con ninguna cuenta real ni con ninguna red real.**
 - Los nombres de las cookies de sesión (`sesion` en `redes.json`) no se han comprobado con cuentas reales. Si una
   red cambia el suyo, Ajustes dirá «Solo contenido público» aunque haya sesión.
 
+## Sesión de otros navegadores (25-12-2026)
+
+- yt-dlp 2026.12.12 y gallery-dl 1.32.23 solo descifran en Windows las cookies `v10` de los navegadores basados en
+  Chromium. Chrome, Edge y Brave actuales usan `v20`, atado al propio navegador
+  ([incidencia 10927 de yt-dlp](https://github.com/yt-dlp/yt-dlp/issues/10927), abierta). Bajatodo lo detecta, lo explica
+  y no intenta saltárselo.
+- Probado con Edge 159 de verdad, un perfil nuevo en otra carpeta y cookies inventadas: con esa carpeta aparte guarda en
+  `v10`, y la cookie llega a un servidor local con los dos motores. Con ese Edge abierto, sale «Sin mirar: navegador abierto».
+- `v20`, Brave, Chrome y la elección entre varios: con carpetas inventadas. Opera, Vivaldi y Chromium, sin probar.
+
 ## Listas, perfiles, historias y directos (fase 5)
 
 Sin sesión, con la app. «Lee» es que enseña la primera página de 30; «baja», que además se han descargado dos o
@@ -158,6 +168,9 @@ Sin pasar por ese aviso abre en 1 s, también con la marca.
 
 De la fase 6: Windows 10, un USB de verdad (velocidad y formato exFAT) y otros antivirus.
 
+
+De la 1.1: el clic derecho con el ratón de verdad (sí con la tecla de menú, que sigue el mismo camino), borrar en una
+unidad sin Papelera y las sesiones reales de cualquier navegador.
 
 De la fase 5: Instagram y X con sesión, historias y álbumes reales, grabaciones de más de medio minuto, directos
 de otras redes, el aviso al cerrar con una grabación en marcha (cerrar guardándola sí tiene prueba simulada), un

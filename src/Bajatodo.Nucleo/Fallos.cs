@@ -19,7 +19,7 @@ public static partial class Fallos
     static readonly (Fallo Tipo, string Patron)[] Reglas =
     [
         (Fallo.FaltaMotor, "motor no disponible"),
-        (Fallo.CookiesIlegibles, "no se han podido leer las cookies|could not find firefox cookies|unable to find firefox cookies"),
+        (Fallo.CookiesIlegibles, "no se han podido leer las cookies|could not find (firefox|chrome) cookies|could not copy chrome|unable to find firefox cookies"),
         (Fallo.SinEmitir, "event will begin|premieres in|not currently live|is offline|has not started|live event has ended"),
         (Fallo.Robot, "not a bot|captcha"),
         (Fallo.DemasiadasPeticiones, @"\b429\b|too many requests|rate.?limit"),
@@ -58,20 +58,24 @@ public static partial class Fallos
 
     /// <summary>Qué ha pasado y qué se puede hacer, en palabras corrientes.</summary>
     /// <param name="sesion">Si el fallo se arregla con la sesión iniciada, qué se sabe de ella.</param>
-    public static Mensaje Explicar(Fallo f, string red, EstadoSesion sesion = EstadoSesion.SinMirar, bool archivo = false)
+    /// <param name="navegador">El navegador elegido; null si se usa un archivo de cookies.</param>
+    public static Mensaje Explicar(Fallo f, string red, EstadoSesion sesion = EstadoSesion.SinMirar, string? navegador = "Firefox")
     {
         var m = Explicar(f, red);
         if (m.Remedio != Remedio.UsarSesion || sesion == EstadoSesion.SinMirar) return m;
-        string donde = archivo ? "tu archivo de cookies" : "Firefox";
+        bool archivo = navegador is null;
+        string donde = navegador ?? "tu archivo de cookies";
         return sesion switch
         {
             EstadoSesion.Disponible => m with { QueHacer = $"Tienes la sesión de {red} en {donde}. Se puede volver a intentar con ella, si tu cuenta tiene permiso para verlo." },
-            EstadoSesion.Posible => m with { QueHacer = $"Si has iniciado sesión en {red} con {(archivo ? "la cuenta de ese archivo de cookies" : "Firefox")}, se puede volver a intentar con ella." },
+            EstadoSesion.Posible => m with { QueHacer = $"Si has iniciado sesión en {red} con {(archivo ? "la cuenta de ese archivo de cookies" : donde)}, se puede volver a intentar con ella." },
             EstadoSesion.NoHay => m with { QueHacer = archivo ? $"En tu archivo de cookies no hay una sesión de {red}. Elige otro en Ajustes."
-                : $"No hay ninguna sesión de {red} en Firefox. Inicia sesión en {red} con Firefox y pulsa «Reintentar».", Remedio = Remedio.Reintentar },
-            EstadoSesion.Apagada => m with { QueHacer = "Activa la sesión de Firefox en Ajustes, o elige allí un archivo de cookies.", Remedio = Remedio.Reintentar },
+                : $"No hay ninguna sesión de {red} en {donde}. Inicia sesión en {red} con {donde} y pulsa «Reintentar».", Remedio = Remedio.Reintentar },
+            EstadoSesion.Apagada => m with { QueHacer = "Si tienes cuenta, activa la sesión del navegador en Ajustes, o elige allí un archivo de cookies.", Remedio = Remedio.Reintentar },
+            EstadoSesion.Protegida => m with { QueHacer = $"Tienes la sesión en {donde}, pero {donde} la protege para que otros programas no la lean. Elige Firefox en Ajustes, o exporta desde {donde} un archivo de cookies.", Remedio = Remedio.Reintentar },
+            EstadoSesion.EnUso => m with { QueHacer = $"{donde} no deja mirar su sesión mientras está abierto. Ciérralo del todo y pulsa «Reintentar».", Remedio = Remedio.Reintentar },
             _ => new(f == Fallo.RequiereSesion ? $"{red} no ha aceptado la sesión de {donde}." : $"Tampoco se puede ver con la sesión de {donde}.",
-                $"Abre el enlace en {(archivo ? "el navegador" : "Firefox")}. Si allí no se ve, tu cuenta no tiene permiso; si pide entrar, la sesión ha caducado.", Remedio.Reintentar)
+                $"Abre el enlace en {(archivo ? "el navegador" : donde)}. Si allí no se ve, tu cuenta no tiene permiso; si pide entrar, la sesión ha caducado.", Remedio.Reintentar)
         };
     }
 
@@ -79,13 +83,13 @@ public static partial class Fallos
     {
         Fallo.Ninguno => new("Todo ha ido bien.", "", Remedio.Ninguno),
         Fallo.RequiereSesion => new($"{red} solo enseña esto con la sesión iniciada.",
-            $"Si tienes cuenta en {red}, puedes usar tu sesión de Firefox.", Remedio.UsarSesion),
+            $"Si tienes cuenta en {red}, puedes usar la sesión de tu navegador.", Remedio.UsarSesion),
         Fallo.Privado => new("La publicación es privada.",
             $"Solo se puede descargar si tu cuenta de {red} tiene permiso para verla.", Remedio.UsarSesion),
         Fallo.Eliminado => new("La publicación no existe o se ha eliminado.",
             "Abre el enlace en el navegador para comprobarlo.", Remedio.Ninguno),
         Fallo.LimiteEdad => new($"Tiene límite de edad y {red} pide iniciar sesión.",
-            "Puedes usar tu sesión de Firefox si tu cuenta tiene acceso.", Remedio.UsarSesion),
+            "Puedes usar la sesión de tu navegador si tu cuenta tiene acceso.", Remedio.UsarSesion),
         Fallo.BloqueoPais => new("No está disponible en tu país.",
             "Lo ha decidido quien lo publicó. Desde aquí no se puede descargar.", Remedio.Ninguno),
         Fallo.DemasiadasPeticiones => new($"{red} ha recibido demasiadas peticiones y ha pedido parar.",
@@ -115,7 +119,7 @@ public static partial class Fallos
         Fallo.FaltaMotor => new("Falta un motor de descarga o Windows no lo ha dejado abrir.",
             "Extrae el ZIP completo y comprueba que el antivirus no haya apartado nada de la carpeta «bin».", Remedio.ActualizarMotores),
         Fallo.CookiesIlegibles => new("No se han podido leer las cookies.",
-            "Comprueba en Ajustes el archivo elegido, o si Firefox sigue instalado.", Remedio.Reintentar),
+            "Cierra el navegador del todo y reintenta. Si usas un archivo de cookies, comprueba en Ajustes que siga en su sitio.", Remedio.Reintentar),
         _ => new("Ha fallado por un motivo que la aplicación no reconoce.",
             "Actualiza los motores de descarga y reintenta. Si sigue igual, copia el detalle técnico.", Remedio.ActualizarMotores)
     };

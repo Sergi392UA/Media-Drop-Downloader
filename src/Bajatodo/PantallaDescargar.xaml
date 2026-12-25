@@ -113,11 +113,11 @@
     </DataTemplate>
   </UserControl.Resources>
 
-  <!-- El margen negativo deja sitio al marco del foco, que sobresale. -->
+  <!-- El marco del foco sobresale 4 puntos. El sitio lo deja el margen del contenido: el Padding de un ScrollViewer lo cortaría. -->
   <Grid>
   <b:PantallaLista x:Name="PLista" DataContext="{Binding ListaAbierta}" Visibility="{Binding DataContext.ListaAbierta, RelativeSource={RelativeSource AncestorType=b:PantallaDescargar}, Converter={StaticResource HayAlgo}}" />
-  <ScrollViewer x:Name="Todo" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="-6" Padding="6" Visibility="{Binding ListaAbierta, Converter={StaticResource HayAlgo}, ConverterParameter=no}">
-    <Grid x:Name="Contenido">
+  <ScrollViewer x:Name="Todo" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="-6" Visibility="{Binding ListaAbierta, Converter={StaticResource HayAlgo}, ConverterParameter=no}">
+    <Grid x:Name="Contenido" Margin="6">
       <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
       <!-- Enlaces -->
@@ -180,6 +180,7 @@
                     <CheckBox Content="{Binding TextoSiempre}" IsChecked="{Binding Siempre}" Margin="0,10,0,0" HorizontalAlignment="Left" Visibility="{Binding SeOfreceSesion, Converter={StaticResource HayAlgo}}" />
                     <WrapPanel Margin="0,14,0,0">
                       <Button Style="{StaticResource DeAviso}" Content="{Binding TextoUsarSesion}" Margin="0,0,8,0" Command="{Binding DataContext.UsarSesion, RelativeSource={RelativeSource AncestorType=UserControl}}" Visibility="{Binding SeOfreceSesion, Converter={StaticResource HayAlgo}}" />
+                      <Button Style="{StaticResource DeAviso}" Content="Abrir Ajustes" Margin="0,0,8,0" Command="{Binding DataContext.IrAAjustes, RelativeSource={RelativeSource AncestorType=UserControl}}" Visibility="{Binding SeArreglaEnAjustes, Converter={StaticResource HayAlgo}}" />
                       <Button Style="{StaticResource DeAvisoLlano}" Content="Reintentar sin sesión" Command="{Binding DataContext.Reintentar, RelativeSource={RelativeSource AncestorType=UserControl}}" Visibility="{Binding SeOfreceSesion, Converter={StaticResource HayAlgo}}" />
                       <Button Style="{StaticResource DeAviso}" Content="Reintentar" Margin="0,0,8,0" Visibility="{Binding SeOfreceSesion, Converter={StaticResource HayAlgo}, ConverterParameter=no}" Command="{Binding DataContext.Reintentar, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                       <Button Style="{StaticResource DeAvisoLlano}" Content="Copiar detalle" ToolTip="Copia el detalle técnico, sin cookies ni datos de sesión" Command="{Binding DataContext.CopiarDetalle, RelativeSource={RelativeSource AncestorType=UserControl}}" />
@@ -187,8 +188,8 @@
                   </StackPanel>
                 </Border>
                 <!-- Encontrado. El margen deja sitio al marco del foco. -->
-                <ScrollViewer x:Name="Deslizar" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-5,-5,-16,-5" Padding="5,5,16,5" Visibility="{Binding Lista, Converter={StaticResource HayAlgo}, FallbackValue=Collapsed}">
-                  <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FichaLista}" Focusable="False" />
+                <ScrollViewer x:Name="Deslizar" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-5,-5,-16,-5" Visibility="{Binding Lista, Converter={StaticResource HayAlgo}, FallbackValue=Collapsed}">
+                  <ContentControl Margin="5,5,16,5" Content="{Binding}" ContentTemplate="{StaticResource FichaLista}" Focusable="False" />
                 </ScrollViewer>
               </Grid>
             </DockPanel>
@@ -204,8 +205,8 @@
           </DockPanel>
           <TextBlock DockPanel.Dock="Top" Text="Lo que descargues aparecerá aquí." Foreground="{DynamicResource Texto3}" TextWrapping="Wrap" Visibility="{Binding ColaVacia, Converter={StaticResource HayAlgo}}" />
           <TextBlock DockPanel.Dock="Top" Text="{Binding Confirmacion, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" Height="0" />
-          <ScrollViewer x:Name="DeslizarCola" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-5,-5,-16,0" Padding="5,5,16,0">
-            <ItemsControl ItemsSource="{Binding Tarjetas}" Focusable="False" AutomationProperties.Name="Cola de descargas" />
+          <ScrollViewer x:Name="DeslizarCola" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-5,-5,-16,-6">
+            <ItemsControl Margin="5,5,16,6" ItemsSource="{Binding Tarjetas}" Focusable="False" AutomationProperties.Name="Cola de descargas" />
           </ScrollViewer>
         </DockPanel>
       </Grid>

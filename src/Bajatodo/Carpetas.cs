@@ -36,6 +36,20 @@ static class Carpetas
         else if (Path.GetDirectoryName(archivo) is { } c && Directory.Exists(c)) Process.Start("explorer.exe", $"\"{c}\"")?.Dispose();
     }
 
+    /// <summary>Abre la publicación original en el navegador. Solo direcciones web: nunca un programa.</summary>
+    public static void AbrirEnlace(string enlace)
+    {
+        if (Uri.TryCreate(enlace, UriKind.Absolute, out var u) && u.Scheme is "http" or "https") Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+    }
+
+    /// <summary>Como «Copiar» en el Explorador: luego se pega en una carpeta o en un chat.</summary>
+    public static void CopiarArchivos(IReadOnlyList<string> archivos)
+    {
+        var l = new System.Collections.Specialized.StringCollection();
+        l.AddRange([.. archivos]);
+        try { Clipboard.SetFileDropList(l); } catch (COMException) { }
+    }
+
     /// <summary>Otra aplicación puede tener el portapapeles ocupado un instante.</summary>
     public static string? LeerPortapapeles()
     {

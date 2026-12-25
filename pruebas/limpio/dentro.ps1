@@ -1,12 +1,12 @@
 ﻿<#
 Se ejecuta DENTRO de Windows Sandbox (lo lanza probar.ps1). Extrae el ZIP, abre la aplicación, descarga tres
 publicaciones públicas manejando la ventana y anota en resultado.txt qué ha ido bien.
-Fuera del Sandbox solo sirve para ensayarlo: hay que dar -Destino y -Firefox para no tocar lo del usuario.
+Fuera del Sandbox solo sirve para ensayarlo: hay que dar -Destino y -Navegadores para no tocar lo del usuario.
 #>
-param([Parameter(Mandatory)][string]$Zip, [Parameter(Mandatory)][string]$Resultados, [string]$Trabajo = 'C:\prueba', [string]$Destino, [string]$Firefox)
+param([Parameter(Mandatory)][string]$Zip, [Parameter(Mandatory)][string]$Resultados, [string]$Trabajo = 'C:\prueba', [string]$Destino, [string]$Navegadores)
 $ErrorActionPreference = 'Stop'
 $enSandbox = $env:USERNAME -eq 'WDAGUtilityAccount'
-if (-not $enSandbox -and -not ($Destino -and $Firefox)) { throw 'Fuera de Windows Sandbox hacen falta -Destino y -Firefox.' }
+if (-not $enSandbox -and -not ($Destino -and $Navegadores)) { throw 'Fuera de Windows Sandbox hacen falta -Destino y -Navegadores.' }
 $informe = Join-Path $Resultados 'resultado.txt'
 [IO.File]::WriteAllText($informe, '', (New-Object Text.UTF8Encoding $true))
 function Write-Informe([string]$t) { [IO.File]::AppendAllText($informe, "$t`r`n"); Write-Host $t }
@@ -57,7 +57,7 @@ try {
     $tempAntes = @(Get-ChildItem $env:TEMP -Force | ForEach-Object Name)
     $i = New-Object Diagnostics.ProcessStartInfo "$app\Bajatodo.exe"
     $i.UseShellExecute = $false
-    if ($Destino) { $i.Arguments = "--destino `"$Destino`" --firefox `"$Firefox`"" }
+    if ($Destino) { $i.Arguments = "--destino `"$Destino`" --navegadores `"$Navegadores`"" }
     $reloj = [Diagnostics.Stopwatch]::StartNew()
     $p = [Diagnostics.Process]::Start($i)
     [void](Wait-Que { $p.Refresh(); $p.HasExited -or $p.MainWindowHandle -ne [IntPtr]::Zero } 60)
@@ -85,7 +85,7 @@ try {
     }
     [Ventana]::Foto($p.MainWindowHandle, "$Resultados\2-descargas.png")
     Write-Informe "      Cola: $((Get-Textos) -replace '^.*?En cola \| ')"
-    $donde = if ($Destino) { $Destino } else { Join-Path $env:USERPROFILE 'Downloads\Bajatodo' }
+    $donde = if ($Destino) { $Destino } else { "$app\downloads" }
     $bajados = @(Get-ChildItem $donde -Recurse -File -ErrorAction SilentlyContinue)
     foreach ($r in @{ Red = 'YouTube'; N = 1 }, @{ Red = 'Instagram'; N = 5 }, @{ Red = 'X'; N = 4 }) {
         $n = @($bajados | Where-Object { $_.Directory.Name -eq $r.Red -and $_.Length -gt 10KB }).Count

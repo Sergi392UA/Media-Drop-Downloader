@@ -1,10 +1,10 @@
 <Window x:Class="Bajatodo.VentanaPrincipal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:b="clr-namespace:Bajatodo"
         Title="Bajatodo" Width="1280" Height="860" MinWidth="620" MinHeight="420" WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource Fondo}" Foreground="{DynamicResource Texto}" FontFamily="{StaticResource Letra}" FontSize="15"
+        Background="{DynamicResource Ventana}" Foreground="{DynamicResource Texto}" FontFamily="{StaticResource Letra}" FontSize="15"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" ResizeMode="CanResize">
   <WindowChrome.WindowChrome><WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0,1,0,0" CornerRadius="0" UseAeroCaptionButtons="False" /></WindowChrome.WindowChrome>
-  <Grid x:Name="Raiz" Background="{DynamicResource Fondo}">
+  <Grid x:Name="Raiz">
     <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition /></Grid.RowDefinitions>
     <DockPanel>
       <Button x:Name="BotonCerrar" DockPanel.Dock="Right" Style="{StaticResource BotonVentana}" Content="{StaticResource IcoQuitar}" Tag="#C42B1C" AutomationProperties.Name="Cerrar" Click="AlCerrar" />

@@ -57,7 +57,7 @@ public sealed class TarjetaCola : Observable
 
     Avance? V => E.Avance;
     bool EsMp4 => E.Opciones.Tipo != TipoDescarga.Video || E.Opciones.Video == FormatoVideo.Mp4;
-    Mensaje? Mensaje => E.Estado == EstadoCola.Fallida && E.Resultado is { } r ? Fallos.Explicar(r.Fallo, Red, sesion, servicios.UsaArchivo) : null;
+    Mensaje? Mensaje => E.Estado == EstadoCola.Fallida && E.Resultado is { } r ? Fallos.Explicar(r.Fallo, Red, sesion, servicios.NombreNavegador) : null;
     string Red => E.Busqueda.Red.Nombre;
     Remedio Remedio => Mensaje?.Remedio ?? Remedio.Ninguno;
 

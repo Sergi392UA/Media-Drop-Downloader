@@ -2,6 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- El diseño solo dibuja el aspecto oscuro. Este es una propuesta con los mismos tonos. -->
   <SolidColorBrush x:Key="Fondo" Color="#EDF3F2" />
+  <!-- En los demás temas estos tres son gradientes u opacos: ver Tema.cs. -->
+  <SolidColorBrush x:Key="Ventana" Color="#EDF3F2" />
+  <SolidColorBrush x:Key="Menu" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Barra" Color="#0B6683" />
   <SolidColorBrush x:Key="Panel" Color="#FFFFFF" />
   <SolidColorBrush x:Key="Campo" Color="#F6FAF9" />
   <SolidColorBrush x:Key="Seleccion" Color="#CDE1E5" />

@@ -24,6 +24,9 @@ public sealed record Entrada
     public IReadOnlyList<string> Archivos { get; init; } = [];
 }
 
+/// <summary>Un grupo que hace el usuario con cosas del historial. Los archivos no se mueven de sitio.</summary>
+public sealed record Coleccion(long Id, string Nombre, int Cuantas, long Bytes);
+
 /// <summary>El historial, en datos/historial.db. Quitar algo de aquí no borra el archivo descargado.</summary>
 public sealed partial class Historial : IDisposable
 {
@@ -61,6 +64,8 @@ public sealed partial class Historial : IDisposable
                 """);
             db.Hacer("CREATE INDEX IF NOT EXISTS por_fecha ON descargas(fecha)");
             db.Hacer("CREATE INDEX IF NOT EXISTS por_clave ON descargas(clave)");
+            db.Hacer("CREATE TABLE IF NOT EXISTS colecciones(id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT NOT NULL, busca TEXT NOT NULL UNIQUE)");
+            db.Hacer("CREATE TABLE IF NOT EXISTS en_coleccion(coleccion INTEGER NOT NULL, descarga INTEGER NOT NULL, PRIMARY KEY(coleccion, descarga)) WITHOUT ROWID");
             return db;
         }
         catch { db.Dispose(); throw; }
@@ -83,11 +88,12 @@ public sealed partial class Historial : IDisposable
     };
 
     /// <summary>De la más reciente a la más antigua, por páginas.</summary>
-    public IReadOnlyList<Entrada> Buscar(string texto = "", string? red = null, int cuantas = 60, int desde = 0)
+    public IReadOnlyList<Entrada> Buscar(string texto = "", string? red = null, int cuantas = 60, int desde = 0, long? coleccion = null)
     {
         var palabras = SinTildes(texto).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        string donde = string.Concat(palabras.Select(_ => " AND busca LIKE ? ESCAPE '\\'")) + (red is null ? "" : " AND red = ?");
-        object?[] valores = [.. palabras.Select(p => "%" + Comodines().Replace(p, @"\$0") + "%"), .. red is null ? Array.Empty<object>() : [red], cuantas, desde];
+        string donde = string.Concat(palabras.Select(_ => " AND busca LIKE ? ESCAPE '\\'")) + (red is null ? "" : " AND red = ?")
+            + (coleccion is null ? "" : " AND id IN (SELECT descarga FROM en_coleccion WHERE coleccion = ?)");
+        object?[] valores = [.. palabras.Select(p => "%" + Comodines().Replace(p, @"\$0") + "%"), .. red is null ? Array.Empty<object>() : [red], .. coleccion is null ? Array.Empty<object>() : [coleccion], cuantas, desde];
         return db.Pedir($"SELECT {Columnas} FROM descargas WHERE 1{donde} ORDER BY fecha DESC, id DESC LIMIT ? OFFSET ?", Leer, valores);
     }
 
@@ -108,8 +114,48 @@ public sealed partial class Historial : IDisposable
     public void Quitar(long id)
     {
         db.Hacer("DELETE FROM descargas WHERE id = ?", id);
+        db.Hacer("DELETE FROM en_coleccion WHERE descarga = ?", id);
         try { File.Delete(Miniatura(id)); } catch (IOException) { }
     }
+
+    // ---------- Colecciones ----------
+    public const int LargoNombre = 60;
+
+    public IReadOnlyList<Coleccion> Colecciones() => db.Pedir("""
+        SELECT c.id, c.nombre, COUNT(d.id), COALESCE(SUM(d.bytes), 0) FROM colecciones c LEFT JOIN en_coleccion e ON e.coleccion = c.id
+        LEFT JOIN descargas d ON d.id = e.descarga GROUP BY c.id ORDER BY c.busca
+        """, l => new Coleccion(l.Numero(0), l.Texto(1)!, (int)l.Numero(2), l.Numero(3)));
+
+    static string NombreLimpio(string n) => string.Join(' ', n.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) is var t && t.Length > LargoNombre ? t[..LargoNombre].Trim() : t;
+    long? DeNombre(string nombre) => db.Pedir("SELECT id FROM colecciones WHERE busca = ?", l => (long?)l.Numero(0), SinTildes(nombre)).FirstOrDefault();
+
+    /// <summary>Crea una colección, o devuelve la que ya tenga ese nombre. Null si el nombre está vacío.</summary>
+    public long? CrearColeccion(string nombre)
+    {
+        nombre = NombreLimpio(nombre);
+        return nombre.Length == 0 ? null : DeNombre(nombre) ?? db.Insertar("INSERT INTO colecciones(nombre, busca) VALUES(?, ?)", nombre, SinTildes(nombre));
+    }
+
+    /// <summary>Falso si el nombre está vacío o ya lo tiene otra.</summary>
+    public bool RenombrarColeccion(long id, string nombre)
+    {
+        nombre = NombreLimpio(nombre);
+        if (nombre.Length == 0 || DeNombre(nombre) is { } otra && otra != id) return false;
+        db.Hacer("UPDATE colecciones SET nombre = ?, busca = ? WHERE id = ?", nombre, SinTildes(nombre), id);
+        return true;
+    }
+
+    /// <summary>Deshace el grupo. Las descargas siguen en el historial y los archivos no se tocan.</summary>
+    public void BorrarColeccion(long id)
+    {
+        db.Hacer("DELETE FROM en_coleccion WHERE coleccion = ?", id);
+        db.Hacer("DELETE FROM colecciones WHERE id = ?", id);
+    }
+
+    public void Meter(long coleccion, long descarga) => db.Hacer("INSERT OR IGNORE INTO en_coleccion(coleccion, descarga) VALUES(?, ?)", coleccion, descarga);
+    public void Sacar(long coleccion, long descarga) => db.Hacer("DELETE FROM en_coleccion WHERE coleccion = ? AND descarga = ?", coleccion, descarga);
+    /// <summary>En qué colecciones está una descarga.</summary>
+    public IReadOnlySet<long> ColeccionesDe(long descarga) => db.Pedir("SELECT coleccion FROM en_coleccion WHERE descarga = ?", l => l.Numero(0), descarga).ToHashSet();
 
     public string Miniatura(long id) => Path.Combine(miniaturas, id.ToString(CultureInfo.InvariantCulture) + ".jpg");
 

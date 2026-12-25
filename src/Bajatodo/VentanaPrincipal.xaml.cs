@@ -23,6 +23,9 @@ public partial class VentanaPrincipal : Window
             var d = new OpenFileDialog { Title = "Elige tu archivo de cookies", Filter = "Archivo de cookies (*.txt)|*.txt|Todos los archivos|*.*" };
             return d.ShowDialog(this) == true ? d.FileName : null;
         };
+        modelo.Historial.Confirmar = (titulo, texto, boton) => Dialogo.Preguntar(this, titulo, texto, boton);
+        modelo.Historial.PedirNombre = (titulo, valor) => Dialogo.Pedir(this, titulo, valor, "Guardar");
+        modelo.Historial.ALaPapelera = f => Papelera.Enviar(new System.Windows.Interop.WindowInteropHelper(this).Handle, f);
         modelo.Descargar.AlTerminarCola += (bien, mal) =>
         {
             if (!modelo.Ajustes.AvisarAlTerminar || IsActive) return;
@@ -53,8 +56,7 @@ public partial class VentanaPrincipal : Window
         base.OnClosing(e);
         if (cerrada) return;
         e.Cancel = true;
-        if (modelo.Descargar.Cola.HayActivas && MessageBox.Show(this, (modelo.Descargar.Cola.HayGrabaciones ? "Se está grabando un directo. Si cierras, se guarda lo grabado y se pierde cualquier otra descarga a medias." : "Hay descargas sin terminar. Si cierras, se pierde lo que llevan.") + "\n\n¿Cerrar de todas formas?",
-            "Bajatodo", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (modelo.Descargar.Cola.HayActivas && !Dialogo.Preguntar(this, "¿Cerrar Bajatodo?", modelo.Descargar.Cola.HayGrabaciones ? "Se está grabando un directo. Si cierras, se guarda lo grabado y se pierde cualquier otra descarga a medias." : "Hay descargas sin terminar. Si cierras, se pierde lo que llevan.", "Cerrar")) return;
         IsEnabled = false;
         await modelo.Cerrar();
         cerrada = true;

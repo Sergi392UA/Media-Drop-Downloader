@@ -35,13 +35,155 @@ public sealed class PruebasDatos : IDisposable
     {
         var archivo = new ArchivoAjustes(sitio);
         Assert.Equal(1080, archivo.Leer().UltimasOpciones.Alto);
-        archivo.Guardar(new() { ALaVez = 3, Aspecto = Aspecto.Claro, Nombre = NombreArchivo.Titulo, UltimasOpciones = new() { Audio = FormatoAudio.Flac, Subtitulo = new("es", "", false) } });
+        archivo.Guardar(new() { ALaVez = 3, Aspecto = Aspecto.Claro, Nombre = "{título}", Tema = "Aurora", UltimasOpciones = new() { Audio = FormatoAudio.Flac, Subtitulo = new("es", "", false) } });
         var a = archivo.Leer();
-        Assert.Equal((3, Aspecto.Claro, NombreArchivo.Titulo, FormatoAudio.Flac), (a.ALaVez, a.Aspecto, a.Nombre, a.UltimasOpciones.Audio));
+        Assert.Equal((3, Aspecto.Claro, "{título}", "Aurora", FormatoAudio.Flac), (a.ALaVez, a.Aspecto, a.Nombre, a.Tema, a.UltimasOpciones.Audio));
         Assert.Null(a.UltimasOpciones.Subtitulo);
         File.WriteAllText(Path.Combine(sitio.Datos, "ajustes.json"), "{ roto");
         Assert.Equal(2, archivo.Leer().ALaVez);
         Assert.True(File.Exists(Path.Combine(sitio.Datos, "ajustes.json.estropeado")));
+    }
+
+    /// <summary>Quien venga de la 1.0 conserva su nombre de archivos, y la sesión del navegador empieza apagada.</summary>
+    [Fact]
+    public void Los_ajustes_de_la_1_0_se_entienden()
+    {
+        Directory.CreateDirectory(sitio.Datos);
+        File.WriteAllText(Path.Combine(sitio.Datos, "ajustes.json"), """{ "Nombre": "FechaAutorTitulo", "SesionFirefox": true, "ALaVez": 3 }""");
+        var a = new ArchivoAjustes(sitio).Leer();
+        Assert.Equal(("{fecha} - {autor} - {título}", false, 3), (a.Nombre, a.SesionNavegador, a.ALaVez));
+        Assert.False(new Ajustes().SesionNavegador);
+    }
+
+    // ---------- Nombre de los archivos ----------
+
+    static readonly DatosNombre Pan = new("Horno", "Pan: ¿masa madre?", new(2026, 12, 20), "YouTube", "1080p", "abc", new(2026, 12, 25, 9, 5, 0));
+
+    [Theory]
+    [InlineData("{autor} - {título}", "Horno - Pan_ ¿masa madre_")]
+    [InlineData("Mis recetas, {titulo} [{calidad}] {RED}", "Mis recetas, Pan_ ¿masa madre_ [1080p] YouTube")]
+    [InlineData("{descargado} {hora} {fecha} {id}", "2026-12-25 09.05 2026-12-20 abc")]
+    [InlineData("a/b: {nada}", "a_b_ {nada}")]
+    [InlineData("  ", "Horno - Pan_ ¿masa madre_")]
+    public void El_nombre_mezcla_texto_y_datos(string plantilla, string esperado) => Assert.Equal(esperado, Plantilla.Nombre(plantilla, Pan));
+
+    [Theory]
+    [InlineData("{autor} - {título}", "Pan")]
+    [InlineData("{título} ({calidad}) - {id}", "Pan")]
+    [InlineData("{id} · {calidad} · {título} [{autor}]", "Pan")]
+    [InlineData("{red} - {autor} - {título}", "Vimeo - Pan")]
+    [InlineData("{autor}", "Sin título")]
+    public void Un_dato_que_falta_se_va_con_su_separador(string plantilla, string esperado) =>
+        Assert.Equal(esperado, Plantilla.Nombre(plantilla, new(null, "Pan", null, "Vimeo", "", "", DateTime.Now)));
+
+    [Fact]
+    public void Si_no_cabe_se_acorta_el_titulo_y_no_lo_que_va_detras()
+    {
+        string n = Plantilla.Nombre("{título} ({calidad}) mío", Pan with { Titulo = new string('a', 400) }, 80);
+        Assert.EndsWith("aaa (1080p) mío", n);
+        Assert.InRange(n.Length, 70, 80);
+        Assert.Equal("Horno - Pan", Plantilla.Nombre("{autor} - {título}", Pan with { Titulo = "Horno - Pan" }));
+        Assert.Null(Plantilla.Desconocido("{TÍTULO} {titulo} x"));
+        Assert.Equal("{canal}", Plantilla.Desconocido("{título} {canal}"));
+    }
+
+    // ---------- Colecciones ----------
+
+    [Fact]
+    public void Las_colecciones_agrupan_sin_mover_ni_borrar_nada()
+    {
+        long pan, sopa, recetas;
+        using (var h = new Historial(sitio))
+        {
+            (pan, sopa) = (h.Anadir(Nueva("Pan")).Id, h.Anadir(Nueva("Sopa", "Vimeo")).Id);
+            recetas = h.CrearColeccion("  Recetas   de casa ")!.Value;
+            Assert.Equal(recetas, h.CrearColeccion("RECETAS de casa")); // La misma, sin duplicarla.
+            Assert.Null(h.CrearColeccion("  "));
+            h.Meter(recetas, pan); h.Meter(recetas, pan); h.Meter(recetas, sopa);
+            h.CrearColeccion("Álbum");
+        }
+        using (var h = new Historial(sitio))
+        {
+            Assert.Equal([("Álbum", 0, 0L), ("Recetas de casa", 2, 200L)], h.Colecciones().Select(c => (c.Nombre, c.Cuantas, c.Bytes)));
+            Assert.Equal(["Sopa"], h.Buscar(red: "Vimeo", coleccion: recetas).Select(e => e.Titulo));
+            Assert.False(h.RenombrarColeccion(recetas, "album")); // Ya hay otra.
+            Assert.True(h.RenombrarColeccion(recetas, "Recetas"));
+            h.Sacar(recetas, sopa);
+            Assert.Equal([recetas], h.ColeccionesDe(pan));
+            h.Quitar(pan);
+            Assert.Equal(0, h.Colecciones()[1].Cuantas);
+            h.BorrarColeccion(recetas);
+            Assert.Single(h.Colecciones());
+            Assert.Single(h.Buscar());
+        }
+    }
+
+    [Fact]
+    public void Borrar_pregunta_y_lo_que_no_se_pueda_borrar_sigue_apuntado()
+    {
+        using var banco = new BancoDePruebas();
+        string Archivo(string n) { string f = Path.Combine(raiz, n); File.WriteAllText(f, "x"); return f; }
+        string a = Archivo("a.mp4"), b = Archivo("b.mp4"), c = Archivo("c.mp4");
+        foreach (var f in new[] { a, b, c }) banco.Servicios.Historial.Anadir(Nueva(Path.GetFileName(f), archivos: f));
+        var m = new ModeloHistorial(banco.Servicios, _ => { });
+        m.Refrescar();
+        m.ALaPapelera = f => { foreach (var x in f.Where(x => x != b)) File.Delete(x); };
+        m.Marcar(m.Entradas.Where(t => t.Titulo != "c.mp4"));
+        m.Borrar.Execute(null); // Sin confirmar no pasa nada.
+        Assert.True(File.Exists(a) && m.Entradas.Count == 3);
+        string? pregunta = null;
+        m.Confirmar = (titulo, texto, _) => { pregunta = titulo + texto; return true; };
+        m.Borrar.Execute(null);
+        Assert.Contains("2 descargas", pregunta);
+        Assert.Contains("Papelera", pregunta);
+        Assert.False(File.Exists(a));
+        Assert.Equal(["c.mp4", "b.mp4"], m.Entradas.Select(t => t.Titulo));
+        Assert.Contains("No se ha borrado todo", m.Aviso);
+        // Quitar del historial no toca el archivo.
+        m.Elegida = m.Entradas[0];
+        m.Quitar.Execute(null);
+        Assert.True(File.Exists(c));
+        Assert.Equal(["b.mp4"], banco.Servicios.Historial.Buscar().Select(e => e.Titulo));
+    }
+
+    [Fact]
+    public void El_historial_maneja_colecciones_con_varias_a_la_vez()
+    {
+        using var banco = new BancoDePruebas();
+        foreach (var t in new[] { "a", "b", "c" }) banco.Servicios.Historial.Anadir(Nueva(t));
+        var m = new ModeloHistorial(banco.Servicios, _ => { }) { PedirNombre = (_, _) => "Mías", Confirmar = (_, _, _) => true };
+        m.Refrescar();
+        Assert.False(m.HayColecciones);
+        m.Marcar(m.Entradas.Take(2));
+        m.MeterEnNueva();
+        var mias = m.Colecciones[1];
+        Assert.Equal("Mías (2)", mias.ToString());
+        Assert.True(m.Estan(mias.Id!.Value));
+        m.Coleccion = mias;
+        Assert.Equal(2, m.Entradas.Count);
+        Assert.Equal("En la colección Mías", m.DondeEsta);
+        m.Marcar(m.Entradas.ToArray());
+        m.Alternar(mias.Id.Value); // Estaban todas: se sacan.
+        Assert.Equal(("Esta colección está vacía", 0), (m.TituloVacio, m.Entradas.Count));
+        m.BorrarColeccion.Execute(null);
+        Assert.Equal((false, 3), (m.HayColecciones, m.Entradas.Count));
+    }
+
+    [Fact]
+    public void Se_guarda_dentro_del_programa_salvo_que_se_cambie()
+    {
+        using var s = new Servicios(sitio, carpetaNavegadores: raiz);
+        Assert.Equal(Path.Combine(sitio.Programa, "downloads"), s.Destino);
+        Assert.Equal($"{Path.GetFileName(sitio.Programa)} / downloads / X", s.Leer(s.DestinoDe("X")));
+        var m = new ModeloAjustes(s, () => new(s.Motores));
+        m.PlantillaNombre = "Mío {título}";
+        Assert.Equal(("Mío {título}", "A medida", ""), (s.Ajustes.Nombre, m.Modelo.Texto, m.ErrorNombre));
+        m.PlantillaNombre = "{titulo";
+        m.PlantillaNombre = "{canal}";
+        Assert.Contains("{canal}", m.ErrorNombre);
+        Assert.NotEqual("{canal}", s.Ajustes.Nombre);
+        m.Modelo = m.Modelos[1];
+        Assert.Equal(("{título}", ""), (s.Ajustes.Nombre, m.ErrorNombre));
     }
 
     [Fact]

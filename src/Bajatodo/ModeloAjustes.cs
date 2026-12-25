@@ -40,7 +40,13 @@ public sealed class FilaSesion : Observable
     public bool Siempre { get; set; }
     public bool Encontrada => Sesion == EstadoSesion.Disponible;
     public string Estado => Sesion == EstadoSesion.SinMirar ? "" : Encontrada ? "Sesión encontrada"
-        : Sesion == EstadoSesion.Posible ? "Hay cookies de esta web" : "Solo contenido público";
+        : Sesion switch
+        {
+            EstadoSesion.Posible => "Hay cookies de esta web",
+            EstadoSesion.Protegida => "Protegida por el navegador",
+            EstadoSesion.EnUso => "Sin mirar: navegador abierto",
+            _ => "Solo contenido público"
+        };
     public string TextoOlvidar => $"Se usa sin preguntar. Volver a preguntar en {Nombre}";
     public void Refrescar() => Avisar();
 }
@@ -68,13 +74,13 @@ public sealed class ModeloAjustes : Observable
         BuscarActualizaciones = new(() => _ = Comprobar());
         CambiarCarpeta = new(() => { if (ElegirCarpeta() is { } c) PonerCarpeta(c); });
         CarpetaNormal = new(() => PonerCarpeta(null));
-        CarpetaPrograma = new(() => PonerCarpeta(s.JuntoAlPrograma));
+        CarpetaWindows = new(() => PonerCarpeta(s.DescargasDeWindows));
     }
 
     public Orden BuscarActualizaciones { get; }
     public Orden CambiarCarpeta { get; }
     public Orden CarpetaNormal { get; }
-    public Orden CarpetaPrograma { get; }
+    public Orden CarpetaWindows { get; }
     /// <summary>La pone la ventana.</summary>
     public Func<string?> ElegirCarpeta { get; set; } = () => null;
 
@@ -94,8 +100,24 @@ public sealed class ModeloAjustes : Observable
     public Orden QuitarCookies { get; }
     /// <summary>La pone la ventana.</summary>
     public Func<string?> ElegirArchivo { get; set; } = () => null;
-    public bool SesionFirefox { get => s.Ajustes.SesionFirefox; set { s.Cambiar(a => a with { SesionFirefox = value }); _ = LeerSesiones(); } }
-    public string ArchivoCookies => s.Ajustes.ArchivoCookies is { } f ? $"Se usa «{System.IO.Path.GetFileName(f.Completa)}» en lugar de Firefox." : "";
+    public bool SesionNavegador { get => s.Ajustes.SesionNavegador; set { s.Cambiar(a => a with { SesionNavegador = value }); _ = LeerSesiones(); } }
+    public bool VerSesiones => SesionNavegador || s.UsaArchivo;
+    IReadOnlyList<Navegador> navegadores = [];
+    /// <summary>Los que hay instalados. Se elige solo si hay más de uno.</summary>
+    public IReadOnlyList<Navegador> Navegadores { get => navegadores; private set => Poner(ref navegadores, value); }
+    public bool VerNavegadores => SesionNavegador && !s.UsaArchivo && Navegadores.Count > 1;
+    Navegador? navegador;
+    public Navegador? Navegador
+    {
+        get => navegador;
+        set { if (value is null || value.Id == navegador?.Id) return; navegador = value; s.Cambiar(a => a with { Navegador = value.Id }); _ = LeerSesiones(); }
+    }
+    /// <summary>Por qué no se puede usar el navegador elegido, y qué hacer.</summary>
+    public string NotaNavegador => !SesionNavegador || s.UsaArchivo ? "" : Navegador is not { } n ? "No se ha encontrado ningún navegador compatible en este equipo."
+        : Sesiones.Any(f => f.Sesion == EstadoSesion.EnUso) ? $"{n} no deja mirar sus sesiones mientras está abierto. Ciérralo del todo y vuelve a entrar en Ajustes."
+        : Sesiones.Any(f => f.Sesion == EstadoSesion.Protegida) ? $"{n} cifra sus sesiones para que ningún otro programa las lea, y Bajatodo no se salta esa protección. Puedes usar Firefox, que sí lo permite, o exportar desde {n} un archivo de cookies y elegirlo aquí."
+        : "";
+    public string ArchivoCookies => s.Ajustes.ArchivoCookies is { } f ? $"Se usa «{System.IO.Path.GetFileName(f.Completa)}» en lugar del navegador." : "";
     public string TextoElegirCookies => s.UsaArchivo ? "Elegir otro archivo" : "Usar un archivo de cookies";
     string errorCookies = "";
     public string ErrorCookies { get => errorCookies; private set => Poner(ref errorCookies, value); }
@@ -104,7 +126,12 @@ public sealed class ModeloAjustes : Observable
     public async Task LeerSesiones()
     {
         int esta = ++lectura;
-        foreach (var p in new[] { nameof(SesionFirefox), nameof(ArchivoCookies), nameof(TextoElegirCookies) }) Avisar(p);
+        // Apagada, ni siquiera se mira qué navegadores hay.
+        IReadOnlyList<Navegador> hay = SesionNavegador ? await Task.Run(s.Sesiones.Instalados) : [];
+        if (esta != lectura) return;
+        if (!hay.Select(n => n.Id).SequenceEqual(Navegadores.Select(n => n.Id))) Navegadores = hay;
+        navegador = Navegadores.FirstOrDefault(n => n.Id == s.Ajustes.Navegador) ?? Navegadores.FirstOrDefault();
+        foreach (var p in new[] { nameof(SesionNavegador), nameof(VerSesiones), nameof(VerNavegadores), nameof(Navegador), nameof(ArchivoCookies), nameof(TextoElegirCookies) }) Avisar(p);
         var filas = Filas();
         if (!filas.Select(f => f.Nombre).SequenceEqual(Sesiones.Select(f => f.Nombre))) Sesiones = filas;
         var ajustes = s.Ajustes;
@@ -116,6 +143,7 @@ public sealed class ModeloAjustes : Observable
             Sesiones[i].Siempre = s.SiempreConSesion(Sesiones[i].Nombre);
             Sesiones[i].Refrescar();
         }
+        Avisar(nameof(NotaNavegador));
     }
 
     // ---------- Dónde y cómo se guarda ----------
@@ -128,14 +156,35 @@ public sealed class ModeloAjustes : Observable
         Avisar(nameof(Carpeta));
     }
 
-    public IReadOnlyList<Eleccion<NombreArchivo>> NombresArchivo { get; } =
-        [new("Autor - Título", Nucleo.NombreArchivo.AutorTitulo), new("Título", Nucleo.NombreArchivo.Titulo), new("Fecha - Autor - Título", Nucleo.NombreArchivo.FechaAutorTitulo)];
+    // Los modelos son un punto de partida; el nombre se termina de montar a mano.
+    public IReadOnlyList<Eleccion<string?>> Modelos { get; } = [new("Autor - Título", Plantilla.PorDefecto), new("Solo el título", "{título}"),
+        new("Fecha - Autor - Título", "{fecha} - {autor} - {título}"), new("Red - Título (calidad)", "{red} - {título} ({calidad})"), new("A medida", null)];
+    public Eleccion<string?> Modelo { get => Modelos.FirstOrDefault(m => m.Valor == PlantillaNombre) ?? Modelos[^1]; set { if (value?.Valor is { } v) PlantillaNombre = v; } }
+    public IReadOnlyList<DatoNombre> DatosNombre => Plantilla.Datos;
+    string? plantilla;
+    /// <summary>Se guarda según se escribe, salvo que esté a medias o mal.</summary>
+    public string PlantillaNombre
+    {
+        get => plantilla ?? s.Ajustes.Nombre;
+        set
+        {
+            plantilla = value;
+            if (ErrorNombre.Length == 0) s.Cambiar(a => a with { Nombre = value.Trim() });
+            foreach (var p in new[] { nameof(PlantillaNombre), nameof(Modelo), nameof(ErrorNombre), nameof(EjemploNombre) }) Avisar(p);
+        }
+    }
+    public string ErrorNombre => string.IsNullOrWhiteSpace(PlantillaNombre) ? "Escribe algo o pulsa un dato. Mientras tanto se usa el último nombre que valía."
+        : Plantilla.Desconocido(PlantillaNombre) is { } d ? $"No existe el dato {d}. Usa los botones de abajo para no equivocarte." : "";
+    public string EjemploNombre => ErrorNombre.Length > 0 ? "" : "Quedará así: " + Plantilla.Nombre(PlantillaNombre,
+        new("Horno Claudia", "Pan de masa madre", new(2026, 12, 20), "YouTube", "1080p", "dQw4w9WgXcQ", DateTime.Now)) + ".mp4";
+
+    public IReadOnlyList<Paleta> Temas => Bajatodo.Tema.Todos;
+    public Paleta Tema { get => Bajatodo.Tema.De(s.Ajustes.Tema); set { if (value != null && value.Nombre != s.Ajustes.Tema) { s.Cambiar(a => a with { Tema = value.Nombre }); Avisar(); } } }
     public IReadOnlyList<Eleccion<int>> Cantidades { get; } = [.. Enumerable.Range(1, 4).Select(n => new Eleccion<int>(n.ToString(), n))];
     public IReadOnlyList<Eleccion<int?>> Limites { get; } = [new("Sin límite", null), .. new int?[] { 10, 5, 2, 1 }.Select(n => new Eleccion<int?>($"{n} MB/s", n))];
     public IReadOnlyList<Eleccion<Aspecto>> Aspectos { get; } = [new("Oscuro", Nucleo.Aspecto.Oscuro), new("Claro", Nucleo.Aspecto.Claro), new("Como Windows", Nucleo.Aspecto.Windows)];
 
     static Eleccion<T> De<T>(IReadOnlyList<Eleccion<T>> l, T v) => l.FirstOrDefault(x => Equals(x.Valor, v)) ?? l[0];
-    public Eleccion<NombreArchivo> NombreArchivo { get => De(NombresArchivo, s.Ajustes.Nombre); set { if (value != null) s.Cambiar(a => a with { Nombre = value.Valor }); } }
     public Eleccion<int> ALaVez { get => De(Cantidades, s.Ajustes.ALaVez); set { if (value != null) s.Cambiar(a => a with { ALaVez = value.Valor }); } }
     public Eleccion<int?> Limite { get => De(Limites, s.Ajustes.LimiteMB); set { if (value != null) s.Cambiar(a => a with { LimiteMB = value.Valor }); } }
     public Eleccion<Aspecto> Aspecto { get => De(Aspectos, s.Ajustes.Aspecto); set { if (value != null) s.Cambiar(a => a with { Aspecto = value.Valor }); } }

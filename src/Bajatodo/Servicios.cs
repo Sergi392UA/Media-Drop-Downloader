@@ -10,7 +10,7 @@ public sealed class Servicios : IDisposable
     readonly string? destinoFijo;
     readonly string programa;
 
-    public Servicios(Ubicaciones sitio, string? destinoFijo = null, Func<Motores, Actualizador>? actualizador = null, string? carpetaFirefox = null, FrenoRedes? freno = null)
+    public Servicios(Ubicaciones sitio, string? destinoFijo = null, Func<Motores, Actualizador>? actualizador = null, string? carpetaNavegadores = null, FrenoRedes? freno = null)
     {
         this.destinoFijo = destinoFijo;
         programa = sitio.Programa;
@@ -18,7 +18,7 @@ public sealed class Servicios : IDisposable
         Ajustes = archivo.Leer();
         Motores = new(sitio, freno);
         Historial = new(sitio);
-        Sesiones = new(sitio, carpetaFirefox);
+        Sesiones = new(sitio, new(carpetaNavegadores));
         Registro = new(sitio);
         Actualizador = actualizador?.Invoke(Motores) ?? new(Motores);
     }
@@ -34,25 +34,33 @@ public sealed class Servicios : IDisposable
     public void Cambiar(Func<Ajustes, Ajustes> como)
     {
         Ajustes = como(Ajustes);
+        navegador = null;
         try { archivo.Guardar(Ajustes); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Registro.Anotar("No se han podido guardar los ajustes", e.Message); }
         CambioAjustes?.Invoke();
     }
 
-    public string PorDefecto => Path.Combine(Carpetas.Descargas(), "Bajatodo");
-    public string JuntoAlPrograma => Path.Combine(programa, "descargas");
+    /// <summary>Junto al programa: así todo va en la misma carpeta, también en un USB.</summary>
+    public string PorDefecto => Path.Combine(programa, "downloads");
+    public string DescargasDeWindows => Path.Combine(Carpetas.Descargas(), "Bajatodo");
+    /// <summary>Una carpeta escrita para leerla. Si está dentro del programa, empieza por la suya.</summary>
+    public string Leer(string ruta) => Textos.Ruta(ruta.StartsWith(programa + "\\", StringComparison.OrdinalIgnoreCase) ? Path.GetFileName(programa) + ruta[programa.Length..] : ruta);
     public string Destino => destinoFijo ?? Ajustes.Carpeta?.Resolver(programa) ?? PorDefecto;
     public string DestinoDe(string red) => Ajustes.SubcarpetaPorRed ? Path.Combine(Destino, Nombres.Seguro(red)) : Destino;
 
     /// <summary>Qué se sabe de la sesión en esa red y con qué se usaría.</summary>
     public (EstadoSesion Estado, Sesion? Origen) Sesion(Red red)
     {
+        navegador = null; // Puede que se haya instalado o quitado uno.
         var e = Sesiones.Estado(Ajustes, red);
         return (e, e is EstadoSesion.Disponible or EstadoSesion.Posible ? Sesiones.Origen(Ajustes) : null);
     }
 
     public bool UsaArchivo => Ajustes.ArchivoCookies != null;
-    public string TextoUsarSesion => UsaArchivo ? "Usar mi archivo de cookies" : "Usar mi sesión de Firefox";
+    public string TextoUsarSesion => UsaArchivo ? "Usar mi archivo de cookies" : $"Usar mi sesión de {NombreNavegador}";
+    string? navegador;
+    /// <summary>De dónde sale la sesión, para los mensajes. Null si es un archivo de cookies.</summary>
+    public string? NombreNavegador => UsaArchivo ? null : navegador ??= Sesiones.Elegido(Ajustes)?.Nombre ?? "tu navegador";
     public bool SiempreConSesion(string red) => Ajustes.RedesConSesion.Contains(red);
     public void PonerSiempre(string red, bool si) =>
         Cambiar(a => a with { RedesConSesion = [.. a.RedesConSesion.Where(r => r != red), .. si ? new[] { red } : []] });

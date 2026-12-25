@@ -152,7 +152,7 @@ public sealed class PruebasPantalla : IDisposable
     [Fact]
     public async Task Los_ajustes_de_nombre_y_subcarpeta_se_aplican()
     {
-        banco.Servicios.Cambiar(a => a with { Nombre = NombreArchivo.FechaAutorTitulo, SubcarpetaPorRed = false, LimiteMB = 5 });
+        banco.Servicios.Cambiar(a => a with { Nombre = "{fecha} - {autor} - {título}", SubcarpetaPorRed = false, LimiteMB = 5 });
         var m = Modelo("https://falso.test/ok");
         await m.Lanzar();
         m.Descargar.Execute(null);

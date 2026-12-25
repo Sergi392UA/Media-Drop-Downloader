@@ -72,6 +72,33 @@ public sealed class PruebasTeclado
         await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         RecorrerPantalla("lista", v.Pantalla.PLista, () => v.Pantalla.PLista.Vuelta.Focus(), 7);
 
+        // Los temas calculados y los del diseño, en claro y en oscuro, tienen que poder leerse.
+        paso = "temas";
+        var malos = new List<string>();
+        foreach (var t in Bajatodo.Tema.Todos) foreach (bool claro in new[] { false, true }) Contraste(t.Nombre, claro, malos);
+        Assert.True(malos.Count == 0, string.Join("\n", malos));
+
+        // El menú del botón derecho del historial.
+        paso = "menú";
+        p.EnHistorial = true;
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        var menu = new ContextMenu();
+        v.PHistorial.Rellenar(menu.Items, p.Historial.Elegida!);
+        Assert.Equal(["Abrir", "Ver en su carpeta", "Descargar en otro formato", "Añadir a una colección", "Copiar los archivos", "Copiar el enlace", "Ver la publicación en el navegador", "Quitar del historial, sin borrar", "Borrar los archivos"],
+            menu.Items.OfType<MenuItem>().Select(i => (i.Header as TextBlock)?.Text ?? (string)i.Header));
+        // Se abre con la tecla de menú, que sigue el mismo camino que el clic derecho: WPF no deja fingir dónde está el ratón.
+        var lista = v.PHistorial.Fotos;
+        bool TeclaMenu(UIElement en)
+        {
+            en.Focus();
+            InputManager.Current.ProcessInput(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(v), Environment.TickCount, Key.Apps) { RoutedEvent = Keyboard.KeyUpEvent });
+            bool abierto = lista.ContextMenu.IsOpen;
+            lista.ContextMenu.IsOpen = false;
+            return abierto;
+        }
+        Assert.True(TeclaMenu(Hijos(lista).OfType<ListBoxItem>().First()));
+        Assert.Equal(9, lista.ContextMenu.Items.OfType<MenuItem>().Count());
+
         // El aspecto claro tiene los mismos colores que el oscuro: si falta uno, el control se queda sin él.
         ResourceDictionary Tema(string t) => new() { Source = new Uri($"/Bajatodo;component/Temas/{t}.xaml", UriKind.Relative) };
         Assert.Equal(Tema("Oscuro").Keys.Cast<string>().Order(), Tema("Claro").Keys.Cast<string>().Order());
@@ -98,6 +125,7 @@ public sealed class PruebasTeclado
         }
         string Nombre(FrameworkElement f) => UIElementAutomationPeer.CreatePeerForElement(f)?.GetName() ?? "";
         string lista = cual + "\n" + string.Join("\n", vistos.Select(f => $"{f.GetType().Name}: {Nombre(f)}"));
+        Assert.All(vistos, f => Assert.True(FocoEntero(f), $"El marco del foco se corta en «{Nombre(f)}» ({cual})"));
         Assert.All(vistos, f => Assert.True(Nombre(f).Length > 0 || f is ListBoxItem, "Sin nombre:\n" + lista));
 
         // Todo botón, campo, casilla o desplegable visible tiene que haber salido en el recorrido.
@@ -106,6 +134,39 @@ public sealed class PruebasTeclado
         Assert.True(deben.Length >= minimo, lista);
         Assert.All(deben, c => Assert.True(vistos.Contains(c), $"No se llega a «{Nombre(c)}»:\n{lista}"));
         return vistos.OfType<ListBoxItem>().Count(x => x.IsSelected);
+    }
+
+    /// <summary>El marco del foco sobresale 4 puntos: a los lados no puede cortarlo ningún padre que recorte.</summary>
+    static bool FocoEntero(FrameworkElement f)
+    {
+        for (var o = VisualTreeHelper.GetParent(f); o != null; o = VisualTreeHelper.GetParent(o))
+            if (o is ScrollContentPresenter s && s.TemplatedParent is ScrollViewer && f.TransformToAncestor(s).TransformBounds(new(f.RenderSize)) is var r
+                && (r.Left < 3.9 || r.Right > s.ActualWidth - 3.9)) return false;
+        return true;
+    }
+
+    /// <summary>Contraste mínimo de las normas de accesibilidad: 4,5 para el texto y 3 para los marcos.</summary>
+    static void Contraste(string tema, bool claro, List<string> malos)
+    {
+        var d = Bajatodo.Tema.Colores(tema, claro);
+        Color[] De(string k) => d[k] is SolidColorBrush s ? [s.Color] : [.. ((GradientBrush)d[k]).GradientStops.Select(g => g.Color)];
+        static double Luz(Color c) { static double F(byte v) { double x = v / 255.0; return x <= .04045 ? x / 12.92 : Math.Pow((x + .055) / 1.055, 2.4); } return .2126 * F(c.R) + .7152 * F(c.G) + .0722 * F(c.B); }
+        // Un panel que deja ver el fondo se mira sobre cada color del gradiente.
+        Color[] Sobre(string k) => [.. De(k).SelectMany(c => c.A == 255 ? [c] : De("Ventana").Select(v => { double a = c.A / 255.0; byte M(byte x, byte y) => (byte)(x * a + y * (1 - a)); return Color.FromRgb(M(c.R, v.R), M(c.G, v.G), M(c.B, v.B)); }))];
+        void Mide(double minimo, string letra, params string[] fondos)
+        {
+            foreach (var f in fondos) foreach (var c in Sobre(f)) foreach (var l in De(letra))
+            {
+                double x = Luz(l), y = Luz(c), r = (Math.Max(x, y) + .05) / (Math.Min(x, y) + .05);
+                if (r < minimo) malos.Add($"{tema} {(claro ? "claro" : "oscuro")}: {letra} sobre {f} da {r:0.00} y hace falta {minimo}");
+            }
+        }
+        Mide(4.5, "Texto", "Ventana", "Panel", "Menu", "Campo", "Fondo", "Hueco", "Tarjeta", "TarjetaOn", "BotonFondo", "Seleccion", "Resalte", "Aviso");
+        Mide(4.5, "Texto2", "Ventana", "Panel", "Menu"); Mide(4.5, "Texto3", "Panel", "Hueco", "Tarjeta");
+        Mide(4.5, "Enlace", "Ventana", "Panel"); Mide(4.5, "AvisoLetra", "Aviso", "Ventana", "Panel"); Mide(4.5, "AvisoTexto", "AvisoBoton");
+        Mide(4.5, "AccionTexto", "Accion"); Mide(4.5, "Guia", "Campo"); Mide(4.5, "SeccionTexto", "Ventana"); Mide(4.5, "SeccionOnTexto", "Seleccion");
+        Mide(4.5, "TipoOnTexto", "TipoOn"); Mide(4.5, "ChipTexto", "Chip", "Seleccion"); Mide(4.5, "ChipOnTexto", "ChipOn");
+        Mide(3, "Marca", "Ventana", "Panel", "Menu");
     }
 
     static IEnumerable<DependencyObject> Hijos(DependencyObject o)

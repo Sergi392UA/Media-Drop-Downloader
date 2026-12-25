@@ -90,8 +90,8 @@
     </Border>
 
     <!-- Cuadrícula -->
-    <ScrollViewer x:Name="Deslizar" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-6,0,-14,0">
-      <StackPanel Margin="6,6,14,0">
+    <ScrollViewer x:Name="Deslizar" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-8,0,-14,0">
+      <StackPanel Margin="8,6,14,0">
         <ListBox x:Name="Cuadricula" Margin="-3,0" SelectionMode="Multiple" Style="{StaticResource ListaLimpia}" ItemContainerStyle="{StaticResource PiezaItem}" ItemsSource="{Binding Piezas}" AutomationProperties.Name="Publicaciones">
           <ListBox.ItemsPanel><ItemsPanelTemplate><b:Rejilla MinAncho="178" Hueco="8" Rellenar="True" /></ItemsPanelTemplate></ListBox.ItemsPanel>
         </ListBox>

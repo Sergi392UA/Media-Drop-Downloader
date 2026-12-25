@@ -48,23 +48,36 @@
       </Grid>
     </Grid>
 
-    <ListBox Grid.Row="1" Margin="0,18,0,8" Style="{StaticResource ListaLimpia}" ItemContainerStyle="{StaticResource ChipItem}" ItemsSource="{Binding Redes}" SelectedItem="{Binding Red}" AutomationProperties.Name="Filtrar por red" Visibility="{Binding HayRedes, Converter={StaticResource HayAlgo}}">
-      <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
-    </ListBox>
+    <StackPanel Grid.Row="1" Margin="0,18,0,8">
+      <ListBox Style="{StaticResource ListaLimpia}" ItemContainerStyle="{StaticResource ChipItem}" ItemsSource="{Binding Redes}" SelectedItem="{Binding Red}" AutomationProperties.Name="Filtrar por red" Visibility="{Binding HayRedes, Converter={StaticResource HayAlgo}}">
+        <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+      </ListBox>
+      <WrapPanel>
+        <TextBlock Text="Colecciones" FontSize="14" Foreground="{DynamicResource Texto2}" VerticalAlignment="Center" Margin="0,0,12,8" Visibility="{Binding HayColecciones, Converter={StaticResource HayAlgo}}" />
+        <ListBox Style="{StaticResource ListaLimpia}" ItemContainerStyle="{StaticResource ChipItem}" ItemsSource="{Binding Colecciones}" SelectedItem="{Binding Coleccion}" AutomationProperties.Name="Filtrar por colección" Visibility="{Binding HayColecciones, Converter={StaticResource HayAlgo}}">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ListBox.ItemsPanel>
+        </ListBox>
+        <Button Style="{StaticResource Llano}" MinHeight="38" Margin="-6,0,4,8" Content="Nueva colección" Command="{Binding NuevaColeccion}" />
+        <StackPanel Orientation="Horizontal" Visibility="{Binding EnColeccion, Converter={StaticResource HayAlgo}}">
+          <Button Style="{StaticResource Llano}" MinHeight="38" Margin="0,0,4,8" Content="Cambiar nombre" Command="{Binding RenombrarColeccion}" />
+          <Button Style="{StaticResource Llano}" MinHeight="38" Margin="0,0,0,8" Content="Deshacer colección" Command="{Binding BorrarColeccion}" ToolTip="No borra las descargas" />
+        </StackPanel>
+      </WrapPanel>
+      <TextBlock Text="{Binding Aviso, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Assertive" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="{Binding Aviso, Converter={StaticResource HayAlgo}}" />
+    </StackPanel>
 
     <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Margin="0,0,0,80" Visibility="{Binding Vacio, Converter={StaticResource HayAlgo}}">
       <TextBlock Text="{Binding TituloVacio}" FontSize="18" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" />
       <TextBlock Text="{Binding TextoVacio}" Foreground="{DynamicResource Texto3}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,8,0,0" />
     </StackPanel>
 
-    <ScrollViewer x:Name="Todo" Grid.Row="2" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="-6,0,-6,-6" Visibility="{Binding Vacio, Converter={StaticResource HayAlgo}, ConverterParameter=no}">
-      <Grid x:Name="Zonas">
+    <Grid x:Name="Zona" Grid.Row="2" Visibility="{Binding Vacio, Converter={StaticResource HayAlgo}, ConverterParameter=no}">
         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="20" /><ColumnDefinition x:Name="ColDetalle" Width="344" /></Grid.ColumnDefinitions>
         <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 
-        <ScrollViewer x:Name="Galeria" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-6,0,-14,0">
-          <StackPanel Margin="6,6,14,0">
-            <ListBox x:Name="Fotos" Margin="-3,0" Style="{StaticResource ListaLimpia}" ItemContainerStyle="{StaticResource FotoItem}" ItemsSource="{Binding Source={StaticResource PorDia}}" SelectedItem="{Binding Elegida}" IsSynchronizedWithCurrentItem="False" AutomationProperties.Name="Descargas">
+        <ScrollViewer x:Name="Galeria" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-8,0,-14,0">
+          <StackPanel Margin="8,6,14,0">
+            <ListBox x:Name="Fotos" SelectionMode="Extended" SelectionChanged="AlMarcar" ContextMenuOpening="AlAbrirMenu" MouseDoubleClick="AlDobleClic" PreviewKeyDown="AlTeclear" Margin="-3,0" Style="{StaticResource ListaLimpia}" ItemContainerStyle="{StaticResource FotoItem}" ItemsSource="{Binding Source={StaticResource PorDia}}" SelectedItem="{Binding Elegida}" IsSynchronizedWithCurrentItem="False" AutomationProperties.Name="Descargas">
               <ListBox.ItemsPanel><ItemsPanelTemplate><b:Rejilla MinAncho="202" Hueco="8" Rellenar="True" /></ItemsPanelTemplate></ListBox.ItemsPanel>
               <ListBox.GroupStyle>
                 <GroupStyle>
@@ -86,9 +99,19 @@
         </ScrollViewer>
 
         <Border x:Name="Detalle" Grid.Column="2" VerticalAlignment="Top" Background="{DynamicResource Panel}" CornerRadius="18" Padding="18" Margin="0,0,0,6" Visibility="{Binding HayElegida, Converter={StaticResource HayAlgo}}" AutomationProperties.Name="Detalle">
-          <ScrollViewer x:Name="DeslizarDetalle" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-6" Padding="6">
-          <StackPanel>
-            <Border Height="176" CornerRadius="12" Background="{DynamicResource Campo}" SizeChanged="AlMedir">
+          <ScrollViewer x:Name="DeslizarDetalle" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-12">
+          <Grid Margin="12">
+          <StackPanel Visibility="{Binding VariasElegidas, Converter={StaticResource HayAlgo}}">
+            <TextBlock Text="{Binding TextoVarias}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="Con Ctrl añades o quitas una; con Mayús, todas las que haya en medio." FontSize="14" Foreground="{DynamicResource Texto3}" TextWrapping="Wrap" Margin="0,4,0,0" />
+            <Button Style="{StaticResource Boton}" Background="Transparent" MinHeight="44" Margin="0,16,0,0" Content="Añadir a una colección" Click="AlPedirColeccion" />
+            <WrapPanel Margin="-6,12,0,-4">
+              <Button Style="{StaticResource Llano}" MinHeight="36" Margin="0,0,4,0" Content="Quitar del historial" Command="{Binding Quitar}" ToolTip="No borra los archivos" />
+              <Button Style="{StaticResource Llano}" MinHeight="36" Foreground="{DynamicResource AvisoLetra}" Content="Borrar los archivos" Command="{Binding Borrar}" ToolTip="Los manda a la Papelera" />
+            </WrapPanel>
+          </StackPanel>
+          <StackPanel Visibility="{Binding VariasElegidas, Converter={StaticResource HayAlgo}, ConverterParameter=no}">
+            <Border x:Name="Vista" Height="176" CornerRadius="12" Background="{DynamicResource Campo}" SizeChanged="AlMedir">
               <Grid>
                 <TextBlock Text="{Binding Elegida.E.Formato}" Foreground="{DynamicResource Texto3}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 <Image Source="{Binding Elegida.Imagen}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -110,16 +133,19 @@
             </Button>
             <StackPanel Visibility="{Binding Elegida.Falta, Converter={StaticResource HayAlgo}, ConverterParameter=no, FallbackValue=Collapsed}">
               <Button Style="{StaticResource Boton}" Background="Transparent" MinHeight="44" Margin="0,10,0,0" Content="Ver en su carpeta" Command="{Binding Ensenar}" />
-              <Button Style="{StaticResource Boton}" Background="Transparent" MinHeight="44" Margin="0,10,0,0" Content="Descargar en otro formato" Command="{Binding OtroFormato}" />
+              <Button Style="{StaticResource Boton}" Background="Transparent" MinHeight="44" Padding="8,0" Margin="0,10,0,0" Content="Descargar en otro formato" Command="{Binding OtroFormato}" />
             </StackPanel>
+            <Button Style="{StaticResource Boton}" Background="Transparent" MinHeight="44" Padding="8,0" Margin="0,10,0,0" Content="Añadir a una colección" Click="AlPedirColeccion" />
+            <TextBlock Text="{Binding DondeEsta}" FontSize="14" Foreground="{DynamicResource Texto3}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding DondeEsta, Converter={StaticResource HayAlgo}}" />
             <WrapPanel Margin="-6,12,0,-4">
               <Button Style="{StaticResource Llano}" MinHeight="36" Margin="0,0,4,0" Content="Copiar enlace" Command="{Binding CopiarEnlace}" />
-              <Button Style="{StaticResource Llano}" MinHeight="36" Content="Quitar del historial" Command="{Binding Quitar}" ToolTip="No borra el archivo" />
+              <Button Style="{StaticResource Llano}" MinHeight="36" Margin="0,0,4,0" Content="Quitar del historial" Command="{Binding Quitar}" ToolTip="No borra el archivo" />
+              <Button Style="{StaticResource Llano}" MinHeight="36" Foreground="{DynamicResource AvisoLetra}" Content="Borrar el archivo" Command="{Binding Borrar}" ToolTip="Lo manda a la Papelera" Visibility="{Binding Elegida.Falta, Converter={StaticResource HayAlgo}, ConverterParameter=no, FallbackValue=Collapsed}" />
             </WrapPanel>
           </StackPanel>
+          </Grid>
           </ScrollViewer>
         </Border>
-      </Grid>
-    </ScrollViewer>
+    </Grid>
   </Grid>
 </UserControl>

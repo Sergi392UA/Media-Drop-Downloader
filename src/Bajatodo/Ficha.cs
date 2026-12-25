@@ -26,10 +26,12 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
     // ---------- Estado ----------
     public bool Buscando => Busqueda is null;
     public bool Lista => Busqueda?.Mejor.Fallo == Fallo.Ninguno;
-    public Mensaje? Error => Busqueda is { Mejor.Fallo: not Fallo.Ninguno } b ? Fallos.Explicar(b.Mejor.Fallo, Red, Sesion, servicios.UsaArchivo) : null;
+    public Mensaje? Error => Busqueda is { Mejor.Fallo: not Fallo.Ninguno } b ? Fallos.Explicar(b.Mejor.Fallo, Red, Sesion, servicios.NombreNavegador) : null;
     public string Detalle => Busqueda is null ? "" : string.Join("\n", Busqueda.Intentos.Select(i => $"[{i.Motor}] {i.Fallo}: {i.Detalle}"));
     public EstadoSesion Sesion { get; private set; }
     public bool SeOfreceSesion => Error?.Remedio == Remedio.UsarSesion && Sesion is EstadoSesion.Disponible or EstadoSesion.Posible;
+    /// <summary>Lo que falta se arregla en Ajustes: activar la sesión o elegir otro navegador.</summary>
+    public bool SeArreglaEnAjustes => Error != null && Sesion is EstadoSesion.Apagada or EstadoSesion.Protegida;
     public string TextoUsarSesion => servicios.TextoUsarSesion;
     /// <summary>«Usar siempre en esta red». Se guarda al pulsar el botón, no al marcar la casilla.</summary>
     public bool Siempre { get; set; }

@@ -10,7 +10,9 @@ param([switch]$SinPruebas)
 $ErrorActionPreference = 'Stop'
 $raiz = $PSScriptRoot
 $salida = Join-Path $raiz 'publicado'
-$carpeta = Join-Path $salida 'Bajatodo'
+# Se monta en «artifacts», que es solo de los guiones: en «publicado» puede haber cosas de quien lo usa.
+$carpeta = Join-Path $raiz 'artifacts\paquete\Bajatodo'
+[void](New-Item -ItemType Directory -Force $salida)
 $bin = Join-Path $raiz 'motores\bin'
 
 function Invoke-Dotnet {

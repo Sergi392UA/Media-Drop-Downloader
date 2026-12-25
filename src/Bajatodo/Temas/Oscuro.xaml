@@ -2,6 +2,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <!-- Colores de la especificación, apartado 6. -->
   <SolidColorBrush x:Key="Fondo" Color="#0F1F24" />
+  <!-- En los demás temas estos tres son gradientes u opacos: ver Tema.cs. -->
+  <SolidColorBrush x:Key="Ventana" Color="#0F1F24" />
+  <SolidColorBrush x:Key="Menu" Color="#172B32" />
+  <SolidColorBrush x:Key="Barra" Color="#8FD0E6" />
   <SolidColorBrush x:Key="Panel" Color="#172B32" />
   <SolidColorBrush x:Key="Campo" Color="#0A171B" />
   <SolidColorBrush x:Key="Seleccion" Color="#23404A" />

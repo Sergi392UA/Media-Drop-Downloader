@@ -1,0 +1,16 @@
+<Window x:Class="Bajatodo.Dialogo" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="470" SizeToContent="Height" ResizeMode="NoResize" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Foreground="{DynamicResource Texto}" FontFamily="{StaticResource Letra}" FontSize="15" UseLayoutRounding="True">
+  <Border Background="{DynamicResource Menu}" BorderBrush="{DynamicResource Borde}" BorderThickness="1" CornerRadius="18" Padding="24,22">
+    <StackPanel>
+      <TextBlock x:Name="Encabezado" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" MaxHeight="110" TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="Level1" />
+      <TextBlock x:Name="Explicacion" Foreground="{DynamicResource Texto2}" TextWrapping="Wrap" Margin="0,8,0,0" />
+      <TextBox x:Name="Caja" Height="46" Margin="0,16,0,0" Padding="12,0" MaxLength="60" Visibility="Collapsed" TextChanged="AlEscribir" />
+      <WrapPanel HorizontalAlignment="Right" Margin="0,22,0,0">
+        <Button x:Name="No" Style="{StaticResource Boton}" Background="Transparent" MinHeight="44" Margin="0,0,10,0" Content="Cancelar" IsCancel="True" />
+        <Button x:Name="Si" Style="{StaticResource Principal}" MinHeight="44" FontSize="15" IsDefault="True" Click="AlAceptar" />
+      </WrapPanel>
+    </StackPanel>
+  </Border>
+</Window>

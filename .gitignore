@@ -13,6 +13,7 @@ motores/
 # Datos personales y descargas: nunca al repositorio
 datos/
 descargas/
+downloads/
 *cookies*.txt
 cookies.sqlite*
 

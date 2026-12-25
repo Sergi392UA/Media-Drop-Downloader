@@ -21,7 +21,7 @@ public partial class App : Application
             Avisar("Algo ha fallado, pero puedes seguir usando la aplicación.\n\n" + Fallos.Limpiar(x.Exception.Message));
         };
 
-        // «--destino», «--datos» y «--firefox» (perfiles), con una carpeta, sirven para probar sin tocar las de verdad.
+        // «--destino», «--datos» y «--navegadores» (con «firefox», «brave»... dentro), con una carpeta, sirven para probar sin tocar las de verdad.
         string? Opcion(string n) => Array.IndexOf(e.Args, n) is >= 0 and var i && i + 1 < e.Args.Length ? Path.GetFullPath(e.Args[i + 1]) : null;
         var sitio = Ubicaciones.Buscar(); // Programa ya ha comprobado que está.
         if (Opcion("--datos") is { } d) sitio = sitio with { Datos = d };
@@ -34,10 +34,10 @@ public partial class App : Application
         }
         CarpetaTemporal.LimpiarRestos(sitio.Temporal);
 
-        servicios = new(sitio, Opcion("--destino"), carpetaFirefox: Opcion("--firefox"));
-        Tema.Poner(servicios.Ajustes.Aspecto);
-        servicios.CambioAjustes += () => Tema.Poner(servicios.Ajustes.Aspecto);
-        SystemEvents.UserPreferenceChanged += (_, x) => { if (x.Category == UserPreferenceCategory.General) Dispatcher.InvokeAsync(() => Tema.Poner(servicios.Ajustes.Aspecto)); };
+        servicios = new(sitio, Opcion("--destino"), carpetaNavegadores: Opcion("--navegadores"));
+        Tema.Poner(servicios.Ajustes);
+        servicios.CambioAjustes += () => Tema.Poner(servicios.Ajustes);
+        SystemEvents.UserPreferenceChanged += (_, x) => { if (x.Category == UserPreferenceCategory.General) Dispatcher.InvokeAsync(() => Tema.Poner(servicios.Ajustes)); };
         var modelo = new ModeloPrincipal(servicios, Carpetas.LeerPortapapeles);
         new VentanaPrincipal(modelo).Show();
         if (servicios.Historial.Recuperado) Avisar("El historial estaba estropeado y se ha empezado uno nuevo. El anterior se conserva en la carpeta «datos». Tus archivos no se han tocado.");

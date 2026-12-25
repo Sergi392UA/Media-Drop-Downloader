@@ -25,7 +25,7 @@ public partial class PantallaDescargar : UserControl
     void Colocar(bool estrecha)
     {
         Todo.VerticalScrollBarVisibility = estrecha ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
-        Contenido.Margin = new Thickness(0, 0, estrecha ? 14 : 0, 0);
+        Contenido.Margin = new Thickness(6, 6, estrecha ? 20 : 6, 6);
         Grid.SetColumnSpan(Izquierda, estrecha ? 3 : 1);
         Grid.SetColumn(Derecha, estrecha ? 0 : 2);
         Grid.SetColumnSpan(Derecha, estrecha ? 3 : 1);

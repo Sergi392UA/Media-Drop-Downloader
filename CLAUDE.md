@@ -20,7 +20,8 @@ externos.
 - Comprobar en la documentación actual las opciones de yt-dlp y gallery-dl.
 - Hablar en español y explicar los términos técnicos.
 - Hechas la 0 (motores), la 1 (núcleo), la 2 (pantalla Descargar y cola), la 3 (Historial y Ajustes), la 4
-  (sesión de Firefox y cookies), la 5 (listas, perfiles, historias y directos) y la 6 (ZIP portable).
+  (sesión de Firefox y cookies), la 5 (listas, perfiles, historias y directos) y la 6 (ZIP portable). La 1.1 añade
+  otros navegadores, borrar, colecciones, temas y nombres a medida.
 
 ## Núcleo (`src/Bajatodo.Nucleo`)
 
@@ -44,18 +45,19 @@ dotnet run --project src/Bajatodo.Consola -- descargar "<enlace>" [carpeta]
 dotnet run --project src/Bajatodo.Consola -- probar <lista.txt> [carpeta]
 dotnet run --project src/Bajatodo -- --destino C:\pruebas          # la ventana, sin tocar Descargas
 dotnet run --project src/Bajatodo -- --datos C:\pruebas\datos      # con otros ajustes e historial
-dotnet run --project src/Bajatodo -- --firefox C:\pruebas\perfiles # sin mirar el Firefox de verdad
+dotnet run --project src/Bajatodo -- --navegadores C:\pruebas\nav # sin mirar los de verdad
 powershell -ExecutionPolicy Bypass -File publicar.ps1              # pruebas y ZIP, en publicado/
 ```
 
 ## Paquete portable
 
+- Los guiones solo borran dentro de `artifacts/`. En `publicado/` no: ahí la persona guarda y abre cosas suyas.
 - `publicar.ps1` crea `publicado/Bajatodo-<versión>-win-x64.zip` y su `.sha256`. La versión está en
   `Directory.Build.props`. Los textos del paquete están en `portable/`. El `.ps1` va en UTF-8 con BOM: PowerShell 5.1
   estropea las tildes sin él.
 - Un solo `.exe` con .NET dentro y cinco `.dll` de WPF al lado. No meterlas dentro: Windows las extraería en TEMP.
 - `Programa.Main` comprueba que esté todo antes de tocar WPF: abierto desde dentro del ZIP, WPF se cierra sin avisar.
-- `pruebas/limpio/probar.ps1` prueba el ZIP en Windows Sandbox y deja informe e imágenes en `publicado/limpio/resultados`.
+- `pruebas/limpio/probar.ps1` prueba el ZIP en Windows Sandbox y deja informe e imágenes en `artifacts/limpio/resultados`.
   `dentro.ps1` es lo que se ejecuta allí. Tarda unos dos minutos y pasa entera (25-12-2026).
 - Para probar el ZIP: arrancarlo con `UseShellExecute = false`. Con la marca de internet y desde el Explorador sale SmartScreen.
 
@@ -71,6 +73,9 @@ Resultados por red: `docs/compatibilidad.md`.
   `ModeloPrincipal` las une. Los ajustes se cambian siempre con `Servicios.Cambiar`, que guarda y avisa.
 - Colores: `Temas/Oscuro.xaml` y `Temas/Claro.xaml`, con las mismas claves (lo comprueba una prueba). Usarlos
   con `DynamicResource`; con `StaticResource` no cambian al elegir otro aspecto.
+- Los demás temas salen de esos dos cambiando el tono (`Tema.Colores`). `PruebasTeclado` comprueba el contraste de todos.
+- No poner `Padding` a un `ScrollViewer`: recorta el marco del foco. Va como `Margin` del contenido (hay prueba).
+- `Dialogo` pregunta o pide un nombre con los colores de la app. Los modelos lo usan por `Confirmar` y `PedirNombre`.
 - No crear `App` en las pruebas: ejecuta el arranque y abre otra ventana.
 - La letra se toma de `src/Bajatodo/Fuentes/*.ttf`; si no está, se usa Segoe UI.
 
@@ -90,6 +95,10 @@ Resultados por red: `docs/compatibilidad.md`.
 
 - Orden fijo en `Ficha.Buscar`: primero sin sesión; con ella solo si la red la exige y el usuario acepta o marcó
   «siempre». `Busqueda.Sesion` lleva la misma a la descarga. `TarjetaCola` hace lo mismo si la piden al descargar.
+- Apagada de fábrica (`Ajustes.SesionNavegador`). `Navegadores.Instalados` da los que hay; con `--navegadores`, cada uno está
+  en una subcarpeta con su id (`firefox`, `brave`, `edge`...).
+- Chromium: `v10` se puede leer, `v20` está atado al navegador (`EstadoSesion.Protegida`): no saltárselo. Con el navegador
+  abierto el archivo está bloqueado (`EnUso`).
 - `Sesiones` dice si existe la cookie de sesión (`sesion` en `redes.json`), sin pedir nunca la columna `value`.
 - `Sesion.Argumentos` da al motor una copia temporal con solo las cookies de esa red. Los motores no leen
   `cookies.sqlite-wal`, donde Firefox abierto guarda lo último: no pasarles nunca el perfil original.
@@ -100,6 +109,9 @@ Resultados por red: `docs/compatibilidad.md`.
 
 - `ajustes.json` se escribe en otro archivo y se cambia de golpe. `historial.db` usa el SQLite de Windows
   (`winsqlite3.dll`, en `Sqlite.cs`), sin bibliotecas añadidas. Si uno está estropeado se aparta, no se borra.
+- `Plantilla` monta el nombre de archivo con texto y datos. Las colecciones están en `historial.db` y no mueven archivos.
+- Borrar manda a la Papelera solo lo apuntado en el historial, y lo que siga en disco no se quita de la lista.
+- Sin otra carpeta elegida, se guarda en `downloads`, junto al programa.
 - `RutaGuardada` guarda la ruta completa y la relativa al programa, para el USB y para mover la carpeta.
 - `Actualizador`: solo sitios oficiales, SHA-256 obligatorio, prueba el programa nuevo antes de ponerlo y deja el
   anterior en `bin/anterior`. Una vez al día se pregunta si hay versiones nuevas; nunca se instalan solas.

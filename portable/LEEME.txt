@@ -26,13 +26,12 @@ QUÉ HAY EN LA CARPETA
   bin             Los programas que descargan y convierten.
   licencias       Las licencias de esos programas y de la letra.
   datos           Tus ajustes, tu historial y las miniaturas. Se crea sola.
-
-Las descargas van a tu carpeta Descargas, dentro de «Bajatodo». Se cambia en
-Ajustes.
+  downloads       Lo que descargas. Se crea sola y se puede cambiar en Ajustes.
 
 Para llevártela a otro equipo, cierra la aplicación y copia la carpeta entera.
 Para pasar a una versión nueva, extrae el ZIP nuevo encima: tus datos se quedan.
-Para quitarla, borra la carpeta. No deja nada instalado.
+Para quitarla, borra la carpeta. No deja nada instalado. Antes saca de «downloads» lo
+que quieras conservar: al borrar la carpeta se borra también.
 
 
 PERMISOS
@@ -49,8 +48,10 @@ PRIVACIDAD
 
 - No envía estadísticas ni datos tuyos. Se conecta a la red del enlace que pegas y,
   para ver si hay versiones nuevas, a las páginas oficiales de los programas de «bin».
-- Nunca pide contraseñas. Si usas tu sesión de Firefox, se lee en el momento y no
-  se guarda en los ajustes, el historial ni el registro.
+- Nunca pide contraseñas. La sesión del navegador viene desactivada. Si la activas
+  en Ajustes, se lee en el momento y no se guarda en los ajustes, el historial ni el
+  registro. Chrome, Edge y Brave protegen sus sesiones y casi nunca se podrán usar:
+  Firefox sí lo permite.
 - La carpeta «datos» contiene tu historial. No la compartas si no quieres que se vea.
 
 

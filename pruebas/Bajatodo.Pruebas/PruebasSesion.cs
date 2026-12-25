@@ -2,10 +2,11 @@ using Bajatodo.Nucleo;
 
 namespace Bajatodo.Pruebas;
 
-/// <summary>Sesión de Firefox y archivo de cookies, con un perfil inventado.</summary>
+/// <summary>Sesión del navegador y archivo de cookies, con perfiles inventados.</summary>
 public sealed class PruebasSesion : IDisposable
 {
     readonly BancoDePruebas banco = new();
+    public PruebasSesion() => banco.Servicios.Cambiar(a => a with { SesionNavegador = true }); // De fábrica está apagada.
     public void Dispose() => banco.Dispose();
     static readonly long Dentro = DateTimeOffset.UtcNow.AddDays(9).ToUnixTimeSeconds();
     static Red Red(string enlace) => Redes.Identificar(new(enlace));
@@ -63,9 +64,9 @@ public sealed class PruebasSesion : IDisposable
         Perfil("viejo", false, (".instagram.com", "sessionid", Dentro)).Dispose();
         File.SetLastWriteTimeUtc(Path.Combine(banco.Firefox, "viejo", "cookies.sqlite"), DateTime.UtcNow.AddDays(-3));
         Perfil("nuevo", false).Dispose();
-        Assert.EndsWith("nuevo", banco.Servicios.Sesiones.Perfil());
+        Assert.EndsWith("nuevo", banco.Servicios.Sesiones.Elegido(banco.Servicios.Ajustes)!.Perfil());
         Assert.Equal(EstadoSesion.NoHay, Estado(Instagram));
-        banco.Servicios.Cambiar(a => a with { SesionFirefox = false });
+        banco.Servicios.Cambiar(a => a with { SesionNavegador = false });
         Assert.Equal(EstadoSesion.Apagada, Estado(Instagram));
         Assert.Null(banco.Servicios.Sesiones.Origen(banco.Servicios.Ajustes));
     }
@@ -76,6 +77,84 @@ public sealed class PruebasSesion : IDisposable
         Directory.CreateDirectory(Path.Combine(banco.Firefox, "a"));
         File.WriteAllText(Path.Combine(banco.Firefox, "a", "cookies.sqlite"), new string('x', 3000));
         Assert.Equal(EstadoSesion.NoHay, Estado(Instagram));
+    }
+
+    // ---------- Navegadores como Chrome ----------
+
+    /// <summary>Como la base de Chromium. El prefijo dice con qué está cifrada: v10 se puede usar y v20 está atada al navegador.</summary>
+    void Chromium(string id, string perfil, params (string Dominio, string Nombre, string Cifrado, long Caduca)[] cookies)
+    {
+        string raiz = Path.Combine(banco.Navegadores, id), red = Directory.CreateDirectory(Path.Combine(raiz, perfil, "Network")).FullName;
+        File.WriteAllText(Path.Combine(raiz, "Local State"), """{"os_crypt":{"encrypted_key":"CLAVE"},"profile":{"info_cache":{"Default":{"user_name":"persona@correo.es"}}}}""");
+        using var db = new Sqlite(Path.Combine(red, "Cookies"));
+        db.Hacer("CREATE TABLE cookies(host_key TEXT, name TEXT, value TEXT, encrypted_value BLOB, expires_utc INTEGER)");
+        foreach (var c in cookies) db.Hacer("INSERT INTO cookies VALUES(?, ?, '', CAST(? AS BLOB), ?)", c.Dominio, c.Nombre, c.Cifrado + "SECRETO", c.Caduca == 0 ? 0 : (c.Caduca + 11644473600) * 1000000);
+    }
+
+    [Fact]
+    public async Task Se_elige_entre_los_navegadores_que_haya()
+    {
+        Perfil("a", false, (".instagram.com", "sessionid", Dentro)).Dispose();
+        Chromium("brave", "Default", (".x.com", "auth_token", "v10", Dentro), (".instagram.com", "sessionid", "v10", 100));
+        Chromium("chrome", "Profile 2", (".x.com", "auth_token", "v20", Dentro));
+        var a = new ModeloAjustes(banco.Servicios, () => new(banco.Motores));
+        await a.LeerSesiones();
+        Assert.Equal(["Firefox", "Brave", "Chrome"], a.Navegadores.Select(n => n.Nombre));
+        Assert.True(a.VerNavegadores);
+        Assert.Equal("Firefox", a.Navegador!.Nombre);
+        Assert.Equal((EstadoSesion.Disponible, EstadoSesion.NoHay), (Estado(Instagram), Estado(X)));
+        a.Navegador = a.Navegadores[1];
+        await a.LeerSesiones();
+        Assert.Equal((EstadoSesion.NoHay, EstadoSesion.Disponible), (Estado(Instagram), Estado(X))); // La de Instagram está caducada.
+        Assert.Equal(("Usar mi sesión de Brave", ""), (banco.Servicios.TextoUsarSesion, a.NotaNavegador));
+        a.Navegador = a.Navegadores[2];
+        await a.LeerSesiones();
+        Assert.Equal((EstadoSesion.NoHay, EstadoSesion.Protegida), (Estado(Instagram), Estado(X)));
+        Assert.Contains("Chrome cifra sus sesiones", a.NotaNavegador);
+        // Si se desinstala el elegido, se usa el primero que quede.
+        Directory.Delete(Path.Combine(banco.Navegadores, "chrome"), true);
+        Assert.Equal(EstadoSesion.Disponible, Estado(Instagram));
+        a.SesionNavegador = false;
+        Assert.Equal((EstadoSesion.Apagada, false), (Estado(Instagram), a.VerNavegadores));
+        await a.LeerSesiones();
+        Assert.Empty(a.Navegadores);
+    }
+
+    [Fact]
+    public async Task De_un_Chromium_el_motor_recibe_solo_lo_de_esa_red_y_no_datos_de_la_cuenta()
+    {
+        Chromium("brave", "Default", (".falso.test", "mia", "v10", Dentro), (".banco.es", "ajena", "v10", Dentro));
+        var origen = banco.Servicios.Sesiones.Origen(banco.Servicios.Ajustes)!;
+        string copia = Directory.CreateDirectory(Path.Combine(banco.Datos, "copia")).FullName;
+        foreach (var motor in new[] { "yt-dlp", "gallery-dl" })
+        {
+            Directory.Delete(copia, true); Directory.CreateDirectory(copia);
+            Assert.Equal(["--cookies-from-browser", "chrome:" + Path.Combine(copia, "Default")], origen.Argumentos(motor, Falsa, copia));
+        }
+        Assert.Equal("""{"os_crypt":{"encrypted_key":"CLAVE"}}""", File.ReadAllText(Path.Combine(copia, "Local State")));
+        Assert.DoesNotContain("ajena", File.ReadAllText(Path.Combine(copia, "Default", "Cookies"))); // Ni en los huecos del archivo.
+        var b = await banco.Motores.Buscar(new("https://falso.test/sesion"), default, origen);
+        Assert.Equal(Fallo.Ninguno, b.Mejor.Fallo);
+        using var recibida = Sqlite.SoloLeer(Path.Combine(banco.Bin, "recibida.sqlite"));
+        Assert.Equal(["mia"], recibida.Pedir("SELECT name FROM cookies", f => f.Texto(0)));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(banco.Datos, "tmp")));
+    }
+
+    [Fact]
+    public async Task Si_el_navegador_protege_la_sesion_o_esta_abierto_se_explica_y_no_se_intenta()
+    {
+        Chromium("edge", "Default", (".falso.test", "algo", "v20", Dentro));
+        var m = new ModeloDescargar(banco.Servicios, () => "https://falso.test/sesion");
+        await m.Lanzar();
+        Assert.Equal((EstadoSesion.Protegida, false, true), (m.Actual!.Sesion, m.Actual.SeOfreceSesion, m.Actual.SeArreglaEnAjustes));
+        Assert.Contains("Edge la protege", m.Actual.Error!.QueHacer);
+        using (new FileStream(Path.Combine(banco.Navegadores, "edge", "Default", "Network", "Cookies"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            await m.Lanzar();
+            Assert.Equal(EstadoSesion.EnUso, m.Actual!.Sesion);
+            Assert.Contains("Ciérralo", m.Actual.Error!.QueHacer);
+        }
+        Assert.All(Llamadas(), l => Assert.DoesNotContain("--cookies", l));
     }
 
     // ---------- Archivo de cookies ----------
@@ -107,7 +186,7 @@ public sealed class PruebasSesion : IDisposable
         Directory.CreateDirectory(banco.Datos);
         File.WriteAllText(malo, "[{\"name\":\"json\"}]");
         Assert.False(banco.Servicios.PonerArchivoCookies(malo));
-        var b = await banco.Motores.Buscar(new("https://falso.test/sesion"), default, new Sesion(malo + ".no", true));
+        var b = await banco.Motores.Buscar(new("https://falso.test/sesion"), default, new Sesion(malo + ".no", null));
         Assert.Equal(Fallo.CookiesIlegibles, b.Mejor.Fallo);
         Assert.Empty(Llamadas());
     }
@@ -167,10 +246,10 @@ public sealed class PruebasSesion : IDisposable
         await m.Lanzar();
         Assert.False(m.Actual!.SeOfreceSesion);
         Assert.Contains("No hay ninguna sesión", m.Actual.Error!.QueHacer);
-        banco.Servicios.Cambiar(a => a with { SesionFirefox = false });
+        banco.Servicios.Cambiar(a => a with { SesionNavegador = false });
         await m.Lanzar();
-        Assert.Contains("Activa la sesión", m.Actual!.Error!.QueHacer);
-        banco.Servicios.Cambiar(a => a with { SesionFirefox = true });
+        Assert.Contains("activa la sesión", m.Actual!.Error!.QueHacer);
+        banco.Servicios.Cambiar(a => a with { SesionNavegador = true });
         Perfil("a", false, (".falso.test", "algo", Dentro)).Dispose();
         await m.Lanzar();
         Assert.True(m.Actual!.SeOfreceSesion);
@@ -209,7 +288,7 @@ public sealed class PruebasSesion : IDisposable
         Assert.Equal(["yt-dlp", "gallery-dl"], Reddit.MotoresConSesion);
         Perfil("a", false).Dispose();
         string copia = Directory.CreateDirectory(Path.Combine(banco.Datos, "copia")).FullName;
-        Assert.Equal(["--cookies-from-browser", $"firefox/reddit.com:{copia}::all"], new Sesion(Path.Combine(banco.Firefox, "a"), false).Argumentos("gallery-dl", Reddit, copia));
+        Assert.Equal(["--cookies-from-browser", $"firefox/reddit.com:{copia}::all"], new Sesion(Path.Combine(banco.Firefox, "a"), banco.Servicios.Sesiones.Instalados()[0]).Argumentos("gallery-dl", Reddit, copia));
     }
 
     /// <summary>Los motores no leen el archivo -wal, donde Firefox abierto guarda lo último.</summary>
@@ -267,7 +346,7 @@ public sealed class PruebasSesion : IDisposable
         Assert.Equal((false, true), (a.Sesiones[0].Encontrada, a.Sesiones[1].Encontrada));
         Assert.Contains("mis cookies.txt", a.ArchivoCookies);
         a.QuitarCookies.Execute(null);
-        a.SesionFirefox = false;
+        a.SesionNavegador = false;
         await a.LeerSesiones();
         Assert.All(a.Sesiones, f => Assert.False(f.Encontrada));
     }

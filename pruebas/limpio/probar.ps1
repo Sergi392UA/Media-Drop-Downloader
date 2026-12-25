@@ -8,17 +8,18 @@ Al Sandbox solo se le enseñan dos carpetas: una con el ZIP y el guion, de solo 
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path "$env:SystemRoot\System32\WindowsSandbox.exe")) { throw 'Windows Sandbox no está activado, o falta reiniciar.' }
 $publicado = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'publicado'
+$limpio = Join-Path (Split-Path $publicado) 'artifacts\limpio' # Solo de este guion: se vacía cada vez.
 $zip = Get-ChildItem $publicado -Filter 'Bajatodo-*.zip' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
 if (-not $zip) { throw 'No hay ningún ZIP en «publicado». Ejecuta antes publicar.ps1.' }
 
-$entrada = (New-Item -ItemType Directory -Force (Join-Path $publicado 'limpio\entrada')).FullName
-$resultados = (New-Item -ItemType Directory -Force (Join-Path $publicado 'limpio\resultados')).FullName
+$entrada = (New-Item -ItemType Directory -Force (Join-Path $limpio 'entrada')).FullName
+$resultados = (New-Item -ItemType Directory -Force (Join-Path $limpio 'resultados')).FullName
 Get-ChildItem $entrada, $resultados -File | Remove-Item
 Copy-Item $zip.FullName (Join-Path $entrada 'Bajatodo.zip')
 Copy-Item (Join-Path $PSScriptRoot 'dentro.ps1') $entrada
 
 $x = { param($t) [Security.SecurityElement]::Escape($t) }
-$wsb = Join-Path $publicado 'limpio\prueba.wsb'
+$wsb = Join-Path $limpio 'prueba.wsb'
 [IO.File]::WriteAllText($wsb, @"
 <Configuration>
   <Networking>Enable</Networking>

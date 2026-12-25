@@ -9,8 +9,9 @@ public sealed class BancoDePruebas : IDisposable
     public Motores Motores { get; }
     public string Destino => Path.Combine(raiz, "destino");
     public string Bin => Path.Combine(raiz, "bin");
-    /// <summary>Perfiles inventados: las pruebas nunca miran el Firefox de quien las ejecuta.</summary>
-    public string Firefox => Path.Combine(raiz, "firefox");
+    /// <summary>Navegadores inventados: las pruebas nunca miran los de quien las ejecuta.</summary>
+    public string Navegadores => Path.Combine(raiz, "navegadores");
+    public string Firefox => Path.Combine(Navegadores, "firefox");
     public string Datos => Path.Combine(raiz, "datos");
 
     public BancoDePruebas()
@@ -27,7 +28,7 @@ public sealed class BancoDePruebas : IDisposable
 
     Servicios? servicios;
     /// <summary>Lo que usan las pantallas. Se crea la primera vez que se pide.</summary>
-    public Servicios Servicios => servicios ??= new(new Ubicaciones(Bin, Datos), Destino, carpetaFirefox: Firefox, freno: SinPausas());
+    public Servicios Servicios => servicios ??= new(new Ubicaciones(Bin, Datos), Destino, carpetaNavegadores: Navegadores, freno: SinPausas());
     static FrenoRedes SinPausas() => new(pausa: TimeSpan.FromMilliseconds(5));
 
     /// <summary>Pone el motor simulado en el lugar de FFmpeg, que entonces solo copia.</summary>

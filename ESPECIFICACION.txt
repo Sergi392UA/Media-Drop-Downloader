@@ -25,6 +25,10 @@ está en referencia/Descargador.cs y sirve de consulta, no de base.
 [ACORDADO]  Sesión de Firefox para lo que exija iniciar sesión. El contenido
             público tiene que descargarse sin cuenta siempre que la red lo
             permita. El usuario no tiene cuenta de Facebook.
+            Cambio pedido el 25-12-2026: también otros navegadores, a elegir si
+            hay varios, y desactivada de fábrica. Si el navegador cifra sus
+            cookies solo para él (Chrome, Edge y Brave actuales), se explica y
+            no se intenta saltar.
 [ACORDADO]  Interfaz completa con historial (ver carpeta diseno/).
 [PROPUESTA] .NET 10 (LTS), publicación autocontenida para win-x64.
 [PROPUESTA] MVVM con CommunityToolkit.Mvvm. Pocas dependencias más.
@@ -136,12 +140,15 @@ hace falta abrirlos en un navegador). Los contenidos de ejemplo son inventados.
   abrir archivo, ver en su carpeta, descargar en otro formato, copiar enlace y
   quitar del historial. Si el archivo ya no está, se indica y se ofrece volver
   a descargarlo. Quitar del historial NO borra el archivo.
+  Pedido el 25-12-2026: borrar los archivos (a la Papelera, preguntando antes),
+  colecciones, elegir varias a la vez y menú del botón derecho.
 
 6.4 Ajustes
   Sesión de Firefox y estado por red, archivo de cookies, versiones de los
   motores y actualización, carpeta, nombre de archivos, subcarpeta por red,
   aviso de repetidos, descargas a la vez (2), límite de velocidad, aspecto y
-  aviso al terminar la cola.
+  aviso al terminar la cola. Pedido el 25-12-2026: temas de color con gradientes,
+  en claro y en oscuro, y nombre de archivo a medida con texto y datos.
 
 Estados que el diseño no dibuja y hay que resolver con el mismo estilo:
   primera apertura sin nada, buscando, sin conexión, enlace no compatible,
@@ -166,7 +173,8 @@ pantalla, contraste mínimo 4,5:1 y nitidez con escalado de 100 % a 200 %.
     LEEME.txt
 
 - Todo queda en esa carpeta. Si no se puede escribir en ella, avisar al abrir.
-- Destino por defecto: Descargas\Bajatodo\<Red>\<Autor - Título>.<ext>
+- Destino por defecto: Bajatodo\downloads\<Red>\<Autor - Título>.<ext>
+  (cambio pedido el 25-12-2026; antes, Descargas\Bajatodo).
 - Guardar rutas relativas a la carpeta del programa cuando el destino esté en la
   misma unidad, para que funcione desde un USB con otra letra.
 - Nombres seguros para Windows, incluidos emojis, títulos larguísimos y nombres

@@ -6,21 +6,28 @@
     <Style x:Key="Secundario" TargetType="Button" BasedOn="{StaticResource Boton}"><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="16,0" /></Style>
     <Style x:Key="Fila" TargetType="DockPanel"><Setter Property="Margin" Value="0,16,0,0" /></Style>
   </UserControl.Resources>
-  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-6,0,-18,-6" Padding="6,0,18,6">
-    <StackPanel>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-6,0,-18,-6">
+    <StackPanel Margin="6,0,18,6">
       <TextBlock Text="Ajustes" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,18" AutomationProperties.HeadingLevel="Level1" />
       <b:Rejilla MinAncho="400" Hueco="20">
         <StackPanel>
           <Border Style="{StaticResource Bloque}">
             <StackPanel>
               <DockPanel>
-                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Palanca}" IsChecked="{Binding SesionFirefox}" Margin="14,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Usar la sesión de Firefox" />
+                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Palanca}" IsChecked="{Binding SesionNavegador}" Margin="14,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Usar la sesión del navegador" />
                 <StackPanel>
-                  <TextBlock Text="Sesión de Firefox" Style="{StaticResource TituloBloque}" />
-                  <TextBlock Text="Primero se prueba sin sesión. Solo se usa si la red lo pide y tú lo aceptas." FontSize="14" Foreground="{DynamicResource Texto3}" TextWrapping="Wrap" />
+                  <TextBlock Text="Sesión del navegador" Style="{StaticResource TituloBloque}" />
+                  <TextBlock Text="Para lo que una red solo enseña a quien ha entrado. Primero se prueba sin ella, y solo se usa si tú lo aceptas." FontSize="14" Foreground="{DynamicResource Texto3}" TextWrapping="Wrap" />
                 </StackPanel>
               </DockPanel>
-              <ItemsControl ItemsSource="{Binding Sesiones}" Focusable="False" Margin="0,14,0,0">
+              <DockPanel Margin="0,16,0,0" Visibility="{Binding VerNavegadores, Converter={StaticResource HayAlgo}}">
+                <ComboBox DockPanel.Dock="Right" Width="170" ItemsSource="{Binding Navegadores}" SelectedItem="{Binding Navegador}" AutomationProperties.Name="Navegador" />
+                <TextBlock Text="Navegador" VerticalAlignment="Center" />
+              </DockPanel>
+              <Border Background="{DynamicResource Aviso}" CornerRadius="10" Padding="12,10" Margin="0,14,0,0" Visibility="{Binding NotaNavegador, Converter={StaticResource HayAlgo}}">
+                <TextBlock Text="{Binding NotaNavegador, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" FontSize="14" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" />
+              </Border>
+              <ItemsControl ItemsSource="{Binding Sesiones}" Focusable="False" Margin="0,14,0,0" Visibility="{Binding VerSesiones, Converter={StaticResource HayAlgo}}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
                     <Border BorderBrush="{DynamicResource Apagado}" BorderThickness="0,1,0,0" Padding="0,11">
@@ -42,9 +49,9 @@
               <TextBlock Text="{Binding ErrorCookies, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Assertive" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding ErrorCookies, Converter={StaticResource HayAlgo}}" />
               <WrapPanel Margin="-6,4,0,0">
                 <Button Style="{StaticResource Llano}" Margin="0,0,4,0" Content="{Binding TextoElegirCookies}" Command="{Binding ElegirCookies}" />
-                <Button Style="{StaticResource Llano}" Content="Volver a usar Firefox" Command="{Binding QuitarCookies}" Visibility="{Binding ArchivoCookies, Converter={StaticResource HayAlgo}}" />
+                <Button Style="{StaticResource Llano}" Content="Dejar de usar el archivo" Command="{Binding QuitarCookies}" Visibility="{Binding ArchivoCookies, Converter={StaticResource HayAlgo}}" />
               </WrapPanel>
-              <TextBlock Style="{StaticResource Menor}" Margin="0,8,0,0" Text="Aquí solo se mira si la sesión existe. Nunca se piden contraseñas ni se guardan cookies. Descargar con tu sesión puede ir contra las condiciones de cada red." />
+              <TextBlock Style="{StaticResource Menor}" Margin="0,8,0,0" Text="Apagada, no se mira nada del navegador. Encendida, aquí solo se mira si la sesión existe. Nunca se piden contraseñas ni se guardan cookies. Descargar con tu sesión puede ir contra las condiciones de cada red." />
             </StackPanel>
           </Border>
 
@@ -89,11 +96,21 @@
               </DockPanel>
               <TextBlock Text="{Binding ErrorCarpeta, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Assertive" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding ErrorCarpeta, Converter={StaticResource HayAlgo}}" />
               <WrapPanel Margin="-6,4,0,0">
-                <Button Style="{StaticResource Llano}" Margin="0,0,4,0" Content="Usar Descargas" Command="{Binding CarpetaNormal}" />
-                <Button Style="{StaticResource Llano}" Content="Guardar junto al programa" Command="{Binding CarpetaPrograma}" ToolTip="Útil si llevas Bajatodo en un USB" />
+                <Button Style="{StaticResource Llano}" Margin="0,0,4,0" Content="Usar la carpeta del programa" Command="{Binding CarpetaNormal}" ToolTip="La carpeta «downloads», dentro de Bajatodo" />
+                <Button Style="{StaticResource Llano}" Content="Usar Descargas de Windows" Command="{Binding CarpetaWindows}" />
               </WrapPanel>
               <TextBlock Text="Nombre de los archivos" FontSize="14" Foreground="{DynamicResource Texto3}" Margin="0,12,0,6" />
-              <ComboBox ItemsSource="{Binding NombresArchivo}" SelectedItem="{Binding NombreArchivo}" AutomationProperties.Name="Nombre de los archivos" />
+              <ComboBox ItemsSource="{Binding Modelos}" SelectedItem="{Binding Modelo}" AutomationProperties.Name="Modelo de nombre" />
+              <TextBox x:Name="CajaNombre" Height="44" Margin="0,8,0,0" MaxLength="200" Text="{Binding PlantillaNombre, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Nombre de los archivos, con texto y datos" />
+              <TextBlock Text="{Binding EjemploNombre}" FontSize="14" Foreground="{DynamicResource Texto3}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding EjemploNombre, Converter={StaticResource HayAlgo}}" />
+              <TextBlock Text="{Binding ErrorNombre, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding ErrorNombre, Converter={StaticResource HayAlgo}}" />
+              <TextBlock Style="{StaticResource Menor}" Margin="0,10,0,6" Text="Escribe el texto que quieras. Para añadir un dato donde está el cursor, pulsa uno:" />
+              <ItemsControl ItemsSource="{Binding DatosNombre}" Focusable="False">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate><Button Style="{StaticResource Boton}" FontSize="13" MinHeight="32" Padding="10,0" Margin="0,0,6,6" Content="{Binding Dato}" ToolTip="{Binding Que}" AutomationProperties.Name="{Binding Dato, StringFormat=Añadir {0}}" AutomationProperties.HelpText="{Binding Que}" Click="AlPonerDato" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
               <CheckBox Content="Una subcarpeta por cada red" IsChecked="{Binding Subcarpeta}" Margin="2,16,0,0" HorizontalAlignment="Left" />
               <CheckBox Content="Avisar si ya lo descargué antes" IsChecked="{Binding Repetidos}" Margin="2,12,0,0" HorizontalAlignment="Left" />
             </StackPanel>
@@ -110,11 +127,21 @@
                 <ComboBox DockPanel.Dock="Right" Width="170" ItemsSource="{Binding Limites}" SelectedItem="{Binding Limite}" AutomationProperties.Name="Límite de velocidad de cada descarga" />
                 <StackPanel VerticalAlignment="Center"><TextBlock Text="Límite de velocidad" /><TextBlock Text="Para cada descarga nueva" Style="{StaticResource Menor}" /></StackPanel>
               </DockPanel>
-              <DockPanel Style="{StaticResource Fila}">
-                <ComboBox DockPanel.Dock="Right" Width="170" ItemsSource="{Binding Aspectos}" SelectedItem="{Binding Aspecto}" AutomationProperties.Name="Aspecto" />
-                <TextBlock Text="Aspecto" VerticalAlignment="Center" />
-              </DockPanel>
               <CheckBox Content="Avisar cuando termine la cola" IsChecked="{Binding AvisarAlTerminar}" Margin="2,16,0,0" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Border>
+
+          <Border Style="{StaticResource Bloque}">
+            <StackPanel>
+              <TextBlock Text="Aspecto" Style="{StaticResource TituloBloque}" />
+              <DockPanel Style="{StaticResource Fila}">
+                <ComboBox DockPanel.Dock="Right" Width="170" ItemsSource="{Binding Aspectos}" SelectedItem="{Binding Aspecto}" AutomationProperties.Name="Claro u oscuro" />
+                <TextBlock Text="Claro u oscuro" VerticalAlignment="Center" />
+              </DockPanel>
+              <TextBlock Text="Tema de color" FontSize="14" Foreground="{DynamicResource Texto3}" Margin="0,16,0,8" />
+              <ListBox Style="{StaticResource ListaLimpia}" ItemContainerStyle="{StaticResource TemaItem}" ItemsSource="{Binding Temas}" SelectedItem="{Binding Tema}" AutomationProperties.Name="Tema de color">
+                <ListBox.ItemsPanel><ItemsPanelTemplate><b:Rejilla MinAncho="88" Hueco="10" Rellenar="True" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+              </ListBox>
             </StackPanel>
           </Border>
         </StackPanel>

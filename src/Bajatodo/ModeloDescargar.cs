@@ -67,6 +67,8 @@ public sealed class ModeloDescargar : Observable
     public Orden UsarSesion { get; }
     public Orden AbrirLista { get; }
     public Orden CopiarDetalle { get; }
+    /// <summary>La pone la ventana principal.</summary>
+    public Orden? IrAAjustes { get; set; }
     public Orden Anterior { get; }
     public Orden Siguiente { get; }
     public Orden Descargar { get; }
@@ -102,7 +104,7 @@ public sealed class ModeloDescargar : Observable
 
     void Olvidar() { ListaAbierta = null; foreach (var f in Fichas) f.Contenido?.Parar(); }
 
-    public string SeGuardaEn => Actual is null ? "" : "Se guarda en " + Textos.Ruta(servicios.DestinoDe(Actual.Red));
+    public string SeGuardaEn => Actual is null ? "" : "Se guarda en " + servicios.Leer(servicios.DestinoDe(Actual.Red));
 
     public async Task Lanzar()
     {

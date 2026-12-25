@@ -209,11 +209,13 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
             .Select(g => g.Select(f => (f, Numerado().Match(Path.GetFileName(f)) is { Success: true } m ? m.Groups[2].Value : Path.GetExtension(f))).ToArray()).ToArray();
         // Windows y muchos programas fallan con rutas de más de 259 caracteres.
         int maximo = Math.Clamp(235 - Path.GetFullPath(destino).Length, 20, 120);
-        // En X el título ya suele empezar por el autor.
-        string? texto = o.Nombre == NombreArchivo.Titulo || a.Autor is null || a.Titulo?.StartsWith(a.Autor + " - ") == true
-            ? a.Titulo ?? a.Autor : $"{Nombres.Seguro(a.Autor, 40)} - {a.Titulo ?? "Sin título"}";
-        if (o.Nombre == NombreArchivo.FechaAutorTitulo) texto = $"{a.Publicado ?? DateOnly.FromDateTime(DateTime.Now):yyyy-MM-dd} - {texto ?? "Sin título"}";
-        string nombre = Nombres.Seguro(texto, maximo);
+        string calidad = o.Tipo switch
+        {
+            TipoDescarga.Video when a.TieneVideo && a.Elementos <= 1 => (a.Calidades.FirstOrDefault(c => c.Alto <= (o.Alto ?? int.MaxValue))?.Alto ?? o.Alto) is { } h ? $"{h}p" : "",
+            TipoDescarga.Audio => o is { Audio: FormatoAudio.Mp3, Kbps: { } k } ? $"{k} kbps" : "",
+            _ => ""
+        };
+        string nombre = Plantilla.Nombre(o.Nombre, new(a.Autor, a.Titulo, a.Publicado, b.Red.Nombre, calidad, a.Clave?.Split(':', '/')[^1] ?? "", DateTime.Now), maximo);
         return [.. grupos.SelectMany((g, i) => Nombres.MoverSinPisar(g, destino, grupos.Length == 1 ? nombre : $"{nombre} {i + 1:00}"))];
     }
 

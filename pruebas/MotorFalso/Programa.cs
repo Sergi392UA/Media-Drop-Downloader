@@ -23,7 +23,7 @@ if (yo is "yt-dlp" or "gallery-dl")
     }
     // Se queda con la copia de las cookies de Firefox, para que la prueba vea qué ha recibido.
     if (Array.IndexOf(args, "--cookies-from-browser") is >= 0 and var n)
-        File.Copy(Path.Combine(args[n + 1][(args[n + 1].IndexOf(':') + 1)..].Replace("::all", ""), "cookies.sqlite"), Path.Combine(AppContext.BaseDirectory, "recibida.sqlite"), true);
+        File.Copy(Path.Combine(args[n + 1][(args[n + 1].IndexOf(':') + 1)..].Replace("::all", ""), args[n + 1].StartsWith("chrome") ? "Cookies" : "cookies.sqlite"), Path.Combine(AppContext.BaseDirectory, "recibida.sqlite"), true);
     string caso = new Uri(args[^1]).AbsolutePath.Trim('/').Split('/')[0];
     return yo == "yt-dlp" ? YtDlp(caso) : GalleryDl(caso);
 }
