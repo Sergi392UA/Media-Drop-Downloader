@@ -21,6 +21,7 @@ que es de pago. En «Windows protegió su PC» pulsa «Más información» y «E
 ## Qué hace
 
 - Vídeo, solo audio y fotos, con la calidad y el formato que elijas. También subtítulos, fragmentos y miniaturas.
+- Elige el fragmento viendo el vídeo, con una línea de tiempo y dos tiradores, o escribe las horas.
 - Listas, perfiles, historias y directos.
 - Historial con búsqueda y colecciones. Se puede borrar desde ahí, y va a la Papelera.
 - Si la aplicación se cierra a medias, aunque sea de golpe, al abrirla puedes seguir con lo que quedó en la cola.

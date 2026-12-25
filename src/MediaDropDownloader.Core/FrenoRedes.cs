@@ -12,6 +12,8 @@ public sealed class FrenoRedes(TimeProvider? reloj = null, TimeSpan? pausa = nul
 
     readonly TimeSpan pausa = pausa ?? TimeSpan.FromSeconds(2);
     readonly Dictionary<string, DateTimeOffset> turnos = [];
+    /// <summary>Lo que se espera antes de volver a pedir lo mismo.</summary>
+    public TimeSpan Pausa => pausa;
 
     /// <summary>Espera el turno para pedir algo a esa red, con un poco de azar para no ir a golpe de reloj.</summary>
     public async Task Turno(string red, CancellationToken cancelar)

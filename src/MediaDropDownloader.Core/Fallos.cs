@@ -40,6 +40,12 @@ public static partial class Fallos
         (Fallo.Eliminado, @"\b404\b|\b410\b|not found|notfound|unavailable|not available|removed|deleted|does not exist"),
     ];
 
+    /// <summary>
+    /// La red había dado la dirección del archivo y luego la rechaza, sin decir que falte permiso. A YouTube le pasa al azar:
+    /// la siguiente que da suele servir.
+    /// </summary>
+    public static bool DireccionRechazada(string errores) => Clasificar(errores) == Fallo.Desconocido && Regex.IsMatch(errores, @"\b403\b");
+
     public static Fallo Clasificar(string errores)
     {
         // Los avisos (WARNING) no son la causa del fallo; solo cuentan si no hay ningún error.

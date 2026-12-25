@@ -256,6 +256,28 @@ public sealed partial class PruebasTeclado
         await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         Assert.True(m.Preguntando && m.Recuperadas.Count == 1); // La suelta sigue sin decidir.
         RecorrerPantalla("lista en la cola", v.Pantalla, v.Pantalla.Enfocar, 14);
+
+        // Elegir un fragmento. Con el motor simulado la vista previa falla, así que también se mira el aviso.
+        paso = "fragmento";
+        await m.BuscarEnlace("https://falso.test/completo");
+        m.ElegirFragmento.Execute(null);
+        var trozo = m.FragmentoAbierto!;
+        while (trozo.Preparando) await Task.Delay(50);
+        (trozo.Inicio, trozo.Fin) = (2.5, 6);
+        trozo.Otro.Execute(null);
+        await v.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+        // Volver, entero, reintentar, inicio, final, tres tiradores, dos horas, calidad, formato, quitar, descargar y otro.
+        RecorrerPantalla("fragmento", v.Pantalla.PFragmento, () => v.Pantalla.PFragmento.Vuelta.Focus(), 15);
+        foreach (var i in Idiomas.Todos)
+        {
+            paso = "fragmento en " + i.Codigo;
+            Idiomas.PonerEnEsteHilo(i.Codigo);
+            System.Globalization.CultureInfo.CurrentCulture = Idiomas.Cultura;
+            v = v.Rehacer();
+            await Revisar(i.Codigo, "fragmento");
+        }
+        Idiomas.PonerEnEsteHilo(null);
+        trozo.Volver.Execute(null);
         Assert.True(cortados.Count == 0, string.Join("\n", cortados));
 
         Assert.True(alDibujar.Count == 0, string.Join("\n\n", alDibujar.Take(3)));
@@ -313,7 +335,7 @@ public sealed partial class PruebasTeclado
 
         // Todo botón, campo, casilla o desplegable visible tiene que haber salido en el recorrido.
         var deben = Hijos(pantalla).OfType<Control>().Where(c => c.IsVisible && c.IsEnabled && c.Focusable && c.IsTabStop
-            && c is Button or TextBox or CheckBox or ComboBox && c.TemplatedParent is null or ContentPresenter).ToArray();
+            && c is Button or TextBox or CheckBox or ComboBox or Slider && c.TemplatedParent is null or ContentPresenter).ToArray();
         Assert.True(deben.Length >= minimo, lista);
         Assert.All(deben, c => Assert.True(vistos.Contains(c), $"No se llega a «{Nombre(c)}»:\n{lista}"));
         return vistos.OfType<ListBoxItem>().Count(x => x.IsSelected);

@@ -69,6 +69,8 @@ PRIVACY
   be used: Firefox does allow it.
 - The queue is saved so you can pick it up if the app closes: the link, what you chose
   and the folder. It's erased when it finishes or when you discard it.
+- Picking a clip while watching the video downloads a small copy to “data\tmp”. It's erased
+  when you download the clip, search for something else or close the app.
 - The “data” folder contains your history and your queue. Don't share it if you don't
   want others to see them.
 

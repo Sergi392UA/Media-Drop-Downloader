@@ -21,6 +21,7 @@ signed (signing costs money). In “Windows protected your PC”, press “More 
 ## What it does
 
 - Video, audio only and photos, in the quality and format you choose. Also subtitles, clips and thumbnails.
+- Pick a clip while watching the video, on a timeline with two handles, or type the times.
 - Playlists, profiles, stories and live streams.
 - A history you can search and sort into collections. Files deleted from there go to the Recycle Bin.
 - If the app closes halfway, even abruptly, you can pick up the rest of the queue when you open it again.

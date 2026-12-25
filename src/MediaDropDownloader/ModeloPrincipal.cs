@@ -53,6 +53,7 @@ public sealed class ModeloPrincipal : Observable
         Descargar.Cancelar.Execute(null);
         await Task.WhenAll(Ajustes.Cerrar(), Descargar.Cola.Cerrar());
         await servicios.Motores.Cerrar();
+        await Descargar.VistasBorradas;
         servicios.QuitarListasTemporales();
     }
 

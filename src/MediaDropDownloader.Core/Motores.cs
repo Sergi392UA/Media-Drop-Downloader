@@ -89,6 +89,18 @@ public sealed class Motores(Ubicaciones sitio, FrenoRedes? freno = null)
         return await Ejecutor.Lanzar(Programa(motor), [.. suyas, .. argumentos], limite: limite, alLeer: alLeer, cancelar: cancelar);
     }
 
+    /// <summary>
+    /// Baja archivos con yt-dlp. Si la red rechaza la dirección que acaba de dar, se pide otra vez lo mismo, tras una pausa y una
+    /// sola vez: si vuelve a decir que no, es que no.
+    /// </summary>
+    internal async Task<Salida> Bajar(string motor, IReadOnlyList<string> argumentos, Busqueda b, Action<string> alLeer, CancellationToken cancelar)
+    {
+        var s = await Lanzar(motor, argumentos, b.Red, b.Sesion, alLeer: alLeer, cancelar: cancelar);
+        if (s.Codigo == 0 || motor == Argumentos.GalleryDl || !Fallos.DireccionRechazada(s.Errores)) return s;
+        await Task.Delay(Freno.Pausa, cancelar);
+        return await Lanzar(motor, argumentos, b.Red, b.Sesion, alLeer: alLeer, cancelar: cancelar);
+    }
+
     internal string Programa(string motor) => sitio.Motor(motor == Argumentos.GalleryDl ? motor : Argumentos.YtDlp);
 
     public DescargaActiva Preparar(Busqueda b, Opciones o, string destino) => new(this, b, o, destino);

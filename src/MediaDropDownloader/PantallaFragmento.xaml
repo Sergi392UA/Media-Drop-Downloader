@@ -1,0 +1,178 @@
+<UserControl x:Class="MediaDropDownloader.PantallaFragmento" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:b="clr-namespace:MediaDropDownloader" Focusable="False" PreviewKeyDown="AlTeclear">
+  <UserControl.Resources>
+    <!-- Los tiradores van por fuera del trozo elegido: así no se tapan aunque sea muy corto. -->
+    <Style x:Key="Tirador" TargetType="Slider">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" /><Setter Property="Minimum" Value="0" /><Setter Property="SmallChange" Value="1" /><Setter Property="LargeChange" Value="10" />
+      <Setter Property="VerticalAlignment" Value="Top" /><Setter Property="Height" Value="64" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Slider">
+            <Track x:Name="PART_Track">
+              <Track.Thumb>
+                <Thumb x:Name="Mango" Width="22" Height="64" Cursor="SizeWE">
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Grid>
+                        <Rectangle RadiusX="8" RadiusY="8" Fill="{DynamicResource Marca}" />
+                        <Rectangle Width="4" Height="24" RadiusX="1" RadiusY="1" Fill="{DynamicResource Campo}" />
+                        <Rectangle x:Name="M" RadiusX="8" RadiusY="8" Stroke="{DynamicResource Texto}" StrokeThickness="3" Visibility="Collapsed" />
+                      </Grid>
+                      <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=Slider}}" Value="True"><Setter TargetName="M" Property="Visibility" Value="Visible" /></DataTrigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- La raya que marca por dónde va. Pulsar en cualquier sitio la lleva allí. -->
+    <Style x:Key="Aguja" TargetType="Slider">
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}" /><Setter Property="Minimum" Value="0" /><Setter Property="SmallChange" Value="1" /><Setter Property="LargeChange" Value="10" /><Setter Property="IsMoveToPointEnabled" Value="True" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Slider">
+            <Grid Background="Transparent">
+              <Track x:Name="PART_Track">
+                <Track.DecreaseRepeatButton><RepeatButton Focusable="False" Command="Slider.DecreaseLarge" Opacity="0" /></Track.DecreaseRepeatButton>
+                <Track.IncreaseRepeatButton><RepeatButton Focusable="False" Command="Slider.IncreaseLarge" Opacity="0" /></Track.IncreaseRepeatButton>
+                <Track.Thumb>
+                  <Thumb Width="11" Cursor="SizeWE">
+                    <Thumb.Template><ControlTemplate TargetType="Thumb"><Grid Background="Transparent"><Rectangle Width="5" RadiusX="2" RadiusY="2" Fill="{DynamicResource Campo}" /><Rectangle Width="3" RadiusX="1" RadiusY="1" Margin="0,1" Fill="{DynamicResource Texto}" /></Grid></ControlTemplate></Thumb.Template>
+                  </Thumb>
+                </Track.Thumb>
+              </Track>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Redondo" TargetType="Button" BasedOn="{StaticResource Principal}">
+      <Setter Property="Width" Value="48" /><Setter Property="Height" Value="48" /><Setter Property="Padding" Value="0" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Ellipse x:Name="C" Fill="{DynamicResource Accion}" />
+              <Path x:Name="D" FlowDirection="LeftToRight" Data="{StaticResource IcoSeguir}" Fill="{DynamicResource AccionTexto}" Stroke="{DynamicResource AccionTexto}" StrokeThickness="1" Width="12" Height="12" Margin="2,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Grid>
+            <ControlTemplate.Triggers>
+              <DataTrigger Binding="{Binding Sonando}" Value="True"><Setter TargetName="D" Property="Data" Value="{StaticResource IcoPausa}" /><Setter TargetName="D" Property="StrokeThickness" Value="3" /><Setter TargetName="D" Property="Margin" Value="0" /></DataTrigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="C" Property="Opacity" Value=".9" /></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="C" Property="Fill" Value="{DynamicResource Apagado}" /><Setter TargetName="D" Property="Fill" Value="{DynamicResource Inactivo}" /><Setter TargetName="D" Property="Stroke" Value="{DynamicResource Inactivo}" /></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+
+  <ScrollViewer x:Name="Todo" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-12"><StackPanel x:Name="Contenido" Margin="12">
+    <!-- Cabecera -->
+    <Button x:Name="Vuelta" Style="{StaticResource Llano}" HorizontalAlignment="Left" Margin="-6,-4,0,4" Content="{b:T 'Volver a Descargar'}" Command="{Binding Volver}" />
+    <DockPanel Margin="0,0,0,14">
+      <Button DockPanel.Dock="Right" Style="{StaticResource Llano}" VerticalAlignment="Bottom" Margin="12,0,-6,-6" Content="{Binding TextoEntero}" Command="{Binding Entero}" />
+      <StackPanel>
+        <TextBlock x:Name="Titulo" Text="{b:T 'Elegir el fragmento'}" FontSize="26" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
+        <TextBlock Text="{Binding Subtitulo}" ToolTip="{Binding Subtitulo}" Foreground="{DynamicResource Texto2}" TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </DockPanel>
+
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition x:Name="ColHueco" Width="20" /><ColumnDefinition x:Name="ColPanel" Width="330" /></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+
+      <StackPanel x:Name="Vista">
+        <!-- El vídeo -->
+        <Border x:Name="Pantalla" Background="{DynamicResource Campo}" CornerRadius="16" SizeChanged="AlMedir" FlowDirection="LeftToRight">
+          <Grid>
+            <Image Source="{Binding F.Imagen}" Stretch="Uniform" Opacity=".55" Visibility="{Binding VerMiniatura, Converter={StaticResource HayAlgo}}" />
+            <Image x:Name="Imagen" Stretch="Uniform" Visibility="{Binding VerMiniatura, Converter={StaticResource HayAlgo}, ConverterParameter=no}" AutomationProperties.Name="{b:T 'Vista previa'}" />
+            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="14,0,0,12" Padding="10,4" CornerRadius="9" Background="{DynamicResource Campo}">
+              <TextBlock Text="{Binding TextoPosicion}" FontSize="14" FontWeight="SemiBold" />
+            </Border>
+            <Border FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24" Padding="20,14" MaxWidth="420" CornerRadius="14" Background="{DynamicResource Campo}" Visibility="{Binding Preparando, Converter={StaticResource HayAlgo}}">
+              <StackPanel>
+                <TextBlock Text="{Binding TextoAvance}" TextAlignment="Center" TextWrapping="Wrap" />
+                <ProgressBar Maximum="1" Value="{Binding Avance, Mode=OneWay}" IsIndeterminate="{Binding SinAvance, Mode=OneWay}" Margin="0,12,0,0" MinWidth="220" AutomationProperties.Name="{b:T 'Preparando la vista previa'}" />
+              </StackPanel>
+            </Border>
+            <Border FlowDirection="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24" Padding="20,16" MaxWidth="420" CornerRadius="14" Background="{DynamicResource Aviso}" Visibility="{Binding Fallida, Converter={StaticResource HayAlgo}}">
+              <StackPanel>
+                <TextBlock x:Name="AvisoFallo" Text="{b:T 'No se ha podido preparar la vista previa. Puedes escribir las horas y descargar el fragmento igual.'}" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" IsVisibleChanged="AlVerAviso" />
+                <Button Style="{StaticResource DeAviso}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="{b:T 'Reintentar'}" Command="{Binding Reintentar}" />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </Border>
+
+        <!-- Los mandos -->
+        <DockPanel Margin="0,14,0,0">
+          <Button Style="{StaticResource Redondo}" VerticalAlignment="Top" Margin="0,0,10,8" Command="{Binding Tocar}" IsEnabled="{Binding Lista}" ToolTip="{Binding TextoTocar}" AutomationProperties.Name="{Binding TextoTocar}" />
+          <WrapPanel VerticalAlignment="Center">
+            <Button Style="{StaticResource Boton}" Background="Transparent" MinHeight="44" Padding="14,0" Margin="0,0,8,8" Content="{b:T 'El inicio es aquí'}" Command="{Binding InicioAqui}" />
+            <Button Style="{StaticResource Boton}" Background="Transparent" MinHeight="44" Padding="14,0" Margin="0,0,12,8" Content="{b:T 'El final es aquí'}" Command="{Binding FinAqui}" />
+            <TextBlock Text="{Binding TextoFragmento}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,0,8" />
+          </WrapPanel>
+        </DockPanel>
+
+        <!-- La línea de tiempo. El tiempo va siempre de izquierda a derecha, también en árabe. -->
+        <Grid x:Name="Linea" Height="96" Margin="0,4,0,0" FlowDirection="LeftToRight" SizeChanged="AlMedirLinea">
+          <Grid x:Name="Tira" Height="56" Margin="22,12,22,0" VerticalAlignment="Top">
+            <Border CornerRadius="10" Background="{DynamicResource Campo}" />
+            <Image Source="{Binding Imagenes}" Stretch="Fill" />
+            <Rectangle x:Name="Ondas" Fill="{DynamicResource Enlace}" Visibility="{Binding Ondas, Converter={StaticResource HayAlgo}}"><Rectangle.OpacityMask><ImageBrush ImageSource="{Binding Ondas}" Stretch="Fill" /></Rectangle.OpacityMask></Rectangle>
+            <Rectangle x:Name="Antes" HorizontalAlignment="Left" Fill="{DynamicResource Fondo}" Opacity=".78" />
+            <Rectangle x:Name="Despues" HorizontalAlignment="Right" Fill="{DynamicResource Fondo}" Opacity=".78" />
+          </Grid>
+          <Border x:Name="Marco" IsHitTestVisible="False" Height="64" Margin="22,8,22,0" VerticalAlignment="Top" HorizontalAlignment="Left" BorderBrush="{DynamicResource Marca}" BorderThickness="0,4" />
+          <Slider x:Name="DePosicion" Style="{StaticResource Aguja}" Height="76" VerticalAlignment="Top" Margin="17,2,16,0" Maximum="{Binding Total, Mode=OneWay}" Value="{Binding Posicion}" AutomationProperties.Name="{Binding NombrePosicion}" />
+          <Slider x:Name="DeInicio" Style="{StaticResource Tirador}" Margin="0,8,22,0" Maximum="{Binding Total, Mode=OneWay}" Value="{Binding Inicio}" AutomationProperties.Name="{Binding NombreInicio}" />
+          <Slider x:Name="DeFin" Style="{StaticResource Tirador}" Margin="22,8,0,0" Maximum="{Binding Total, Mode=OneWay}" Value="{Binding Fin}" AutomationProperties.Name="{Binding NombreFin}" />
+          <TextBlock Text="0:00" Style="{StaticResource Menor}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="22,0" />
+          <TextBlock Text="{Binding Dura}" Style="{StaticResource Menor}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="22,0" />
+        </Grid>
+      </StackPanel>
+
+      <!-- Qué se guarda -->
+      <Border x:Name="Panel" Grid.Column="2" Background="{DynamicResource Panel}" CornerRadius="18" Padding="18" VerticalAlignment="Top">
+        <StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="{b:T 'Desde'}" Style="{StaticResource Menor}" Margin="0,0,0,5" />
+              <TextBox FlowDirection="LeftToRight" Height="44" Text="{Binding F.Desde, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{b:T 'Desde, en minutos y segundos'}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+              <TextBlock Text="{b:T 'Hasta'}" Style="{StaticResource Menor}" Margin="0,0,0,5" />
+              <TextBox FlowDirection="LeftToRight" Height="44" Text="{Binding F.Hasta, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{b:T 'Hasta, en minutos y segundos'}" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="{Binding F.ErrorFragmento, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding F.ErrorFragmento, Converter={StaticResource HayAlgo}}" />
+          <TextBlock Text="{b:T 'Calidad'}" Style="{StaticResource Menor}" Margin="0,14,0,5" />
+          <ComboBox Height="44" ItemsSource="{Binding Calidades}" SelectedItem="{Binding Calidad}" AutomationProperties.Name="{b:T 'Calidad'}" />
+          <TextBlock Text="{b:T 'Formato'}" Style="{StaticResource Menor}" Margin="0,14,0,5" />
+          <ComboBox Height="44" ItemsSource="{Binding Formatos}" SelectedItem="{Binding Formato}" AutomationProperties.Name="{b:T 'Formato'}" />
+          <TextBlock Text="{b:T 'La vista previa es una copia pequeña. Lo que descargas sale del original, con la calidad que elijas.'}" Style="{StaticResource Menor}" TextWrapping="Wrap" Margin="0,14,0,0" />
+          <ItemsControl ItemsSource="{Binding Otros}" Focusable="False" Margin="0,8,0,0" Visibility="{Binding HayOtros, Converter={StaticResource HayAlgo}}" AutomationProperties.Name="{b:T 'Fragmentos elegidos'}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Style="{StaticResource Icono}" Content="{StaticResource IcoQuitar}" Command="{Binding Quitar}" AutomationProperties.Name="{Binding Texto, Converter={b:Con 'Quitar {0}'}}" ToolTip="{b:T 'Quitar'}" />
+                  <TextBlock Text="{Binding Texto}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button Style="{StaticResource Principal}" MinHeight="46" Margin="0,14,0,0" Content="{Binding TextoDescargar}" Command="{Binding Descargar}" IsEnabled="{Binding SePuede}" />
+          <Button Style="{StaticResource Boton}" Background="Transparent" MinHeight="44" Padding="16,0" Margin="0,14,0,0" Content="{b:T 'Añadir otro fragmento'}" Command="{Binding Otro}" IsEnabled="{Binding SePuede}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </StackPanel></ScrollViewer>
+</UserControl>

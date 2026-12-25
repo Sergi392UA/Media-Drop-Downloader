@@ -203,6 +203,7 @@
                 <TextBlock Text="{b:T 'hasta'}" VerticalAlignment="Center" Margin="14,0,9,0" />
                 <TextBox FlowDirection="LeftToRight" Width="92" Height="40" Text="{Binding Hasta, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{b:T 'Hasta, en minutos y segundos'}" />
               </StackPanel>
+              <Button Style="{StaticResource Boton}" Background="Transparent" MinHeight="40" Padding="16,0" Margin="0,10,0,0" HorizontalAlignment="Left" Content="{Binding TextoElegir}" Command="{Binding DataContext.ElegirFragmento, RelativeSource={RelativeSource AncestorType=UserControl}}" />
             </StackPanel>
           </StackPanel>
         </StackPanel>
@@ -214,6 +215,7 @@
   <Grid>
   <b:PantallaLista x:Name="PLista" DataContext="{Binding ListaAbierta}" Visibility="{Binding DataContext.ListaAbierta, RelativeSource={RelativeSource AncestorType=b:PantallaDescargar}, Converter={StaticResource HayAlgo}}" />
   <b:PantallaSpotify x:Name="PSpotify" DataContext="{Binding CancionesAbiertas}" Visibility="{Binding DataContext.CancionesAbiertas, RelativeSource={RelativeSource AncestorType=b:PantallaDescargar}, Converter={StaticResource HayAlgo}}" />
+  <b:PantallaFragmento x:Name="PFragmento" DataContext="{Binding FragmentoAbierto}" Visibility="{Binding DataContext.FragmentoAbierto, RelativeSource={RelativeSource AncestorType=b:PantallaDescargar}, Converter={StaticResource HayAlgo}}" />
   <ScrollViewer x:Name="Todo" VerticalScrollBarVisibility="Disabled" Focusable="False" Margin="-6" Visibility="{Binding HayAbierta, Converter={StaticResource HayAlgo}, ConverterParameter=no}">
     <Grid x:Name="Contenido" Margin="6">
       <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>

@@ -33,6 +33,7 @@ public sealed class ModeloDescargar : Observable
             if (f.Siempre) servicios.PonerSiempre(f.Red, true);
             _ = BuscarFicha(f, busqueda!.Token, conSesion: true);
         });
+        ElegirFragmento = new(() => { if (Actual is { VerFragmento: true } f) AbrirFragmento(f); });
         CopiarDetalle = new(() => Carpetas.Copiar(Actual?.Detalle ?? ""));
         Anterior = new(() => Indice = Math.Max(0, Indice - 1));
         Siguiente = new(() => Indice = Math.Min(Fichas.Count - 1, Indice + 1));
@@ -74,6 +75,7 @@ public sealed class ModeloDescargar : Observable
     public Orden Reintentar { get; }
     public Orden UsarSesion { get; }
     public Orden AbrirLista { get; }
+    public Orden ElegirFragmento { get; }
     public Orden CopiarDetalle { get; }
     /// <summary>La pone la ventana principal.</summary>
     public Orden? IrAAjustes { get; set; }
@@ -110,11 +112,35 @@ public sealed class ModeloDescargar : Observable
     /// <summary>La lista o el perfil que se está viendo en lugar de la ficha, o null.</summary>
     public ModeloLista? ListaAbierta { get => lista; private set { if (Poner(ref lista, value)) Avisar(nameof(HayAbierta)); } }
     /// <summary>Se está viendo una lista, y no la caja de enlaces y la cola.</summary>
-    public bool HayAbierta => lista != null || canciones != null;
+    public bool HayAbierta => lista != null || canciones != null || fragmento != null;
 
     ModeloSpotify? canciones;
     /// <summary>Lo mismo con una lista de Spotify.</summary>
     public ModeloSpotify? CancionesAbiertas { get => canciones; private set { if (Poner(ref canciones, value)) Avisar(nameof(HayAbierta)); } }
+
+    ModeloFragmento? fragmento;
+    /// <summary>Se está eligiendo un fragmento viéndolo.</summary>
+    public ModeloFragmento? FragmentoAbierto { get => fragmento; private set { if (Poner(ref fragmento, value)) Avisar(nameof(HayAbierta)); } }
+
+    void AbrirFragmento(Ficha f)
+    {
+        f.SoloFragmento = true;
+        f.Trozo ??= new(servicios, f, () => FragmentoAbierto = null,
+            trozos => { Anadir([f], trozos); SoltarFragmento(f); },
+            () => { f.SoloFragmento = false; Anadir([f]); SoltarFragmento(f); });
+        FragmentoAbierto = f.Trozo;
+        _ = f.Trozo.Preparar();
+    }
+
+    /// <summary>La copia pequeña ya no hace falta: se borra.</summary>
+    void SoltarFragmento(Ficha f)
+    {
+        if (f.Trozo is not { } t) return;
+        f.Trozo = null;
+        if (FragmentoAbierto == t) FragmentoAbierto = null;
+        VistasBorradas = Task.WhenAll(VistasBorradas, t.Soltar());
+    }
+    internal Task VistasBorradas { get; private set; } = Task.CompletedTask;
 
     void Abrir(Ficha f)
     {
@@ -132,7 +158,7 @@ public sealed class ModeloDescargar : Observable
         f.Repetida = f.SePuede && servicios.Ajustes.AvisarRepetidos && servicios.Historial.Ultima(f.Busqueda!.Clave) is { } antes
             ? Tr("Ya lo descargaste: {0} a las {1}, en {2}. Si lo descargas otra vez, no se sobrescribe.", Textos.EnFrase(Textos.Dia(antes.Fecha, DateTime.Now)), Textos.Hora(antes.Fecha), antes.Formato) : "";
 
-    void Olvidar() { ListaAbierta = null; CancionesAbiertas = null; foreach (var f in Fichas) { f.Contenido?.Parar(); f.Canciones?.Detener(); } }
+    void Olvidar() { ListaAbierta = null; CancionesAbiertas = null; foreach (var f in Fichas) { f.Contenido?.Parar(); f.Canciones?.Detener(); SoltarFragmento(f); } }
 
     public string SeGuardaEn => Actual is null ? "" : Tr("Se guarda en {0}", servicios.Leer(servicios.DestinoDe(Actual.Red)));
 
@@ -186,6 +212,7 @@ public sealed class ModeloDescargar : Observable
         f.Contenido = null;
         f.Canciones?.Detener();
         f.Canciones = null;
+        SoltarFragmento(f);
         // Con un solo enlace, la lista se abre sola.
         if (f.EsLista && Fichas.Count == 1) Abrir(f);
         if (!f.Lista) servicios.Registro.Anotar($"Buscar en {f.Red}: {f.Busqueda!.Mejor.Fallo}", f.Detalle);
@@ -193,7 +220,7 @@ public sealed class ModeloDescargar : Observable
     }
 
     /// <summary>Lo que ya está escrito en la ficha se vuelve a escribir en el idioma nuevo.</summary>
-    public void CambiarIdioma() { foreach (var f in Fichas) { f.CambiarIdioma(); f.Canciones?.CambiarIdioma(); if (f.Lista) Repetida(f); } resumen = ""; Aviso = ""; Confirmacion = ""; }
+    public void CambiarIdioma() { foreach (var f in Fichas) { f.CambiarIdioma(); f.Canciones?.CambiarIdioma(); f.Trozo?.CambiarIdioma(); if (f.Lista) Repetida(f); } resumen = ""; Aviso = ""; Confirmacion = ""; }
 
     // ---------- Cola ----------
     public ObservableCollection<TarjetaCola> Tarjetas { get; } = [];
@@ -284,14 +311,16 @@ public sealed class ModeloDescargar : Observable
     /// <summary>Lo que lee el lector de pantalla al añadir algo a la cola.</summary>
     public string Confirmacion { get => confirmacion; private set => Poner(ref confirmacion, value); }
 
-    void Anadir(IEnumerable<Ficha> fichas)
+    /// <param name="trozos">Varios fragmentos de lo mismo: cada uno es una descarga.</param>
+    void Anadir(IEnumerable<Ficha> fichas, IReadOnlyList<(TimeSpan, TimeSpan)>? trozos = null)
     {
         var pedidos = new List<Pedido>();
         Opciones? preferidas = null;
         foreach (var f in fichas.Where(f => f.SePuede && f.ErrorFragmento.Length == 0))
         {
             preferidas = f.Preferencias();
-            pedidos.Add(new(f.Busqueda!, f.Opciones(), f.DatosMiniatura, []));
+            if (trozos is null) pedidos.Add(new(f.Busqueda!, f.Opciones(), f.DatosMiniatura, []));
+            else pedidos.AddRange(trozos.Select(t => new Pedido(f.Busqueda!, f.Opciones() with { Fragmento = t }, f.DatosMiniatura, [])));
         }
         if (pedidos.Count == 0) return;
         servicios.Cambiar(a => a with { UltimasOpciones = preferidas! });
@@ -369,7 +398,7 @@ public sealed class ModeloDescargar : Observable
             e.Cambio += disco.AlDia;
             // Una fallida que se reintenta desde su tarjeta vuelve a estar de camino.
             if (c != null) e.Cambio += () => { if (e.Estado == EstadoCola.Esperando) foreach (var x in p.Elementos) servicios.EnCola[(c.Id, x.Id)] = 0; };
-            e.Cambio += () => { if (pantalla is null) AvisarCola(); else pantalla.Post(_ => AvisarCola(), null); };
+            e.Cambio += AlCambiarCola;
             nuevas.Add(new(Cola, e, servicios, t => Sacar([t]), () => ElegirCarpeta())
             {
                 Numero = p.Elementos.Count == 1 ? p.Elementos[0].Numero : 0, Piezas = Math.Max(1, p.Elementos.Count), Empezado = p.Guardado?.Empezado == true,
@@ -466,7 +495,14 @@ public sealed class ModeloDescargar : Observable
 
     bool avisada = true;
     string resumen = "";
+    int avisando;
     void AvisarCola() { lock (listas) PonerColaAlDia(); }
+    /// <summary>Cada repaso mira la cola entera: los avisos que llegan seguidos, como al continuar mil a la vez, dan uno solo.</summary>
+    void AlCambiarCola()
+    {
+        if (pantalla is null) AvisarCola();
+        else if (Interlocked.Exchange(ref avisando, 1) == 0) pantalla.Post(_ => { avisando = 0; AvisarCola(); }, null);
+    }
     void PonerColaAlDia()
     {
         // Lo terminado baja al final, para que siempre se vea lo que está en marcha.

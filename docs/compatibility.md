@@ -257,6 +257,27 @@ Probado el 25-12-2026 en la ventana, con dos listas públicas de 30 y 98 cancion
   álbum, una canción suelta y un 429. Tienen pruebas sin red.
 - «Escuchar» y pegar un enlace a mano tampoco se han pulsado con el navegador de verdad: tienen pruebas sin red.
 
+## Elegir un fragmento viéndolo (fase F de la 1.3)
+
+Probado el 25-12-2026 en la ventana, con descargas reales y también en Windows Sandbox.
+
+| Prueba | Resultado |
+|---|---|
+| Reproductor de WPF en un Windows limpio | no abre nada, tampoco H.264: necesita el Reproductor de Windows Media. Por eso las imágenes y el sonido los saca FFmpeg |
+| La aplicación en ese mismo Windows, sin altavoces | se ve, se reproduce y descarga el fragmento |
+| Vídeo de YouTube de 10 minutos | lista en unos 7 segundos |
+| Dos fragmentos de un vídeo, de 8 y de 6,5 segundos | dos archivos, con esa duración exacta |
+| Fragmento de 7,5 segundos de un audio de SoundCloud | se ven las ondas; duración exacta |
+| Vídeo vertical de TikTok | se ve entero, con los lados vacíos |
+| Flechas, Mayús + flechas, Re Pág, Av Pág, Inicio, Fin, Espacio, arrastrar y pulsar en la línea | correcto, con teclado y ratón reales en Windows Sandbox |
+| Matar la aplicación con la vista previa abierta | al volver a abrirla se borra la copia |
+| Ventana de 775 x 525 a 1280 x 860, claro y oscuro, y las pantallas en los diez idiomas | sin botones cortados |
+
+- YouTube rechaza al azar (error 403) direcciones que acaba de dar, sobre todo las del sonido suelto: 4 de 8 intentos. Se pide una
+  sola vez más, también en las descargas normales. Ese segundo intento se ha probado con el motor simulado.
+- El sonido se ha medido, pero nadie lo ha escuchado: empieza 11 milésimas después de lo previsto.
+- La copia de un vídeo de 4 horas y media (125 MB, 40 segundos) se midió con yt-dlp, no en la ventana.
+
 ## Recuperar la cola (fase E de la 1.3)
 
 Probado el 25-12-2026 en la ventana, con una lista pública de YouTube de 11 vídeos en MP3 y un vídeo suelto.

@@ -68,11 +68,11 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
         bool galeria = a.Motor == Argumentos.GalleryDl;
         foreach (var paso in motores.Argumentos.Descargar(a, a.Fuente ?? b.Enlace, o, carpeta))
         {
-            var s = await motores.Lanzar(a.Motor, paso, b.Red, b.Sesion, alLeer: l =>
+            var s = await motores.Bajar(a.Motor, paso, b, l =>
             {
                 if (!galeria) { if (LectorAvance.Leer(l) is { } v) alAvanzar?.Invoke(v); }
                 else if (l.Trim().Length > 0) alAvanzar?.Invoke(new(Etapa.Descargando, Math.Min(1, ++hechos / (double)a.Elementos)) { Hechos = hechos });
-            }, cancelar: cancelar);
+            }, cancelar);
             errores += s.Errores;
             if (s.Codigo != 0) return (Fallos.Clasificar(s.Errores), Fallos.Limpiar(errores.Trim()));
         }

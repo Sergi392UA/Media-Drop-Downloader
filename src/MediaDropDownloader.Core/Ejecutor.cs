@@ -34,19 +34,20 @@ public sealed class Ejecutor(string carpetaTemporal)
         finally { puerta.Release(); }
     }
 
+    /// <param name="enBruto">Para lo que no es texto, como imágenes o sonido: lee la salida tal como llega. Si acaba antes, se para el programa.</param>
     public async Task<Salida> Lanzar(string programa, IEnumerable<string> argumentos, string? carpetaTrabajo = null,
-        TimeSpan? limite = null, Action<string>? alLeer = null, CancellationToken cancelar = default)
+        TimeSpan? limite = null, Action<string>? alLeer = null, CancellationToken cancelar = default, Func<Stream, Task>? enBruto = null)
     {
         await puerta.WaitAsync(cancelar);
         if (cierre.IsCancellationRequested) { puerta.Release(); throw new OperationCanceledException(cierre.Token); }
         Interlocked.Increment(ref enMarcha);
         puerta.Release();
-        try { return await Ejecutar(programa, argumentos, carpetaTrabajo, limite, alLeer, cancelar); }
+        try { return await Ejecutar(programa, argumentos, carpetaTrabajo, limite, alLeer, enBruto, cancelar); }
         finally { Interlocked.Decrement(ref enMarcha); }
     }
 
     async Task<Salida> Ejecutar(string programa, IEnumerable<string> argumentos, string? carpetaTrabajo,
-        TimeSpan? limite, Action<string>? alLeer, CancellationToken cancelar)
+        TimeSpan? limite, Action<string>? alLeer, Func<Stream, Task>? enBruto, CancellationToken cancelar)
     {
         // Una carpeta TEMP por proceso: yt-dlp copia ahí las cookies y, si se le mata, no las borra.
         using var tmp = new CarpetaTemporal(carpetaTemporal);
@@ -72,7 +73,14 @@ public sealed class Ejecutor(string carpetaTemporal)
         p.StandardInput.Close(); // Ningún motor debe quedarse esperando a que alguien escriba.
 
         using var _ = parar.Token.Register(trabajo.CerrarTodo);
-        var salida = Leer(p.StandardOutput, alLeer);
+        var salida = enBruto is null ? Leer(p.StandardOutput, alLeer) : EnBruto();
+        async Task<string> EnBruto()
+        {
+            try { await enBruto(p.StandardOutput.BaseStream); }
+            catch (Exception e) when (e is IOException or OperationCanceledException) { }
+            finally { trabajo.CerrarTodo(); }
+            return "";
+        }
         var errores = Leer(p.StandardError, null);
         await p.WaitForExitAsync(CancellationToken.None);
         trabajo.CerrarTodo(); // Si queda algún hijo suelto, se cierra también.

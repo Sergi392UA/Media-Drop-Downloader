@@ -64,6 +64,8 @@ PRIVACIDAD
   Firefox sí lo permite.
 - La cola se guarda para poder seguir si la aplicación se cierra: el enlace, lo que elegiste
   y la carpeta. Se borra al terminar o al descartarla.
+- Al elegir un fragmento viendo el vídeo se baja una copia pequeña a «data\tmp». Se borra
+  al descargarlo, al buscar otra cosa o al cerrar.
 - La carpeta «data» contiene tu historial y tu cola. No la compartas si no quieres que se
   vean.
 

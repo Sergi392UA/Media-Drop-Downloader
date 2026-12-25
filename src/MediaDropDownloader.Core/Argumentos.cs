@@ -131,6 +131,17 @@ public sealed class Argumentos(Ubicaciones sitio)
         { yield return "--parse-metadata"; yield return fecha; }
     }
 
+    /// <summary>
+    /// La copia pequeña para elegir un fragmento viéndolo. La lee FFmpeg, así que vale cualquier formato: se pide el que menos ocupa,
+    /// y antes el que lleve ya juntos la imagen y el sonido, que es una petición en vez de dos.
+    /// </summary>
+    /// <param name="alto">Cuántos puntos de alto como mucho; si no lo hay, el siguiente. Null si solo hay sonido.</param>
+    public IReadOnlyList<string> VistaPrevia(Analisis a, Uri enlace, int? alto, long? bytesPorSegundo, string carpeta) =>
+        [.. Comunes(YtDlp), .. bytesPorSegundo is { } l ? ["-r", l.ToString(CultureInfo.InvariantCulture)] : Array.Empty<string>(),
+         "--newline", "--progress", "--progress-delta", "0.2", "--progress-template", "download:" + LectorAvance.Plantilla,
+         .. alto is { } h ? new[] { "-f", $"b[height<={h}][height>={h * 2 / 3}]/bv*+ba/b", "-S", $"res:{h},+size,+br", "--merge-output-format", "mkv" } : ["-f", "ba/b", "-S", "+size,+br"],
+         "-P", carpeta, "-o", "0.%(ext)s", "--", (a.Video ?? enlace).AbsoluteUri];
+
     // ---------- Buscar una canción ----------
 
     /// <summary>Lo que hace falta para comparar, en una línea por resultado. Sin direcciones de descarga, que llevan firma.</summary>

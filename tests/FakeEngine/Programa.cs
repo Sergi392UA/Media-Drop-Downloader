@@ -140,6 +140,13 @@ int YtDlp(string caso)
         return 0;
     }
     string carpeta = args[Array.IndexOf(args, "-P") + 1], final = Path.Combine(carpeta, args.Contains("-x") ? "0.mp3" : "0.mp4"), medias = final + ".part";
+    // Rechaza la dirección del archivo: la primera vez o siempre.
+    if (caso is "rechazo" or "rechazado")
+    {
+        string marca = Path.Combine(carpeta, "0.f1.mp4.part");
+        if (caso == "rechazado" || !File.Exists(marca)) { File.WriteAllText(marca, "x"); return Error("unable to download video data: HTTP Error 403: Forbidden"); }
+        File.Delete(marca);
+    }
     if (caso == "lento")
     {
         // La primera vez se queda a medias; si encuentra lo que dejó, lo termina.

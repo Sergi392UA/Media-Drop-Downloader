@@ -292,10 +292,15 @@ public sealed class PruebasRecuperar : IDisposable
                 H.Guardar(Pendiente.De(new(u, Redes.Identificar(u), new("yt-dlp", Fallo.Ninguno, "") { Titulo = "Canción " + n }, []), new() { Tipo = TipoDescarga.Audio }, banco.Servicios.Guardada(banco.Destino), [new(n, ClaseElemento.Audio) { Clave = "l" + n }], false) with { Coleccion = c.Id });
             }
         });
+        // Como en la ventana: los avisos se apuntan y se atienden al acabar lo que se esté haciendo.
+        var hilo = new HiloDeVentana();
+        var antes = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(hilo);
         var m = new ModeloDescargar(banco.Reabrir(), () => "");
+        SynchronizationContext.SetSynchronizationContext(antes);
         m.Cola.Detenida = true;
         var reloj = System.Diagnostics.Stopwatch.StartNew();
-        long Lleva() { long ms = reloj.ElapsedMilliseconds; reloj.Restart(); return ms; }
+        long Lleva() { hilo.Atender(); long ms = reloj.ElapsedMilliseconds; reloj.Restart(); return ms; }
         m.Recuperar();
         long leer = Lleva();
         m.ContinuarRecuperadas.Execute(null);
@@ -305,5 +310,15 @@ public sealed class PruebasRecuperar : IDisposable
         long quitar = Lleva();
         Assert.Empty(Apuntado());
         Assert.True(Math.Max(leer, Math.Max(seguir, quitar)) < 10_000, $"leer {leer} ms, seguir {seguir} ms, quitar {quitar} ms");
+        // Con prisa o sin ella, el ordenador puede ir cargado: lo que no depende de eso es cuántas veces se repasa.
+        Assert.True(hilo.Atendidos < 100, $"{hilo.Atendidos} avisos");
+    }
+
+    sealed class HiloDeVentana : SynchronizationContext
+    {
+        readonly System.Collections.Concurrent.ConcurrentQueue<(SendOrPostCallback Que, object? Con)> avisos = [];
+        public int Atendidos { get; private set; }
+        public override void Post(SendOrPostCallback d, object? state) => avisos.Enqueue((d, state));
+        public void Atender() { while (avisos.TryDequeue(out var a)) { a.Que(a.Con); Atendidos++; } }
     }
 }

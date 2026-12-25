@@ -113,7 +113,7 @@ Resultados por red: `docs/compatibility.md`.
 - Rangos: `-I 1:30` en yt-dlp incluye el 30; en gallery-dl `--post-range 1:30` no: escribir `1-30`.
 - En las pruebas de ventana, no pulsar «Pegar y buscar»: lee el portapapeles de quien las ejecuta.
 
-## Spotify (1.3, en marcha: apartado 13 de la especificación; hechas las fases A, B, C, D y E)
+## Spotify (1.3, en marcha: apartado 13 de la especificación; hechas las fases A, B, C, D, E y F)
 
 - `LectorSpotify` lee solo los títulos en `open.spotify.com/embed/...`: una petición, sin cookies y sin usar ni guardar la
   clave que trae la página. Contesta 200 aunque la lista no exista o sea privada: el 404 va dentro, en `pageProps.status`.
@@ -170,6 +170,17 @@ Resultados por red: `docs/compatibility.md`.
 - Cada ventana marca lo suyo y tiene abierto `data/tmp/queue-*.open` mientras vive: otra ventana no le quita la cola.
 - `ModeloDescargar.Tarjetas` son todas las descargas y `Filas`, lo que se ve: `TarjetaLista` junta las de una colección.
 - Nunca tocar la cola ni esperar a una descarga dentro de `Historial.Junto`: tiene cogido el cerrojo de la base.
+
+## Fragmento viéndolo (1.3)
+
+- No usar `MediaElement`: en un Windows limpio no abre nada, porque necesita el Reproductor de Windows Media. FFmpeg da las imágenes
+  (BGRA, 640 x 360, 25 por segundo) y el sonido por una tubería; `Reproductor` los acompasa y `SalidaAudio` suena con `waveOut`.
+- `VistaPrevia` es la copia pequeña: 360p hasta 20 minutos, 240p hasta una hora y 144p si dura más. Vive en `data/tmp` y se borra al
+  descargar, al buscar otra cosa o al cerrar (`ModeloDescargar.VistasBorradas`). Su duración real puede ser algo menor que la anunciada.
+- `ModeloFragmento` escribe en `Ficha.Desde` y `Hasta`: las casillas y los tiradores son lo mismo. Si la vista previa falla, siguen valiendo.
+- `Motores.Bajar` pide una sola vez más si la red rechaza con un 403 la dirección que acaba de dar (`Fallos.DireccionRechazada`). No
+  insistir más ni hacerlo si piden sesión o que se espere.
+- En las pruebas, `ModeloFragmento.ConSonido = false`. Teclas y ratón reales, solo dentro del Sandbox.
 
 ## Etiquetas (1.3)
 

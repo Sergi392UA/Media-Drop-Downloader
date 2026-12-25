@@ -19,6 +19,7 @@ public partial class PantallaDescargar : UserControl
         Pregunta.IsVisibleChanged += AlVolver;
         PLista.IsVisibleChanged += AlVolver;
         PSpotify.IsVisibleChanged += AlVolver;
+        PFragmento.IsVisibleChanged += AlVolver;
         void AlVolver(object s, DependencyPropertyChangedEventArgs e) { if (e.NewValue is false && IsVisible) Dispatcher.InvokeAsync(Enfocar, System.Windows.Threading.DispatcherPriority.Loaded); }
         SizeChanged += (_, e) => { if (e.WidthChanged) Colocar(ActualWidth < AnchoMinimo); };
     }

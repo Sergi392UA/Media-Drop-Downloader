@@ -20,6 +20,14 @@ public static class Textos
         return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
     }
 
+    /// <summary>Como «3:15», y si no es un segundo justo, con su décima: «3:15,4».</summary>
+    public static string HoraExacta(double segundos)
+    {
+        double s = Math.Round(segundos, 1), entero = Math.Floor(s);
+        int decima = (int)Math.Round((s - entero) * 10);
+        return Duracion(entero) + (decima == 0 ? "" : Cultura.NumberFormat.NumberDecimalSeparator + decima);
+    }
+
     public static string Queda(TimeSpan t) =>
         t.TotalSeconds < 60 ? Tr("{0:0} s", Math.Max(1, t.TotalSeconds)) : t.TotalMinutes < 60 ? Tr("{0:0} min", t.TotalMinutes) : Tr("{0} h {1} min", (int)t.TotalHours, t.Minutes);
 

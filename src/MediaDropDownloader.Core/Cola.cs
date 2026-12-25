@@ -61,16 +61,19 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
         List<ElementoCola> nuevos = [];
         if (detenida) return;
         lock (elementos)
+        {
+            int van = elementos.Count(x => x.EnMarcha && !x.Busqueda.Mejor.Directo);
             foreach (var e in elementos.Where(e => e.Estado == EstadoCola.Esperando && !e.EnMarcha).ToArray())
             {
                 // Un directo puede durar horas: no ocupa sitio ni espera turno.
-                if (!e.Busqueda.Mejor.Directo && elementos.Count(x => x.EnMarcha && !x.Busqueda.Mejor.Directo) >= aLaVez) continue;
+                if (!e.Busqueda.Mejor.Directo && van++ >= aLaVez) continue;
                 e.EnMarcha = true;
                 e.Estado = EstadoCola.Descargando;
                 e.Resultado = null;
                 e.Testigo = new();
                 nuevos.Add(e);
             }
+        }
         foreach (var e in nuevos) { e.Avisar(); _ = Task.Run(() => Ejecutar(e)); }
     }
 

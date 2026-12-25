@@ -46,6 +46,8 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
     public ModeloLista? Contenido { get; set; }
     /// <summary>Lo mismo, si es de Spotify.</summary>
     public ModeloSpotify? Canciones { get; set; }
+    /// <summary>La pantalla para elegir el fragmento viéndolo, con su copia pequeña. Se guarda por si se vuelve a ella.</summary>
+    public ModeloFragmento? Trozo { get; set; }
     public ListaSpotify? DeSpotify => A?.Canciones;
     public bool SePuede => Lista && Impedimento.Length == 0;
 
@@ -139,6 +141,7 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
         : Clase == TipoDescarga.Video && Mezcla ? Tr("Se guardan los vídeos y también las fotos.")
         : EnDirecto ? Tr("Se graba en MP4 hasta que lo pares o termine la emisión.") : "";
 
+    public string TextoElegir => A?.TieneVideo == true ? Tr("Elegirlo viendo el vídeo") : Tr("Elegirlo escuchándolo");
     public bool FragmentoBien => ErrorFragmento.Length == 0;
     void AvisarFragmento() { Avisar(nameof(ErrorFragmento)); Avisar(nameof(FragmentoBien)); }
 
@@ -208,17 +211,18 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
     /// <summary>Copia a esta ficha lo elegido en otra, en lo que se pueda.</summary>
     public void Aplicar(Opciones p) { if (SePuede) Preparar(p); }
 
+    internal IReadOnlyList<OpcionFormato> FormatosDe(TipoDescarga t) => t switch
+    {
+        TipoDescarga.Audio => Audios,
+        TipoDescarga.Imagen => Fotos,
+        _ => [new(Frase("MP4, el más compatible"), FormatoVideo.Mp4), new("MKV", FormatoVideo.Mkv),
+              .. A!.HayWebm ? [new OpcionFormato("WEBM", FormatoVideo.Webm)] : Array.Empty<OpcionFormato>(), new("MOV", FormatoVideo.Mov)]
+    };
+
     void CambiarTipo()
     {
         var p = recordadas;
-        var a = A!;
-        Formatos = Galeria && Clase != TipoDescarga.Imagen ? [] : Clase switch
-        {
-            TipoDescarga.Audio => Audios,
-            TipoDescarga.Imagen => Fotos,
-            _ => [new(Frase("MP4, el más compatible"), FormatoVideo.Mp4), new("MKV", FormatoVideo.Mkv),
-                  .. a.HayWebm ? [new OpcionFormato("WEBM", FormatoVideo.Webm)] : Array.Empty<OpcionFormato>(), new("MOV", FormatoVideo.Mov)]
-        };
+        Formatos = Galeria && Clase != TipoDescarga.Imagen ? [] : FormatosDe(Clase);
         object quiero = Clase switch { TipoDescarga.Audio => p.Audio, TipoDescarga.Imagen => p.Foto, _ => p.Video };
         formato = Formatos.FirstOrDefault(f => f.Valor.Equals(quiero)) ?? Formatos.FirstOrDefault();
         CambiarFormato();
@@ -288,6 +292,6 @@ public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
             TipoDescarga.Audio => o.Audio.ToString().ToUpperInvariant(),
             TipoDescarga.Imagen => a.TieneVideo || a.TieneAudio ? Tr("miniatura") : Tr("foto"),
             _ => a.Directo ? Tr("directo {0}", medida) : Tr("vídeo {0}", medida)
-        }, o.Fragmento != null ? Tr("fragmento") : "");
+        }, o.Fragmento is { } g ? Tr("de {0} a {1}", Textos.HoraExacta(g.Inicio.TotalSeconds), Textos.HoraExacta(g.Fin.TotalSeconds)) : "");
     }
 }
