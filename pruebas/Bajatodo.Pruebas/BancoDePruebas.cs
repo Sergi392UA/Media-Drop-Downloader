@@ -1,0 +1,27 @@
+using Bajatodo.Nucleo;
+
+namespace Bajatodo.Pruebas;
+
+/// <summary>Una carpeta nueva con el motor simulado puesto en el lugar de los de verdad.</summary>
+public sealed class BancoDePruebas : IDisposable
+{
+    readonly string raiz = Directory.CreateTempSubdirectory("lecciones ñ ").FullName;
+    public Motores Motores { get; }
+    public string Destino => Path.Combine(raiz, "destino");
+    public string Bin => Path.Combine(raiz, "bin");
+    public string Datos => Path.Combine(raiz, "datos");
+
+    public BancoDePruebas()
+    {
+        Directory.CreateDirectory(Bin);
+        foreach (var f in Directory.EnumerateFiles(AppContext.BaseDirectory, "MotorFalso.*"))
+            File.Copy(f, Path.Combine(Bin, Path.GetFileName(f)));
+        foreach (var m in new[] { "yt-dlp", "gallery-dl" })
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "MotorFalso.exe"), Path.Combine(Bin, m + ".exe"));
+        Motores = new(new Ubicaciones(Bin, Datos));
+    }
+
+    public Task<Busqueda> Buscar(string caso) => Motores.Buscar(new Uri("https://falso.test/" + caso));
+
+    public void Dispose() => Directory.Delete(raiz, true);
+}

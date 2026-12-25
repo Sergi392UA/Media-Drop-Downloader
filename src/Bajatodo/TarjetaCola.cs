@@ -1,0 +1,98 @@
+using System.IO;
+using Bajatodo.Nucleo;
+
+namespace Bajatodo;
+
+/// <summary>Cómo se ve una descarga en la cola.</summary>
+public sealed class TarjetaCola : Observable
+{
+    readonly Cola cola;
+    readonly string descripcion;
+    double tope;
+
+    public ElementoCola E { get; }
+    public Orden Pausar { get; }
+    public Orden Continuar { get; }
+    public Orden Resolver { get; }
+    public Orden Quitar { get; }
+    public Orden Abrir { get; }
+    public Orden Ensenar { get; }
+    public Orden CopiarDetalle { get; }
+
+    /// <param name="elegirCarpeta">Pregunta por otra carpeta; devuelve null si se cancela.</param>
+    public TarjetaCola(Cola cola, ElementoCola e, Action<TarjetaCola> alQuitar, Func<string?> elegirCarpeta)
+    {
+        this.cola = cola;
+        E = e;
+        descripcion = Ficha.Describir(e.Busqueda, e.Opciones);
+        // WPF admite estos avisos desde cualquier hilo.
+        e.Cambio += () => Avisar();
+        Pausar = new(() => cola.Pausar(e));
+        Continuar = new(() => cola.Continuar(e));
+        Quitar = new(() => { cola.Quitar(e); alQuitar(this); });
+        Abrir = new(() => { if (e.Resultado?.Archivos.Count > 0) Carpetas.Abrir(e.Resultado.Archivos[0]); });
+        Ensenar = new(() => { if (e.Resultado?.Archivos.Count > 0) Carpetas.Ensenar(e.Resultado.Archivos[0]); });
+        CopiarDetalle = new(() => Carpetas.Copiar(e.Resultado?.Detalle ?? ""));
+        Resolver = new(() =>
+        {
+            tope = 0;
+            if (Remedio == Remedio.CambiarFormato && !EsMp4) cola.Continuar(e, e.Opciones with { Video = FormatoVideo.Mp4 });
+            else if (Remedio == Remedio.CambiarCarpeta) { if (elegirCarpeta() is { } otra) cola.Continuar(e, otroDestino: otra); }
+            else cola.Continuar(e);
+        });
+    }
+
+    Avance? V => E.Avance;
+    bool EsMp4 => E.Opciones.Tipo != TipoDescarga.Video || E.Opciones.Video == FormatoVideo.Mp4;
+    Mensaje? Mensaje => E.Estado == EstadoCola.Fallida && E.Resultado is { } r ? Fallos.Explicar(r.Fallo, E.Busqueda.Red.Nombre) : null;
+    Remedio Remedio => Mensaje?.Remedio ?? Remedio.Ninguno;
+
+    public string Titulo => E.Busqueda.Mejor.Titulo?.ReplaceLineEndings(" ") ?? E.Busqueda.Mejor.Autor ?? "Sin título";
+    public bool Fallida => E.Estado == EstadoCola.Fallida;
+    public bool Terminada => E.Estado == EstadoCola.Terminada;
+    public bool SePuedePausar => E.Estado is EstadoCola.Descargando or EstadoCola.Esperando;
+    public bool EnPausa => E.Estado == EstadoCola.Pausada;
+    public bool VerBarra => E.Estado == EstadoCola.Descargando || EnPausa && V != null;
+
+    /// <summary>Entre 0 y 100. No retrocede, aunque el motor recalcule el total sobre la marcha.</summary>
+    public double Porcentaje => tope = Math.Max(tope, 100 * (V?.Fraccion ?? 0));
+    public bool SinPorcentaje => E.Estado == EstadoCola.Descargando && V?.Fraccion is null;
+
+    public string Derecha => !VerBarra || V?.Fraccion is null ? ""
+        : E.Busqueda.Mejor.Elementos > 1 && V.Hechos > 0 ? $"{V.Hechos} de {E.Busqueda.Mejor.Elementos}" : $"{Math.Floor(Porcentaje)} %";
+
+    public string Texto => $"{descripcion}. " + E.Estado switch
+    {
+        EstadoCola.Esperando => "Esperando turno",
+        EstadoCola.Pausada => "En pausa",
+        EstadoCola.Terminada => "Guardado" + (Peso() is > 0 and var b ? ", " + Textos.Tamano(b) : ""),
+        EstadoCola.Fallida => "",
+        _ => V switch
+        {
+            null => "Empezando",
+            { Etapa: Etapa.Convirtiendo } => "Convirtiendo",
+            { Etapa: Etapa.Guardando } => "Guardando",
+            { Queda: { } q, BytesPorSegundo: { } v } => $"Quedan {Textos.Queda(q)} a {Textos.Tamano(v)}/s",
+            { BytesPorSegundo: { } v } => $"A {Textos.Tamano(v)}/s",
+            _ => "Descargando"
+        }
+    };
+
+    long? peso;
+    long Peso()
+    {
+        if (peso is null)
+            try { peso = E.Resultado!.Archivos.Sum(f => new FileInfo(f).Length); } catch (IOException) { peso = 0; }
+        return peso.Value;
+    }
+
+    public string QueHaPasado => Mensaje?.QueHaPasado ?? "";
+    public string QueHacer => Remedio == Remedio.UsarSesion ? "Usar tu sesión de Firefox todavía no está disponible." : Mensaje?.QueHacer ?? "";
+    public string TextoResolver => Remedio switch
+    {
+        Remedio.CambiarFormato when !EsMp4 => "Descargar en MP4",
+        Remedio.CambiarCarpeta => "Elegir otra carpeta",
+        _ => "Reintentar"
+    };
+    public bool HayDetalle => Fallida && !string.IsNullOrEmpty(E.Resultado?.Detalle);
+}

@@ -127,6 +127,7 @@ public sealed class PruebasNucleo : IDisposable
         Assert.Equal(0.95, LectorAvance.Leer("@P|50|100|NA|NA|none|mp4a|m4a")!.Fraccion!.Value, 6);
         Assert.Null(LectorAvance.Leer("@P|50|NA|NA|NA|avc1|mp4a|mp4")!.Fraccion);
         Assert.Null(LectorAvance.Leer("@P|50|100|NA|NA|NA|NA|vtt"));
+        Assert.Equal(0.375, LectorAvance.Leer("@P|50|100|NA|NA|avc1|mp4a|mp4|2|4")!.Fraccion);
         Assert.Null(LectorAvance.Leer("[download] 50%"));
         Assert.Equal(Etapa.Convirtiendo, LectorAvance.Leer("@C")!.Etapa);
     }

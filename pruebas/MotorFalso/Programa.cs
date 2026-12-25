@@ -7,7 +7,13 @@ Console.OutputEncoding = new UTF8Encoding(false);
 string yo = Path.GetFileNameWithoutExtension(Environment.ProcessPath!);
 if (yo is "yt-dlp" or "gallery-dl")
 {
-    File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "llamadas.txt"), yo + "\t" + string.Join('\t', args) + "\n");
+    // Varios motores a la vez escriben en el mismo archivo.
+    using (var turno = new Mutex(false, "MotorFalso-llamadas"))
+    {
+        try { turno.WaitOne(); } catch (AbandonedMutexException) { }
+        File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "llamadas.txt"), yo + "\t" + string.Join('\t', args) + "\n");
+        turno.ReleaseMutex();
+    }
     string caso = new Uri(args[^1]).AbsolutePath.Trim('/');
     return yo == "yt-dlp" ? YtDlp(caso) : GalleryDl(caso);
 }
@@ -51,6 +57,7 @@ int YtDlp(string caso)
             case "fotos": return Error("[x] 1: No video could be found in this post");
             case "nada": return Error("Unsupported URL: https://falso.test/nada");
         }
+        if (caso == "bajo") { Console.WriteLine("""{"title":"Bajo","duration":10,"formats":[{"vcodec":"avc1","acodec":"mp4a","height":240,"width":320}]}"""); return 0; }
         Console.WriteLine("""{"title":"Título ñ 🍞: ¿qué?","uploader":"CON","duration":10,"formats":[{"vcodec":"avc1","acodec":"mp4a","height":720,"width":1280,"filesize":1000}]}""");
         return 0;
     }

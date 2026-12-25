@@ -1,0 +1,236 @@
+using System.IO;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Bajatodo.Nucleo;
+
+namespace Bajatodo;
+
+public sealed record OpcionTipo(TipoDescarga Tipo, string Texto, bool Disponible) { public override string ToString() => Texto; }
+public sealed record OpcionCalidad(string Titulo, string Detalle, int? Alto = null, int? Kbps = null)
+{
+    public override string ToString() => Detalle.Length > 0 ? $"{Titulo}, {Detalle}" : Titulo;
+}
+public sealed record OpcionFormato(string Texto, object Valor) { public override string ToString() => Texto; }
+public sealed record OpcionSubtitulo(string Texto, Subtitulo? Valor) { public override string ToString() => Texto; }
+
+/// <summary>Un enlace buscado: lo que contiene y lo que el usuario elige de él.</summary>
+public sealed class Ficha(Uri enlace) : Observable
+{
+    static readonly OpcionFormato[] Fotos = [new("Original, sin convertir", FormatoFoto.Original), new("JPG", FormatoFoto.Jpg), new("PNG", FormatoFoto.Png)];
+    static readonly OpcionFormato[] Audios = [new("MP3, el más compatible", FormatoAudio.Mp3), new("M4A", FormatoAudio.M4a),
+        new("OPUS", FormatoAudio.Opus), new("FLAC", FormatoAudio.Flac), new("WAV", FormatoAudio.Wav)];
+
+    public Uri Enlace => enlace;
+    public string Red { get; } = Redes.Identificar(enlace).Nombre;
+    public Busqueda? Busqueda { get; private set; }
+    Analisis? A => Lista ? Busqueda!.Mejor : null;
+
+    // ---------- Estado ----------
+    public bool Buscando => Busqueda is null;
+    public bool Lista => Busqueda?.Mejor.Fallo == Fallo.Ninguno;
+    public Mensaje? Error => Busqueda is { Mejor.Fallo: not Fallo.Ninguno } b ? Fallos.Explicar(b.Mejor.Fallo, Red) : null;
+    public string Detalle => Busqueda is null ? "" : string.Join("\n", Busqueda.Intentos.Select(i => $"[{i.Motor}] {i.Fallo}: {i.Detalle}"));
+    public bool SeOfreceSesion => Error?.Remedio == Remedio.UsarSesion;
+
+    /// <summary>Por qué todavía no se puede descargar algo que sí se ha encontrado.</summary>
+    public string Impedimento => A is not { } a ? "" : a.EsLista ? "Es una lista. Por ahora solo se pueden descargar publicaciones sueltas: abre una y copia su enlace."
+        : a.Directo ? "Está en directo. Todavía no se pueden grabar directos: cuando termine, busca el enlace otra vez." : "";
+    public bool SePuede => Lista && Impedimento.Length == 0;
+
+    public string Cabecera => A is { } a ? $"{Red}, {Textos.Contenido(a)}" : Red;
+    public string Titulo => A?.Titulo?.ReplaceLineEndings(" ") ?? "Sin título";
+    public string Autor => A?.Autor ?? "";
+
+    ImageSource? imagen;
+    public ImageSource? Imagen { get => imagen; private set => Poner(ref imagen, value); }
+
+    public async Task Buscar(Motores motores, Opciones preferidas, CancellationToken cancelar)
+    {
+        Busqueda = null;
+        Avisar();
+        var b = await motores.Buscar(enlace, cancelar);
+        Busqueda = b;
+        if (Lista) Preparar(preferidas);
+        Avisar();
+        if (A?.Miniatura is { } m && await motores.Bajar(m, cancelar) is { } datos) Imagen = Decodificar(datos);
+    }
+
+    static BitmapImage? Decodificar(byte[] datos)
+    {
+        try
+        {
+            var i = new BitmapImage();
+            i.BeginInit();
+            i.CacheOption = BitmapCacheOption.OnLoad;
+            i.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
+            i.DecodePixelWidth = 560;
+            i.StreamSource = new MemoryStream(datos);
+            i.EndInit();
+            i.Freeze();
+            return i;
+        }
+        catch (Exception e) when (e is NotSupportedException or IOException or ArgumentException or InvalidOperationException) { return null; }
+    }
+
+    // ---------- Lo que se elige ----------
+    bool Galeria => A?.Motor == "gallery-dl";
+    bool Mezcla => A is { TieneVideo: true, SoloFotos.Count: > 0 };
+
+    public IReadOnlyList<OpcionTipo> Tipos { get; private set; } = [];
+    public IReadOnlyList<OpcionCalidad> Calidades { get; private set; } = [];
+    public IReadOnlyList<OpcionFormato> Formatos { get; private set; } = [];
+    public IReadOnlyList<OpcionSubtitulo> Subtitulos { get; private set; } = [];
+
+    // Las listas de la pantalla devuelven null un instante al cambiar su contenido: se ignora.
+    OpcionTipo? tipo;
+    public OpcionTipo? Tipo { get => tipo; set { if (value is not { Disponible: true } || value == tipo) return; Recordar(); tipo = value; CambiarTipo(); } }
+    OpcionCalidad? calidad;
+    public OpcionCalidad? Calidad { get => calidad; set { if (value != null && Poner(ref calidad, value)) alturaElegida = value.Alto ?? alturaElegida; } }
+    /// <summary>Solo si la ha pulsado el usuario: que un vídeo no pase de 240p no significa que se quieran así los demás.</summary>
+    int? alturaElegida;
+    OpcionFormato? formato;
+    public OpcionFormato? Formato { get => formato; set { if (value is null || value == formato) return; Recordar(); formato = value; CambiarFormato(); } }
+    OpcionSubtitulo? subtitulo;
+    public OpcionSubtitulo? Subtitulo { get => subtitulo; set { if (value != null && Poner(ref subtitulo, value)) Avisar(nameof(VerAparte)); } }
+
+    bool subtituloAparte, guardarMiniatura, soloFragmento;
+    string desde = "0:00", hasta = "";
+    public bool SubtituloAparte { get => subtituloAparte; set => Poner(ref subtituloAparte, value); }
+    public bool GuardarMiniatura { get => guardarMiniatura; set => Poner(ref guardarMiniatura, value); }
+    public bool SoloFragmento { get => soloFragmento; set { if (Poner(ref soloFragmento, value)) AvisarFragmento(); } }
+    public string Desde { get => desde; set { if (Poner(ref desde, value)) AvisarFragmento(); } }
+    public string Hasta { get => hasta; set { if (Poner(ref hasta, value)) AvisarFragmento(); } }
+
+    TipoDescarga Clase => tipo?.Tipo ?? TipoDescarga.Video;
+    public string TituloCalidad => Clase switch { TipoDescarga.Video => "Calidad disponible", TipoDescarga.Audio => "Calidad del sonido", _ => "Qué se guarda" };
+    public bool VerFormatos => Formatos.Count > 0;
+    public bool VerSubtitulos => Clase == TipoDescarga.Video && !Galeria && Subtitulos.Count > 1;
+    public bool VerAparte => VerSubtitulos && subtitulo?.Valor != null;
+    public bool VerMiniatura => Clase != TipoDescarga.Imagen && !Galeria && !Mezcla && A?.TieneImagenes == true;
+    public bool VerFragmento => Clase != TipoDescarga.Imagen && !Galeria && A is { Elementos: 1, Segundos: > 0 };
+    public string Nota => formato?.Valor is FormatoAudio.Flac or FormatoAudio.Wav ? "Ocupa más, pero no mejora la calidad del original."
+        : Clase == TipoDescarga.Video && Mezcla ? "Se guardan los vídeos y también las fotos." : "";
+
+    public bool FragmentoBien => ErrorFragmento.Length == 0;
+    void AvisarFragmento() { Avisar(nameof(ErrorFragmento)); Avisar(nameof(FragmentoBien)); }
+
+    public string ErrorFragmento
+    {
+        get
+        {
+            if (!SoloFragmento || !VerFragmento) return "";
+            if (Textos.LeerHora(Desde) is not { } d || Textos.LeerHora(Hasta) is not { } h) return "Escribe las horas como 1:30 o 1:02:03.";
+            if (h <= d) return "El final tiene que ir después del inicio.";
+            return A!.Segundos is { } s && h.TotalSeconds > s + 1 ? $"Dura {Textos.Duracion(s)}: el final se pasa." : "";
+        }
+    }
+
+    /// <summary>Lo elegido en cada tipo, para no perderlo al pasar de «Vídeo» a «Solo audio» y volver.</summary>
+    Opciones recordadas = new();
+
+    void Recordar()
+    {
+        var o = Opciones();
+        recordadas = o.Tipo switch
+        {
+            TipoDescarga.Audio => recordadas with { Audio = o.Audio, Kbps = o.Audio == FormatoAudio.Mp3 ? o.Kbps : recordadas.Kbps },
+            TipoDescarga.Imagen => recordadas with { Foto = o.Foto },
+            _ => recordadas with { Video = o.Video, Alto = alturaElegida ?? recordadas.Alto }
+        } with { Tipo = o.Tipo, GuardarMiniatura = guardarMiniatura };
+    }
+
+    /// <summary>Para que el siguiente enlace empiece con lo mismo.</summary>
+    public Opciones Preferencias() { Recordar(); return recordadas; }
+
+    void Preparar(Opciones p)
+    {
+        recordadas = p;
+        alturaElegida = null;
+        guardarMiniatura = p.GuardarMiniatura;
+        var a = A!;
+        Tipos = [
+            new(TipoDescarga.Video, "Vídeo", a.TieneVideo),
+            new(TipoDescarga.Audio, "Solo audio", a.TieneAudio && !Galeria),
+            new(TipoDescarga.Imagen, "Imagen", a.TieneImagenes && !(Galeria && a.TieneVideo))];
+        Hasta = a.Segundos is { } s ? Textos.Duracion(Math.Floor(s)) : "";
+        // Primero los del autor; de los automáticos, los más probables arriba.
+        string[] antes = ["es", "en"];
+        Subtitulos = [new("Sin subtítulos", null), .. a.Subtitulos
+            .OrderBy(x => x.Automatico).ThenBy(x => !x.Idioma.EndsWith("-orig"))
+            .ThenBy(x => Array.IndexOf(antes, x.Idioma) is >= 0 and var i ? i : 9).ThenBy(Textos.Idioma)
+            .Select(x => new OpcionSubtitulo(Textos.Idioma(x), x))];
+        subtitulo = Subtitulos[0];
+        // Lo último que se usó, si este enlace lo tiene; si no, lo primero que haya.
+        tipo = Tipos.FirstOrDefault(t => t.Disponible && t.Tipo == p.Tipo) ?? Tipos.FirstOrDefault(t => t.Disponible) ?? Tipos[0];
+        CambiarTipo();
+    }
+
+    /// <summary>Copia a esta ficha lo elegido en otra, en lo que se pueda.</summary>
+    public void Aplicar(Opciones p) { if (SePuede) Preparar(p); }
+
+    void CambiarTipo()
+    {
+        var p = recordadas;
+        var a = A!;
+        Formatos = Galeria && Clase != TipoDescarga.Imagen ? [] : Clase switch
+        {
+            TipoDescarga.Audio => Audios,
+            TipoDescarga.Imagen => Fotos,
+            _ => [new("MP4, el más compatible", FormatoVideo.Mp4), new("MKV", FormatoVideo.Mkv),
+                  .. a.HayWebm ? [new OpcionFormato("WEBM", FormatoVideo.Webm)] : Array.Empty<OpcionFormato>(), new("MOV", FormatoVideo.Mov)]
+        };
+        object quiero = Clase switch { TipoDescarga.Audio => p.Audio, TipoDescarga.Imagen => p.Foto, _ => p.Video };
+        formato = Formatos.FirstOrDefault(f => f.Valor.Equals(quiero)) ?? Formatos.FirstOrDefault();
+        CambiarFormato();
+    }
+
+    void CambiarFormato()
+    {
+        var p = recordadas;
+        var a = A!;
+        string Peso(double? b) => b is > 0 ? Textos.Tamano(b.Value) : "";
+        if (Clase == TipoDescarga.Imagen || Galeria)
+        {
+            string medidas = a.TamanoImagen is { } t ? $"{t.Ancho} × {t.Alto}" : "";
+            Calidades = [a.Elementos > 1 ? new($"{a.Elementos} {(a.TieneVideo ? "archivos" : "fotos")}", "todas")
+                : new(a.TieneVideo || a.TieneAudio ? Galeria ? "Original" : "Miniatura" : "Foto", medidas)];
+        }
+        else if (Clase == TipoDescarga.Audio)
+            Calidades = formato?.Valor is FormatoAudio.Mp3
+                ? [new("Máxima", Peso(a.Segundos * 245 * 125)), .. new[] { 320, 192, 128 }.Select(k => new OpcionCalidad($"{k} kbps", Peso(a.Segundos * k * 125), Kbps: k))]
+                : [new("Original", formato?.Valor is FormatoAudio.Wav ? Peso(a.Segundos * 176400) : formato?.Valor is FormatoAudio.Flac ? "" : Peso(a.BytesAudio))];
+        else
+            Calidades = a.Calidades.Count == 0 ? [new("La mejor", "")]
+                : [.. a.Calidades.Select(c => new OpcionCalidad($"{c.Alto}p" + (c.Fps > 30 ? $" {c.Fps}" : ""), Peso(c.Bytes), c.Alto))];
+        calidad = (Clase == TipoDescarga.Audio ? Calidades.FirstOrDefault(c => c.Kbps == p.Kbps)
+            : Calidades.FirstOrDefault(c => c.Alto <= (p.Alto ?? int.MaxValue)) ?? Calidades.LastOrDefault(c => c.Alto != null)) ?? Calidades[0];
+        Avisar();
+    }
+
+    public Opciones Opciones() => new()
+    {
+        Tipo = Clase,
+        Video = formato?.Valor as FormatoVideo? ?? default,
+        Audio = formato?.Valor as FormatoAudio? ?? default,
+        Foto = formato?.Valor as FormatoFoto? ?? default,
+        Alto = calidad?.Alto,
+        Kbps = calidad?.Kbps,
+        Subtitulo = VerSubtitulos ? subtitulo?.Valor : null,
+        SubtituloDentro = !SubtituloAparte,
+        GuardarMiniatura = GuardarMiniatura && VerMiniatura,
+        Fragmento = SoloFragmento && VerFragmento && ErrorFragmento.Length == 0 ? (Textos.LeerHora(Desde)!.Value, Textos.LeerHora(Hasta)!.Value) : null
+    };
+
+    /// <summary>Lo que se lee en la cola: «Instagram, vídeo 1080p», «Facebook, 9 fotos», «SoundCloud, MP3».</summary>
+    public static string Describir(Busqueda b, Opciones o)
+    {
+        var a = b.Mejor;
+        if (a.Elementos > 1 || a.Motor == "gallery-dl") return $"{b.Red.Nombre}, {Textos.Contenido(a)}";
+        return $"{b.Red.Nombre}, " + o.Tipo switch
+        {
+            TipoDescarga.Audio => o.Audio.ToString().ToUpperInvariant(),
+            TipoDescarga.Imagen => a.TieneVideo || a.TieneAudio ? "miniatura" : "foto",
+            _ => $"vídeo {(o.Alto is { } h ? h + "p" : o.Video.ToString().ToUpperInvariant())}"
+        } + (o.Fragmento != null ? ", fragmento" : "");
+    }
+}

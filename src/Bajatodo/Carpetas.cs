@@ -1,0 +1,42 @@
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+
+namespace Bajatodo;
+
+/// <summary>Lo poco que hay que pedirle a Windows.</summary>
+static class Carpetas
+{
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    static extern string SHGetKnownFolderPath(in Guid carpeta, uint opciones, nint usuario);
+
+    /// <summary>La carpeta Descargas de verdad, aunque el usuario la haya cambiado de sitio.</summary>
+    public static string Descargas()
+    {
+        try { return SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, 0); }
+        catch (Exception e) when (e is COMException or IOException)
+        { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"); }
+    }
+
+    public static void Abrir(string archivo)
+    {
+        if (File.Exists(archivo)) Process.Start(new ProcessStartInfo(archivo) { UseShellExecute = true })?.Dispose();
+    }
+
+    public static void Ensenar(string archivo)
+    {
+        // El nombre no puede llevar comillas: Windows no las admite en archivos.
+        if (File.Exists(archivo)) Process.Start("explorer.exe", $"/select,\"{archivo}\"")?.Dispose();
+        else if (Path.GetDirectoryName(archivo) is { } c && Directory.Exists(c)) Process.Start("explorer.exe", $"\"{c}\"")?.Dispose();
+    }
+
+    /// <summary>Otra aplicación puede tener el portapapeles ocupado un instante.</summary>
+    public static string? LeerPortapapeles()
+    {
+        try { return Clipboard.ContainsText() ? Clipboard.GetText() : null; }
+        catch (COMException) { return null; }
+    }
+
+    public static void Copiar(string texto) { try { Clipboard.SetText(texto); } catch (COMException) { } }
+}

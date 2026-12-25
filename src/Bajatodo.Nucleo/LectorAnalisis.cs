@@ -42,6 +42,10 @@ public static class LectorAnalisis
             TieneImagenes = piezas.Any(x => HayLista(x, "thumbnails")),
             SoloFotos = motor != Argumentos.Fotos ? [] : [.. piezas.Select((x, i) => (x, i)).Where(p => !HayLista(p.x, "formats"))
                 .Select(p => conjunto ? (int)(Numero(p.x, "playlist_index") ?? p.i + 1) : 0)],
+            BytesAudio = (long?)MejorAudio(v),
+            HayWebm = Formatos(v).Any(f => Tiene(f, "vcodec") && Texto(f, "ext") == "webm"),
+            Miniatura = Direccion(ParaEnsenar(v)) ?? Direccion(Texto(v, "thumbnail")) ?? Direccion(ParaEnsenar(r)) ?? Direccion(Miniaturas(v).Select(m => Texto(m, "url")).LastOrDefault()),
+            TamanoImagen = Miniaturas(v).Select(Medidas).Where(m => m != null).OrderByDescending(m => m!.Value.Item1).FirstOrDefault(),
             Calidades = piezas.Select(LeerCalidades).FirstOrDefault(c => c.Count > 0) ?? [],
             Subtitulos = [.. LeerSubtitulos(v, "subtitles", false), .. LeerSubtitulos(v, "automatic_captions", true)]
         };
@@ -50,6 +54,25 @@ public static class LectorAnalisis
     static JsonElement[] Formatos(JsonElement v) => HayLista(v, "formats") ? [.. v.GetProperty("formats").EnumerateArray()] : [];
 
     static bool Tiene(JsonElement f, string pista) => Texto(f, pista) is { } c && c != "none";
+
+    static double? Peso(JsonElement v, JsonElement f) =>
+        Numero(f, "filesize") ?? Numero(f, "filesize_approx") ?? Numero(f, "tbr") * Numero(v, "duration") * 125;
+
+    static double? MejorAudio(JsonElement v) => Formatos(v).Where(f => Tiene(f, "acodec") && Texto(f, "vcodec") == "none")
+        .OrderByDescending(f => Texto(f, "acodec")!.StartsWith("mp4a")).ThenByDescending(f => Numero(f, "abr") ?? 0)
+        .Select(f => Peso(v, f)).FirstOrDefault();
+
+    static JsonElement[] Miniaturas(JsonElement v) => HayLista(v, "thumbnails") ? [.. v.GetProperty("thumbnails").EnumerateArray()] : [];
+
+    static (int, int)? Medidas(JsonElement o) =>
+        Numero(o, "width") is > 0 and { } w && Numero(o, "height") is > 0 and { } h ? ((int)w, (int)h) : null;
+
+    /// <summary>La más pequeña que se vea bien en la ficha: no hace falta bajar la de tamaño completo.</summary>
+    static string? ParaEnsenar(JsonElement v) => Miniaturas(v).Where(m => Numero(m, "width") >= 480)
+        .OrderBy(m => Texto(m, "url")?.Contains(".webp") == true).ThenBy(m => Numero(m, "width")).Select(m => Texto(m, "url")).FirstOrDefault();
+
+    static Uri? Direccion(string? t) =>
+        Uri.TryCreate(t, UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp) ? u : null;
 
     /// <summary>El mismo orden que sigue yt-dlp con «vcodec:h264»: H.264 y, si no hay, el menos exigente.</summary>
     static int OrdenCodec(JsonElement f)
@@ -63,11 +86,8 @@ public static class LectorAnalisis
     static List<Calidad> LeerCalidades(JsonElement v)
     {
         var todos = Formatos(v);
-        double? dura = Numero(v, "duration");
-        double? Bytes(JsonElement f) => Numero(f, "filesize") ?? Numero(f, "filesize_approx") ?? Numero(f, "tbr") * dura * 125;
-        double audio = todos.Where(f => Tiene(f, "acodec") && Texto(f, "vcodec") == "none")
-            .OrderByDescending(f => Texto(f, "acodec")!.StartsWith("mp4a")).ThenByDescending(f => Numero(f, "abr") ?? 0)
-            .Select(Bytes).FirstOrDefault() ?? 0;
+        double? Bytes(JsonElement f) => Peso(v, f);
+        double audio = MejorAudio(v) ?? 0;
         return [.. todos.Where(f => Texto(f, "vcodec") != "none" && Numero(f, "height") is > 0)
             // En un vídeo vertical la calidad es el lado corto: 1080 × 1920 es 1080p.
             .GroupBy(f => (int)Math.Min(Numero(f, "height")!.Value, Numero(f, "width") ?? double.MaxValue))
@@ -111,6 +131,8 @@ public static class LectorAnalisis
             EsLista = archivos.Length == 0,
             Elementos = archivos.Length + enlaces.Length,
             TieneImagenes = archivos.Any(EsImagen),
+            Miniatura = archivos.Where(EsImagen).Select(m => Direccion(m[1].GetString())).FirstOrDefault(),
+            TamanoImagen = archivos.Where(EsImagen).Select(m => Medidas(m[2])).FirstOrDefault(),
             TieneVideo = archivos.Any(m => !EsImagen(m) && !EsSonido(m))
         };
     }

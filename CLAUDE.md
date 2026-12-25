@@ -19,7 +19,7 @@ externos.
   claramente lo que no se haya podido probar.
 - Comprobar en la documentación actual las opciones de yt-dlp y gallery-dl.
 - Hablar en español y explicar los términos técnicos.
-- Hechas la 0 (motores) y la 1 (núcleo). La interfaz empieza en la fase 2, con visto bueno.
+- Hechas la 0 (motores), la 1 (núcleo) y la 2 (pantalla Descargar y cola).
 
 ## Núcleo (`src/Bajatodo.Nucleo`)
 
@@ -41,13 +41,23 @@ dotnet test pruebas/Bajatodo.Pruebas                               # motor simul
 dotnet run --project src/Bajatodo.Consola -- analizar "<enlace>"   # redes reales, sin sesión
 dotnet run --project src/Bajatodo.Consola -- descargar "<enlace>" [carpeta]
 dotnet run --project src/Bajatodo.Consola -- probar <lista.txt> [carpeta]
-dotnet publish src/Bajatodo -c Release -r win-x64 --self-contained # desde la fase 2, sin probar
+dotnet run --project src/Bajatodo -- --destino C:\pruebas          # la ventana, sin tocar Descargas
+dotnet publish src/Bajatodo -c Release -r win-x64 --self-contained # sin probar todavía
 ```
 
 Sin el SDK 10, añadir `-p:MarcoNet=net9.0-windows` a `build` y `test`. Es provisional: así se
 ha probado todo hasta ahora. Con .NET 10 todavía no se ha compilado.
 
 Resultados por red: `docs/compatibilidad.md`.
+
+## Ventana (`src/Bajatodo`)
+
+- `ModeloDescargar` (pantalla), `Ficha` (un enlace) y `TarjetaCola` (una descarga) no dependen de la
+  ventana y tienen pruebas. `Cola` está en el núcleo: dos a la vez, avisa desde cualquier hilo.
+- Colores y plantillas en `Estilos.xaml`. Todo control nuevo necesita nombre accesible y foco visible:
+  `PruebasTeclado` recorre la pantalla con el tabulador y falla si no.
+- No crear `App` en las pruebas: ejecuta el arranque y abre otra ventana.
+- La letra se toma de `src/Bajatodo/Fuentes/*.ttf`; si no está, se usa Segoe UI.
 
 ## Comprobado en la documentación y el código de los motores (25-12-2026)
 

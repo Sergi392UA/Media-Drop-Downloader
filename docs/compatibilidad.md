@@ -67,7 +67,18 @@ de los que solo se ha mirado que no estén vacíos.
   convertir la imagen, y en 4K eso tarda.
 - **Instagram** no da el tamaño de los vídeos: la calidad sale sin él.
 
+## Desde la ventana (fase 2)
+
+Manejada con la automatización de Windows, a 125 % de escala: vídeo, MP3 y miniatura de YouTube a la vez
+con pausa, vídeo con subtítulos en inglés dentro, carrusel de 5 fotos de Instagram, vídeo de TikTok, vídeo
+de Reddit y 4 fotos de X. También el aviso de carpeta sin permiso y cerrar con una descarga en marcha.
+
 ## Sin probar
+
+De la ventana: el botón «Pegar y buscar» con el portapapeles real (se ha probado con uno simulado), «Abrir»,
+«Ver en su carpeta», el cuadro para elegir otra carpeta, un lector de pantalla de verdad y escalas de
+pantalla distintas del 125 %.
+
 
 Historias, perfiles, descarga de listas (se detectan, pero no se bajan), directos, carrusel mixto
 real, cualquier descarga con sesión, disco lleno de verdad, un 429 real, y los motores en un

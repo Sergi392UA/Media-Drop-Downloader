@@ -1,0 +1,25 @@
+<Window x:Class="Bajatodo.VentanaPrincipal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:b="clr-namespace:Bajatodo"
+        Title="Bajatodo" Width="1280" Height="860" MinWidth="620" MinHeight="420" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Fondo}" Foreground="{StaticResource Texto}" FontFamily="{StaticResource Letra}" FontSize="15"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" ResizeMode="CanResize">
+  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0,1,0,0" CornerRadius="0" UseAeroCaptionButtons="False" /></WindowChrome.WindowChrome>
+  <Grid x:Name="Raiz" Background="{StaticResource Fondo}">
+    <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition /></Grid.RowDefinitions>
+    <DockPanel>
+      <Button x:Name="BotonCerrar" DockPanel.Dock="Right" Style="{StaticResource BotonVentana}" Content="{StaticResource IcoQuitar}" Tag="#C42B1C" AutomationProperties.Name="Cerrar" Click="AlCerrar" />
+      <Button x:Name="BotonMax" DockPanel.Dock="Right" Style="{StaticResource BotonVentana}" Content="{StaticResource IcoMax}" AutomationProperties.Name="Maximizar" Click="AlMaximizar" />
+      <Button DockPanel.Dock="Right" Style="{StaticResource BotonVentana}" Content="{StaticResource IcoMin}" AutomationProperties.Name="Minimizar" Click="AlMinimizar" />
+      <TextBlock Text="Bajatodo" FontSize="13" Foreground="{StaticResource Texto2}" VerticalAlignment="Center" Margin="16,0" />
+    </DockPanel>
+    <Grid Grid.Row="1" Margin="12,8,24,24">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="172" /><ColumnDefinition Width="20" /><ColumnDefinition /></Grid.ColumnDefinitions>
+      <StackPanel AutomationProperties.Name="Secciones">
+        <RadioButton Style="{StaticResource Seccion}" Content="Descargar" IsChecked="True" />
+        <RadioButton Style="{StaticResource Seccion}" Content="Historial" IsEnabled="False" ToolTip="Todavía no está disponible" />
+        <RadioButton Style="{StaticResource Seccion}" Content="Ajustes" IsEnabled="False" ToolTip="Todavía no está disponible" />
+      </StackPanel>
+      <b:PantallaDescargar x:Name="Pantalla" Grid.Column="2" />
+    </Grid>
+  </Grid>
+</Window>

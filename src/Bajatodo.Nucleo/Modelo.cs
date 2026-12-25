@@ -43,6 +43,12 @@ public sealed record Analisis(string Motor, Fallo Fallo, string Detalle)
     public bool TieneImagenes { get; init; }
     public IReadOnlyList<Calidad> Calidades { get; init; } = [];
     public IReadOnlyList<Subtitulo> Subtitulos { get; init; } = [];
+    /// <summary>Tamaño de la mejor pista de sonido.</summary>
+    public long? BytesAudio { get; init; }
+    public bool HayWebm { get; init; }
+    /// <summary>Imagen para enseñar en la ficha. Puede llevar firma: no se registra.</summary>
+    public Uri? Miniatura { get; init; }
+    public (int Ancho, int Alto)? TamanoImagen { get; init; }
     /// <summary>Posición de los elementos que solo son una foto (0 si la publicación tiene uno solo).</summary>
     public IReadOnlyList<int> SoloFotos { get; init; } = [];
     /// <summary>Direcciones directas que ha encontrado LectorReddit. Llevan firma: no se registran.</summary>

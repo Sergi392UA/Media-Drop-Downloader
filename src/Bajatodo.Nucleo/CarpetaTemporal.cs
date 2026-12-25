@@ -42,6 +42,8 @@ public sealed partial class CarpetaTemporal : IDisposable
             {
                 string t = Path.Combine(d, NombreTestigo);
                 if (File.Exists(t)) File.Delete(t); // Falla si alguien la está usando.
+                // Sin testigo y recién creada: otra descarga está a punto de ponerlo.
+                else if (DateTime.UtcNow - Directory.GetCreationTimeUtc(d) < TimeSpan.FromMinutes(1)) continue;
             }
             catch (IOException) { continue; }
             catch (UnauthorizedAccessException) { continue; }

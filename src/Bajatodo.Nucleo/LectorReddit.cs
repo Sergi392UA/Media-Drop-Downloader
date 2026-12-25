@@ -94,7 +94,7 @@ public static partial class LectorReddit
 
         static Analisis Bien(Uri? video, IReadOnlyList<Uri> imagenes) => new(Motor, Fallo.Ninguno, "")
         {
-            Video = video, Imagenes = imagenes, Elementos = video != null ? 1 : imagenes.Count, TieneImagenes = video is null
+            Video = video, Imagenes = imagenes, Elementos = video != null ? 1 : imagenes.Count, TieneImagenes = video is null, Miniatura = imagenes.FirstOrDefault()
         };
     }
 

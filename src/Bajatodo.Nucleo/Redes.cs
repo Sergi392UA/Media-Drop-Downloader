@@ -30,6 +30,14 @@ public static class Redes
             && u.Host.Contains('.') ? u : null;
     }
 
+    /// <summary>
+    /// Saca los enlaces de un texto, sin repetir. Cada línea puede ser un enlace, aunque le falte https://,
+    /// o una frase que lleve alguno dentro, como las que copian las aplicaciones del móvil.
+    /// </summary>
+    public static IReadOnlyList<Uri> LeerEnlaces(string? texto) =>
+        [.. (texto ?? "").Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).SelectMany(l => LeerEnlace(l) is { } u ? [u]
+            : Regex.Matches(l, @"https?://[^\s<>""]+").Select(m => LeerEnlace(m.Value.TrimEnd('.', ',', ')', ';'))).OfType<Uri>()).Distinct()];
+
     public static Red Identificar(Uri enlace)
     {
         string host = enlace.Host.ToLowerInvariant();

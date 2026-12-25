@@ -6,25 +6,15 @@ namespace Bajatodo.Pruebas;
 /// <summary>Una prueba, como mínimo, por cada lección del apartado 8 de la especificación.</summary>
 public sealed class PruebasLecciones : IDisposable
 {
-    readonly string raiz = Directory.CreateTempSubdirectory("lecciones ñ ").FullName;
-    readonly Motores motores;
-    string Destino => Path.Combine(raiz, "destino");
-    string Bin => Path.Combine(raiz, "bin");
-    string Datos => Path.Combine(raiz, "datos");
+    readonly BancoDePruebas banco = new();
+    Motores motores => banco.Motores;
+    string Destino => banco.Destino;
+    string Bin => banco.Bin;
+    string Datos => banco.Datos;
 
-    public PruebasLecciones()
-    {
-        Directory.CreateDirectory(Bin);
-        foreach (var f in Directory.EnumerateFiles(AppContext.BaseDirectory, "MotorFalso.*"))
-            File.Copy(f, Path.Combine(Bin, Path.GetFileName(f)));
-        foreach (var m in new[] { "yt-dlp", "gallery-dl" })
-            File.Copy(Path.Combine(AppContext.BaseDirectory, "MotorFalso.exe"), Path.Combine(Bin, m + ".exe"));
-        motores = new(new Ubicaciones(Bin, Datos));
-    }
+    public void Dispose() => banco.Dispose();
 
-    public void Dispose() => Directory.Delete(raiz, true);
-
-    Task<Busqueda> Buscar(string caso) => motores.Buscar(new Uri("https://falso.test/" + caso));
+    Task<Busqueda> Buscar(string caso) => banco.Buscar(caso);
 
     async Task<Descarga> Bajar(string caso, Opciones? o = null)
     {
