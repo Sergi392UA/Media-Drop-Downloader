@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="redes.json" LogicalName="redes.json" />
+    <EmbeddedResource Include="Languages\*.json" LogicalName="Languages/%(Filename).json" />
+    <Using Include="MediaDropDownloader.Core.Idiomas" Static="true" />
+    <InternalsVisibleTo Include="MediaDropDownloader.Tests" />
+  </ItemGroup>
+</Project>

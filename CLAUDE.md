@@ -1,12 +1,12 @@
-# Bajatodo
+# Media Drop Downloader
 
-App portable de Windows (C#, WPF, .NET 10, win-x64) para descargar vídeo, audio y
+Se llamó Bajatodo hasta la 1.1. App portable de Windows (C#, WPF, .NET 10, win-x64) para descargar vídeo, audio y
 fotos de muchas redes. Usa yt-dlp, gallery-dl, FFmpeg y Deno como programas
 externos.
 
 - `ESPECIFICACION.txt`: qué hay que construir. Léela antes de tocar nada.
-- `diseno/`: imágenes de referencia y `.dc.html` con medidas y colores exactos.
-- `referencia/Descargador.cs`: versión anterior. Se consulta, no se usa de base.
+- `design/`: imágenes de referencia y `.dc.html` con medidas y colores exactos.
+- `reference/Descargador.cs`: versión anterior. Se consulta, no se usa de base.
 
 ## Reglas de trabajo
 
@@ -21,52 +21,54 @@ externos.
 - Hablar en español y explicar los términos técnicos.
 - Hechas la 0 (motores), la 1 (núcleo), la 2 (pantalla Descargar y cola), la 3 (Historial y Ajustes), la 4
   (sesión de Firefox y cookies), la 5 (listas, perfiles, historias y directos) y la 6 (ZIP portable). La 1.1 añade
-  otros navegadores, borrar, colecciones, temas y nombres a medida.
+  otros navegadores, borrar, colecciones, temas y nombres a medida. La 1.2, el nombre nuevo, el icono y diez idiomas.
+- Carpetas, archivos y nombres de proyecto en inglés. El código, sus comentarios y los commits siguen en español.
 
-## Núcleo (`src/Bajatodo.Nucleo`)
+## Núcleo (`src/MediaDropDownloader.Core`)
 
 - `Motores.Buscar(enlace)` → `Busqueda`; `Motores.Preparar(busqueda, opciones, destino)` →
   `DescargaActiva`. `Continuar` descarga; cancelar su testigo es PAUSAR; `Dispose` es CANCELAR.
 - `redes.json` decide el motor por dominio y forma del enlace. `Argumentos.cs` es el único sitio
   donde se escriben opciones de yt-dlp y gallery-dl para analizar y descargar.
 - `Fallos.Explicar` da qué ha pasado, qué hacer y qué botón ofrecer.
-- `PruebasLecciones.cs` tiene una prueba por cada lección (L1 a L8). Usa `MotorFalso` con el
+- `PruebasLecciones.cs` tiene una prueba por cada lección (L1 a L8). Usa `FakeEngine` (tests/) con el
   nombre de los motores; el enlace `https://falso.test/<caso>` decide qué ocurre.
 
 ## Comandos
 
-Los motores van en `motores/bin` (no se suben al repositorio).
+Los motores van en `engines/bin` (no se suben al repositorio).
 
 ```powershell
 dotnet build
-dotnet test pruebas/Bajatodo.Pruebas                               # motor simulado, sin red
-dotnet run --project src/Bajatodo.Consola -- analizar "<enlace>"   # redes reales, sin sesión
-dotnet run --project src/Bajatodo.Consola -- descargar "<enlace>" [carpeta]
-dotnet run --project src/Bajatodo.Consola -- probar <lista.txt> [carpeta]
-dotnet run --project src/Bajatodo -- --destino C:\pruebas          # la ventana, sin tocar Descargas
-dotnet run --project src/Bajatodo -- --datos C:\pruebas\datos      # con otros ajustes e historial
-dotnet run --project src/Bajatodo -- --navegadores C:\pruebas\nav # sin mirar los de verdad
-powershell -ExecutionPolicy Bypass -File publicar.ps1              # pruebas y ZIP, en publicado/
+dotnet test tests/MediaDropDownloader.Tests                                                  # motor simulado, sin red
+dotnet run --project src/MediaDropDownloader.Console -- analizar "<enlace>"                  # redes reales, sin sesión
+dotnet run --project src/MediaDropDownloader.Console -- descargar "<enlace>" [carpeta]
+dotnet run --project src/MediaDropDownloader.Console -- probar <lista.txt> [carpeta]
+dotnet run --project src/MediaDropDownloader -- --destino C:\pruebas                         # la ventana, sin tocar Descargas
+dotnet run --project src/MediaDropDownloader -- --datos C:\pruebas\datos                     # con otros ajustes e historial
+dotnet run --project src/MediaDropDownloader -- --navegadores C:\pruebas\nav                 # sin mirar los de verdad
+dotnet run --project src/MediaDropDownloader -- --idioma ar                                  # en un idioma, sin cambiar los ajustes
+powershell -ExecutionPolicy Bypass -File publish.ps1                                         # pruebas y ZIP, en releases/
 ```
 
 ## Paquete portable
 
-- Los guiones solo borran dentro de `artifacts/`. En `publicado/` no: ahí la persona guarda y abre cosas suyas.
-- `publicar.ps1` crea `publicado/Bajatodo-<versión>-win-x64.zip` y su `.sha256`. La versión está en
+- Los guiones solo borran dentro de `artifacts/`. En `releases/` y `publicado/` (la de antes) no: ahí la persona guarda y abre cosas suyas.
+- `publish.ps1` crea `releases/Media-Drop-Downloader-<versión>-win-x64.zip` y su `.sha256`. La versión está en
   `Directory.Build.props`. Los textos del paquete están en `portable/`. El `.ps1` va en UTF-8 con BOM: PowerShell 5.1
   estropea las tildes sin él.
 - Un solo `.exe` con .NET dentro y cinco `.dll` de WPF al lado. No meterlas dentro: Windows las extraería en TEMP.
 - `Programa.Main` comprueba que esté todo antes de tocar WPF: abierto desde dentro del ZIP, WPF se cierra sin avisar.
-- `pruebas/limpio/probar.ps1` prueba el ZIP en Windows Sandbox y deja informe e imágenes en `artifacts/limpio/resultados`.
-  `dentro.ps1` es lo que se ejecuta allí. Tarda unos dos minutos y pasa entera (25-12-2026).
+- `tests/clean/run.ps1` prueba el ZIP en Windows Sandbox y deja informe e imágenes en `artifacts/clean/results`.
+  `inside.ps1` es lo que se ejecuta allí. Tarda unos dos minutos y pasa entera (25-12-2026).
 - Para probar el ZIP: arrancarlo con `UseShellExecute = false`. Con la marca de internet y desde el Explorador sale SmartScreen.
 
-- Público en https://github.com/Sergi392UA/Bajatodo, con licencia GPL 3. Los commits de allí llevan el correo anónimo de
+- Público en https://github.com/Sergi392UA/Media-Drop-Downloader, con licencia GPL 3. Los commits de allí llevan el correo anónimo de
   GitHub: no subir ninguno con el correo personal. El ZIP va en «Releases», no en el repositorio.
 
-Resultados por red: `docs/compatibilidad.md`.
+Resultados por red: `docs/compatibility.md`.
 
-## Ventana (`src/Bajatodo`)
+## Ventana (`src/MediaDropDownloader`)
 
 - `ModeloDescargar` (pantalla), `Ficha` (un enlace) y `TarjetaCola` (una descarga) no dependen de la
   ventana y tienen pruebas. `Cola` está en el núcleo: dos a la vez, avisa desde cualquier hilo.
@@ -74,13 +76,27 @@ Resultados por red: `docs/compatibilidad.md`.
   `PruebasTeclado` recorre la pantalla con el tabulador y falla si no.
 - `Servicios` es lo que comparten las tres pantallas: motores, ajustes, historial, registro y actualizador.
   `ModeloPrincipal` las une. Los ajustes se cambian siempre con `Servicios.Cambiar`, que guarda y avisa.
-- Colores: `Temas/Oscuro.xaml` y `Temas/Claro.xaml`, con las mismas claves (lo comprueba una prueba). Usarlos
+- Colores: `Themes/Oscuro.xaml` y `Themes/Claro.xaml`, con las mismas claves (lo comprueba una prueba). Usarlos
   con `DynamicResource`; con `StaticResource` no cambian al elegir otro aspecto.
 - Los demás temas salen de esos dos cambiando el tono (`Tema.Colores`). `PruebasTeclado` comprueba el contraste de todos.
 - No poner `Padding` a un `ScrollViewer`: recorta el marco del foco. Va como `Margin` del contenido (hay prueba).
 - `Dialogo` pregunta o pide un nombre con los colores de la app. Los modelos lo usan por `Confirmar` y `PedirNombre`.
 - No crear `App` en las pruebas: ejecuta el arranque y abre otra ventana.
-- La letra se toma de `src/Bajatodo/Fuentes/*.ttf`; si no está, se usa Segoe UI.
+- La letra se toma de `src/MediaDropDownloader/Fonts/*.ttf`; si no está, se usa Segoe UI.
+
+## Idiomas
+
+- El texto se escribe en español en el código y ese texto es la clave: `Tr("Se guarda en {0}", x)`, `Cuantos(n, uno, varios)`
+  si cambia con el número y `{b:T 'Descargar'}` en XAML. Las traducciones están en `Core/Languages/xx.json`.
+  `PruebasIdiomas` falla si falta o sobra una frase, un dato o una forma del plural.
+- No montar frases a trozos: en otros idiomas cambia el orden. Los registros y las marcas que busca `Fallos` no se traducen.
+- Lo que se guarda va siempre en español (tema, `{título}` en el nombre) y se traduce al enseñarlo. Las listas fijas usan `Frase(...)`.
+- Cambiar de idioma crea otra ventana con los mismos modelos (`VentanaPrincipal.Rehacer`); las descargas no se paran.
+- Las pruebas van en español. Para otro idioma, `Idiomas.PonerEnEsteHilo`, que no molesta a las demás.
+- Las cifras van siempre 0-9 (`Idiomas.Cultura`): WPF pondría las árabes y la letra no tiene su punto. `PrintWindow` devuelve
+  la ventana árabe reflejada; en pantalla se ve bien (foto del Sandbox).
+- El árabe da la vuelta a la ventana. Rutas, enlaces, tiempos y marcas de visto llevan `FlowDirection="LeftToRight"`.
+- Con la variable `IMAGENES` en una carpeta, `PruebasTeclado` guarda cada pantalla en cada idioma. También falla si un botón corta su texto.
 
 ## Listas y directos
 
@@ -105,20 +121,21 @@ Resultados por red: `docs/compatibilidad.md`.
 - `Sesiones` dice si existe la cookie de sesión (`sesion` en `redes.json`), sin pedir nunca la columna `value`.
 - `Sesion.Argumentos` da al motor una copia temporal con solo las cookies de esa red. Los motores no leen
   `cookies.sqlite-wal`, donde Firefox abierto guarda lo último: no pasarles nunca el perfil original.
-- En `ajustes.json` solo van la ruta del archivo de cookies y los nombres de las redes con «siempre».
+- En `settings.json` solo van la ruta del archivo de cookies y los nombres de las redes con «siempre».
 - Las pruebas usan perfiles inventados (`BancoDePruebas.Firefox`). No leer el Firefox de quien las ejecuta.
 
-## Datos (`datos/`)
+## Datos (`data/`)
 
-- `ajustes.json` se escribe en otro archivo y se cambia de golpe. `historial.db` usa el SQLite de Windows
+- `settings.json` se escribe en otro archivo y se cambia de golpe. `history.db` usa el SQLite de Windows
   (`winsqlite3.dll`, en `Sqlite.cs`), sin bibliotecas añadidas. Si uno está estropeado se aparta, no se borra.
-- `Plantilla` monta el nombre de archivo con texto y datos. Las colecciones están en `historial.db` y no mueven archivos.
+- `Plantilla` monta el nombre de archivo con texto y datos. Las colecciones están en `history.db` y no mueven archivos.
 - Borrar manda a la Papelera solo lo apuntado en el historial, y lo que siga en disco no se quita de la lista.
 - Sin otra carpeta elegida, se guarda en `downloads`, junto al programa.
+- `Ubicaciones.PasarNombresAntiguos` cambia al arrancar los nombres de la 1.1 (`datos`, `ajustes.json`, `historial.db`...).
 - `RutaGuardada` guarda la ruta completa y la relativa al programa, para el USB y para mover la carpeta.
 - `Actualizador`: solo sitios oficiales, SHA-256 obligatorio, prueba el programa nuevo antes de ponerlo y deja el
-  anterior en `bin/anterior`. Una vez al día se pregunta si hay versiones nuevas; nunca se instalan solas.
-- Al cerrar, `ModeloPrincipal.Cerrar` para los motores y espera: así no quedan restos en `datos/tmp`.
+  anterior en `bin/previous`. Una vez al día se pregunta si hay versiones nuevas; nunca se instalan solas.
+- Al cerrar, `ModeloPrincipal.Cerrar` para los motores y espera: así no quedan restos en `data/tmp`.
 
 ## Comprobado en la documentación y el código de los motores (25-12-2026)
 
@@ -128,7 +145,7 @@ Resultados por red: `docs/compatibilidad.md`.
 - Con `--cookies-from-browser firefox`, yt-dlp copia la base de cookies entera a TEMP
   (gallery-dl solo si no puede abrirla directamente). Si se mata el proceso, la copia
   se queda: usar una carpeta TEMP por proceso, borrarla siempre al terminar y limpiar
-  `datos/tmp` al arrancar.
+  `data/tmp` al arrancar.
 - gallery-dl guarda sesiones y cookies en `%APPDATA%/gallery-dl/cache.sqlite3`, fuera de
   la carpeta portable. Desactivado con `-o cache.file=:memory:` (probado).
 - La salida de `yt-dlp -J` puede llevar cookies. No guardarla en el registro ni en el

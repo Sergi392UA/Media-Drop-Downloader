@@ -1,0 +1,34 @@
+<Window x:Class="MediaDropDownloader.VentanaPrincipal" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:b="clr-namespace:MediaDropDownloader"
+        Title="Media Drop Downloader" Icon="Images/icon.ico" Width="1280" Height="860" MinWidth="620" MinHeight="420" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Ventana}" Foreground="{DynamicResource Texto}" FontFamily="{StaticResource Letra}" FontSize="15"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" ResizeMode="CanResize">
+  <WindowChrome.WindowChrome><WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0,1,0,0" CornerRadius="0" UseAeroCaptionButtons="False" /></WindowChrome.WindowChrome>
+  <Grid x:Name="Raiz">
+    <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition /></Grid.RowDefinitions>
+    <DockPanel>
+      <Button x:Name="BotonCerrar" DockPanel.Dock="Right" Style="{StaticResource BotonVentana}" Content="{StaticResource IcoQuitar}" Tag="#C42B1C" AutomationProperties.Name="{b:T 'Cerrar'}" Click="AlCerrar" />
+      <Button x:Name="BotonMax" DockPanel.Dock="Right" Style="{StaticResource BotonVentana}" Content="{StaticResource IcoMax}" AutomationProperties.Name="{b:T 'Maximizar'}" Click="AlMaximizar" />
+      <Button DockPanel.Dock="Right" Style="{StaticResource BotonVentana}" Content="{StaticResource IcoMin}" AutomationProperties.Name="{b:T 'Minimizar'}" Click="AlMinimizar" />
+      <Image x:Name="Icono" DockPanel.Dock="Left" Width="20" Height="20" Margin="14,0,0,0" />
+      <TextBlock Text="Media Drop Downloader" FontSize="13" Foreground="{DynamicResource Texto2}" VerticalAlignment="Center" Margin="9,0,16,0" />
+    </DockPanel>
+    <Grid Grid.Row="1" Margin="12,8,24,24">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="172" /><ColumnDefinition Width="20" /><ColumnDefinition /></Grid.ColumnDefinitions>
+      <DockPanel AutomationProperties.Name="{b:T 'Secciones'}" LastChildFill="False">
+        <RadioButton DockPanel.Dock="Top" Style="{StaticResource Seccion}" Content="{b:T 'Descargar'}" IsChecked="{Binding EnDescargar}" />
+        <RadioButton Style="{StaticResource Seccion}" DockPanel.Dock="Top" Content="{b:T 'Historial'}" IsChecked="{Binding EnHistorial}" />
+        <RadioButton Style="{StaticResource Seccion}" DockPanel.Dock="Top" Content="{b:T 'Ajustes'}" IsChecked="{Binding EnAjustes}" />
+        <Button DockPanel.Dock="Bottom" Style="{StaticResource Llano}" Command="{Binding IrAAjustes}" ToolTip="{b:T 'Ver los motores en Ajustes'}" Padding="14,8" AutomationProperties.Name="{Binding EstadoMotores}" AutomationProperties.HelpText="{b:T 'Ver los motores en Ajustes'}">
+          <StackPanel>
+            <TextBlock Text="{Binding EstadoMotores}" Style="{StaticResource Menor}" Foreground="{DynamicResource Texto2}" FontWeight="Normal" />
+            <TextBlock Text="{Binding FechaMotores}" Style="{StaticResource Menor}" Foreground="{DynamicResource Texto2}" FontWeight="Normal" />
+          </StackPanel>
+        </Button>
+      </DockPanel>
+      <b:PantallaDescargar x:Name="Pantalla" Grid.Column="2" DataContext="{Binding Descargar}" Visibility="{Binding DataContext.EnDescargar, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource HayAlgo}}" />
+      <b:PantallaHistorial x:Name="PHistorial" Grid.Column="2" DataContext="{Binding Historial}" Visibility="{Binding DataContext.EnHistorial, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource HayAlgo}}" />
+      <b:PantallaAjustes x:Name="PAjustes" Grid.Column="2" DataContext="{Binding Ajustes}" Visibility="{Binding DataContext.EnAjustes, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource HayAlgo}}" />
+    </Grid>
+  </Grid>
+</Window>

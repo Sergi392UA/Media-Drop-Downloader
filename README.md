@@ -1,67 +1,84 @@
-# Bajatodo
+<p align="center"><img src="docs/images/icon.png" width="112" alt=""></p>
+<h1 align="center">Media Drop Downloader</h1>
+<p align="center">English · <a href="README.es.md">Español</a></p>
 
-Aplicación portable de Windows para descargar vídeo, audio y fotos de YouTube, Instagram, Facebook, TikTok, X,
-Reddit y otras muchas webs. Pegas el enlace, eliges la calidad y descargas.
+A portable Windows app for downloading video, audio and photos from YouTube, Instagram, Facebook, TikTok, X, Reddit and
+many other sites. Paste the link, choose the quality and download.
 
-**[Descargar la última versión](../../releases/latest)** (Windows 10 y 11 de 64 bits)
+**[Download the latest version](../../releases/latest)** (Windows 10 and 11, 64-bit)
 
-![Pantalla para pegar los enlaces](docs/imagenes/descargar.png)
+![Screen for pasting links](docs/images/download.png)
 
-## Cómo se usa
+## How to use it
 
-1. Descarga el archivo `Bajatodo-…-win-x64.zip`.
-2. Extráelo entero: botón derecho, «Extraer todo». No lo abras desde dentro del ZIP.
-3. Pon la carpeta donde puedas escribir, como Documentos o un USB, y abre `Bajatodo.exe`.
+1. Download the ZIP whose name ends in `win-x64.zip`.
+2. Extract all of it: right-click, “Extract All”. Don't open the app from inside the ZIP.
+3. Put the folder somewhere you can write to, such as Documents or a USB drive, and open `MediaDropDownloader.exe`.
 
-No hay que instalar nada. La primera vez, Windows avisa de que no conoce la aplicación, porque no lleva firma digital,
-que es de pago. En «Windows protegió su PC» pulsa «Más información» y «Ejecutar de todas formas».
+There's nothing to install. The first time, Windows warns that it doesn't know the app, because it isn't digitally
+signed (signing costs money). In “Windows protected your PC”, press “More info” and then “Run anyway”.
 
-## Qué hace
+## What it does
 
-- Vídeo, solo audio y fotos, con la calidad y el formato que elijas. También subtítulos, fragmentos y miniaturas.
-- Listas, perfiles, historias y directos.
-- Historial con búsqueda y colecciones. Se puede borrar desde ahí, y va a la Papelera.
-- Nombres de archivo a medida y siete temas de color, en claro y en oscuro.
-- Todo queda en su carpeta: ajustes, historial y descargas.
+- Video, audio only and photos, in the quality and format you choose. Also subtitles, clips and thumbnails.
+- Playlists, profiles, stories and live streams.
+- A history you can search and sort into collections. Files deleted from there go to the Recycle Bin.
+- Custom file names and seven color themes, light and dark.
+- Ten languages: English, Spanish, Simplified Chinese, Hindi, Arabic, French, Bengali, Portuguese, Russian and
+  Indonesian. It starts in the language of your Windows, and you can change it in Settings.
+- Everything stays in its own folder: settings, history and downloads.
 
-![Temas de color en Ajustes](docs/imagenes/ajustes.png)
+![Color themes in Settings](docs/images/settings.png)
 
-## Lo que no hace
+## What it doesn't do
 
-- No salta protecciones contra copia (DRM), CAPTCHA ni bloqueos, ni enseña contenido privado que tu cuenta no vea.
-- No usa la sesión de Chrome, Edge o Brave si el navegador la cifra solo para él, que es lo normal ahora. Con Firefox
-  o con un archivo de cookies sí se puede. Viene desactivado.
-- No envía estadísticas ni pide contraseñas.
+- It doesn't bypass copy protection (DRM), CAPTCHAs or blocks, and it doesn't show private content your account can't see.
+- It can't use your Chrome, Edge or Brave session when the browser encrypts it for itself, which is now the usual case.
+  Firefox or a cookies file do work. This option is off by default.
+- It doesn't collect statistics or ask for passwords.
 
-Hay cosas que todavía no se han probado, como las cuentas reales. Están apuntadas en
-[docs/compatibilidad.md](docs/compatibilidad.md), con los resultados de cada red.
+Some things haven't been tested yet, such as real accounts. They're listed in
+[docs/compatibility.md](docs/compatibility.md) (in Spanish), with the results for each site.
 
-Guarda solo contenido tuyo o que tengas permiso para guardar. Descargar con tu sesión iniciada puede ir contra las
-condiciones de uso de cada red.
+Only save content that's yours or that you have permission to save. Downloading while signed in may go against each
+site's terms of use.
 
-## Compilarlo
+## Coming from Bajatodo 1.1
 
-Hace falta el SDK de .NET 10. Los motores (`yt-dlp.exe`, `gallery-dl.exe`, `ffmpeg.exe`, `ffprobe.exe` y `deno.exe`) van
-en `motores/bin` y no están en este repositorio: descárgalos de sus páginas oficiales o cópialos de la carpeta `bin` del
-ZIP.
+This app used to be called Bajatodo. To keep your settings and history, copy the `datos` and `downloads` folders from
+the old folder into the new one **before opening the new version for the first time**.
+
+## Translations
+
+The texts are in [`src/MediaDropDownloader.Core/Languages`](src/MediaDropDownloader.Core/Languages), one file per
+language. Except for Spanish, they were translated with AI and haven't been reviewed by native speakers. Corrections are
+welcome.
+
+## Building it
+
+You need the .NET 10 SDK. The engines (`yt-dlp.exe`, `gallery-dl.exe`, `ffmpeg.exe`, `ffprobe.exe` and `deno.exe`) go in
+`engines/bin` and aren't in this repository: download them from their official sites or copy them from the `bin` folder
+in the ZIP.
 
 ```powershell
 dotnet build
-dotnet test pruebas/Bajatodo.Pruebas
-powershell -ExecutionPolicy Bypass -File publicar.ps1
+dotnet test tests/MediaDropDownloader.Tests
+powershell -ExecutionPolicy Bypass -File publish.ps1
 ```
 
-## Licencia
+The code and its comments are in Spanish.
 
-El código de Bajatodo tiene licencia [GPL 3.0](LICENSE). El ZIP lleva además programas independientes, cada uno con su
-licencia:
+## License
 
-| Programa | Licencia | Código |
+The code of Media Drop Downloader is licensed under [GPL 3.0](LICENSE). The ZIP also contains independent programs, each
+with its own license:
+
+| Program | License | Code |
 | --- | --- | --- |
-| yt-dlp | Unlicense; el `.exe`, GPL 3 | https://github.com/yt-dlp/yt-dlp |
+| yt-dlp | Unlicense; the `.exe`, GPL 3 | https://github.com/yt-dlp/yt-dlp |
 | gallery-dl | GPL 2 | https://codeberg.org/mikf/gallery-dl |
 | FFmpeg | GPL 3 | https://github.com/FFmpeg/FFmpeg |
 | Deno | MIT | https://github.com/denoland/deno |
 
-La letra es [Instrument Sans](https://github.com/Instrument/instrument-sans), con licencia OFL 1.1. Bajatodo no tiene
-relación con esos proyectos ni con las redes que se nombran.
+The typeface is [Instrument Sans](https://github.com/Instrument/instrument-sans), under the OFL 1.1 license. Media Drop
+Downloader isn't related to those projects or to the sites mentioned.

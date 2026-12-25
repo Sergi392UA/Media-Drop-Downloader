@@ -1,0 +1,81 @@
+<p align="center"><img src="docs/images/icon.png" width="112" alt=""></p>
+<h1 align="center">Media Drop Downloader</h1>
+<p align="center"><a href="README.md">English</a> · Español</p>
+
+Aplicación portable de Windows para descargar vídeo, audio y fotos de YouTube, Instagram, Facebook, TikTok, X,
+Reddit y otras muchas webs. Pegas el enlace, eliges la calidad y descargas.
+
+**[Descargar la última versión](../../releases/latest)** (Windows 10 y 11 de 64 bits)
+
+![Pantalla para pegar los enlaces](docs/images/download.png)
+
+## Cómo se usa
+
+1. Descarga el ZIP cuyo nombre acaba en `win-x64.zip`.
+2. Extráelo entero: botón derecho, «Extraer todo». No lo abras desde dentro del ZIP.
+3. Pon la carpeta donde puedas escribir, como Documentos o un USB, y abre `MediaDropDownloader.exe`.
+
+No hay que instalar nada. La primera vez, Windows avisa de que no conoce la aplicación, porque no lleva firma digital,
+que es de pago. En «Windows protegió su PC» pulsa «Más información» y «Ejecutar de todas formas».
+
+## Qué hace
+
+- Vídeo, solo audio y fotos, con la calidad y el formato que elijas. También subtítulos, fragmentos y miniaturas.
+- Listas, perfiles, historias y directos.
+- Historial con búsqueda y colecciones. Se puede borrar desde ahí, y va a la Papelera.
+- Nombres de archivo a medida y siete temas de color, en claro y en oscuro.
+- Diez idiomas: inglés, español, chino simplificado, hindi, árabe, francés, bengalí, portugués, ruso e indonesio. Sale en
+  el de tu Windows y se puede cambiar en Ajustes.
+- Todo queda en su carpeta: ajustes, historial y descargas.
+
+![Temas de color en Ajustes](docs/images/settings.png)
+
+## Lo que no hace
+
+- No salta protecciones contra copia (DRM), CAPTCHA ni bloqueos, ni enseña contenido privado que tu cuenta no vea.
+- No usa la sesión de Chrome, Edge o Brave si el navegador la cifra solo para él, que es lo normal ahora. Con Firefox
+  o con un archivo de cookies sí se puede. Viene desactivado.
+- No envía estadísticas ni pide contraseñas.
+
+Hay cosas que todavía no se han probado, como las cuentas reales. Están apuntadas en
+[docs/compatibility.md](docs/compatibility.md), con los resultados de cada red.
+
+Guarda solo contenido tuyo o que tengas permiso para guardar. Descargar con tu sesión iniciada puede ir contra las
+condiciones de uso de cada red.
+
+## Si vienes de Bajatodo 1.1
+
+Esta aplicación se llamaba Bajatodo. Para conservar los ajustes y el historial, copia las carpetas `datos` y `downloads`
+de la carpeta antigua a la nueva **antes de abrir por primera vez la versión nueva**.
+
+## Traducciones
+
+Los textos están en [`src/MediaDropDownloader.Core/Languages`](src/MediaDropDownloader.Core/Languages), un archivo por
+idioma. Salvo el español, se han traducido con IA y no los ha revisado ningún hablante nativo. Se agradecen correcciones.
+
+## Compilarlo
+
+Hace falta el SDK de .NET 10. Los motores (`yt-dlp.exe`, `gallery-dl.exe`, `ffmpeg.exe`, `ffprobe.exe` y `deno.exe`) van
+en `engines/bin` y no están en este repositorio: descárgalos de sus páginas oficiales o cópialos de la carpeta `bin` del
+ZIP.
+
+```powershell
+dotnet build
+dotnet test tests/MediaDropDownloader.Tests
+powershell -ExecutionPolicy Bypass -File publish.ps1
+```
+
+## Licencia
+
+El código de Media Drop Downloader tiene licencia [GPL 3.0](LICENSE). El ZIP lleva además programas independientes, cada uno con su
+licencia:
+
+| Programa | Licencia | Código |
+| --- | --- | --- |
+| yt-dlp | Unlicense; el `.exe`, GPL 3 | https://github.com/yt-dlp/yt-dlp |
+| gallery-dl | GPL 2 | https://codeberg.org/mikf/gallery-dl |
+| FFmpeg | GPL 3 | https://github.com/FFmpeg/FFmpeg |
+| Deno | MIT | https://github.com/denoland/deno |
+
+La letra es [Instrument Sans](https://github.com/Instrument/instrument-sans), con licencia OFL 1.1. Media Drop
+Downloader no tiene relación con esos proyectos ni con las redes que se nombran.

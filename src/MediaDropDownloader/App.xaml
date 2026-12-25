@@ -1,0 +1,12 @@
+<Application x:Class="MediaDropDownloader.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <!-- El primero es el aspecto: Tema.Poner lo cambia. -->
+        <ResourceDictionary Source="Themes/Oscuro.xaml" />
+        <ResourceDictionary Source="Estilos.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

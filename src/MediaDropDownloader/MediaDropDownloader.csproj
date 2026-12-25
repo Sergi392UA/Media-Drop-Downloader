@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <StartupObject>MediaDropDownloader.Programa</StartupObject>
+    <ApplicationIcon>Images\icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>Media Drop Downloader</AssemblyTitle>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="MediaDropDownloader.Core" />
+    <Using Include="MediaDropDownloader.Core.Idiomas" Static="true" />
+    <InternalsVisibleTo Include="MediaDropDownloader.Tests" />
+    <Resource Include="Fonts\*.ttf" />
+    <Resource Include="Images\icon.ico" />
+    <ProjectReference Include="..\MediaDropDownloader.Core\MediaDropDownloader.Core.csproj" />
+  </ItemGroup>
+</Project>

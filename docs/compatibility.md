@@ -1,0 +1,205 @@
+# Compatibilidad
+
+La tabla es sin sesión iniciada.
+
+Probado el 25-12-2026 desde una conexión, con yt-dlp 2026.12.12, gallery-dl 1.32.23, Deno
+2.9.10 y FFmpeg 9.1. Los enlaces son públicos y salen de las pruebas de yt-dlp y gallery-dl;
+el usuario los ha dado por válidos para la fase 0. Son pocos y algunos antiguos, así que la
+tabla orienta, pero no garantiza que funcione cualquier enlace de esa red.
+
+«Correcto» significa descargado y decodificado entero con FFmpeg sin errores.
+
+| Red | Contenido | yt-dlp | gallery-dl | ¿Pide sesión? |
+|---|---|---|---|---|
+| YouTube | vídeo | correcto (1 de 1) | no se usa | no |
+| Instagram | reel y vídeos | correcto (4 de 4) | error 401 | no, con yt-dlp |
+| Instagram | foto y carrusel de fotos | correcto (2 de 2), en modo «yt-dlp-fotos» | error 401 | no, con yt-dlp |
+| Facebook | vídeo | correcto (2 de 3) | correcto (1 de 3), con imagen y sonido en archivos separados | a veces |
+| Facebook | foto suelta | no compatible | correcto (1 de 1) | no en esta prueba |
+| TikTok | vídeo | correcto (1 de 1) | correcto (1 de 1) | no |
+| TikTok | fotos | no compatible | correcto (1 de 1), con la música en MP3 | no |
+| X | vídeo | correcto (2 de 3) | correcto (2 de 3) | no |
+| X | varias imágenes | no hay vídeo | correcto (1 de 1) | no |
+| Reddit | vídeo | pide cuenta | bloqueado | no, con «reddit-publico» (3 de 3) |
+| Reddit | foto suelta | pide cuenta | bloqueado | no, con «reddit-publico» (3 de 3) |
+| Reddit | galería | pide cuenta | bloqueado | no, con «reddit-publico» (2 de 2) |
+| Bluesky | imagen | no hay vídeo | correcto (1 de 1) | no |
+
+## Detalles
+
+- **Instagram, fotos.** yt-dlp entrega las fotos como miniaturas a tamaño completo (1080
+  píxeles de ancho en las probadas) con `--ignore-no-formats-error --skip-download
+  --write-thumbnail`. Los carruseles con fotos y vídeos mezclados están resueltos en el código
+  y en una prueba simulada, pero no se han probado con uno real.
+- **Facebook.** El vídeo que falla responde «No video found», que tanto puede ser borrado como
+  que pida sesión.
+- **X.** El vídeo que falla estaba en un servidor que ya no existe.
+- **Reddit.** yt-dlp responde «Account authentication is required» y gallery-dl «You've been
+  blocked by network security». `LectorReddit.cs` usa en su lugar `embed.reddit.com`, la página
+  que Reddit ofrece para incrustar publicaciones en otras webs, y `oembed` para el título y el
+  autor. No envía cookies ni se hace pasar por un navegador.
+  - Admite el enlace completo, `/gallery/`, `redd.it` y el que copia el móvil (`/s/`).
+  - La primera respuesta puede llegar a medias: se reintenta hasta dos veces.
+  - No sirve para perfiles, comunidades enteras ni publicaciones que solo enlazan a otra web.
+    Con contenido para adultos o de comunidades privadas no se ha probado.
+  - Depende de cómo sea esa página: si Reddit la cambia, hay que actualizar la app, no un motor.
+- **YouTube.** En un vídeo 4K se han leído las ocho calidades con su tamaño (analizado; la
+  descarga se cortó a propósito para probar la cancelación).
+
+## Formatos probados (fase 1)
+
+Descargas reales con la consola, decodificadas enteras con FFmpeg, salvo los subtítulos sueltos,
+de los que solo se ha mirado que no estén vacíos.
+
+| Qué | Resultado |
+|---|---|
+| MP4, MKV, WEBM y MOV | correcto (YouTube); también MOV desde Facebook y MKV desde Reddit |
+| MP3, M4A, OPUS, FLAC y WAV | correcto (YouTube); también MP3 desde X y SoundCloud |
+| Carátula en MP3 y M4A | correcto |
+| Subtítulos del autor | dentro de MP4, WEBM y MOV; aparte (.srt) con MKV |
+| Subtítulos automáticos | dentro de MP4 |
+| Miniatura aparte | correcto, con el mismo nombre que el vídeo |
+| Fragmento de 7,5 s | correcto, dura 7,5 s |
+| Fotos a PNG y a JPG | PNG correcto (Instagram y TikTok). A JPG, las de Reddit |
+| Pausar y continuar | YouTube siguió desde el 41 % y una galería de Reddit desde el 33 % |
+
+- **WEBM no se fabrica.** Si la red no lo ofrece (TikTok, por ejemplo), la app dice que ese
+  formato no existe en el enlace. Convertir a WEBM sería muy lento.
+- **MOV.** yt-dlp baja un MKV y FFmpeg crea el MOV. Si el vídeo no es H.264 ni HEVC hay que
+  convertir la imagen, y en 4K eso tarda.
+- **Instagram** no da el tamaño de los vídeos: la calidad sale sin él.
+
+## Desde la ventana (fase 2)
+
+Manejada con la automatización de Windows, a 125 % de escala: vídeo, MP3 y miniatura de YouTube a la vez
+con pausa, vídeo con subtítulos en inglés dentro, carrusel de 5 fotos de Instagram, vídeo de TikTok, vídeo
+de Reddit y 4 fotos de X. También el aviso de carpeta sin permiso y cerrar con una descarga en marcha.
+
+## Historial, Ajustes y motores (fase 3)
+
+Con descargas reales de YouTube, Reddit, X, Instagram y TikTok: quedan en el historial con su miniatura, se
+buscan sin tildes, se avisa si se repiten y se detecta el archivo movido. Límite de 1 MB/s: 8 s frente a 3 s.
+
+Actualización real de yt-dlp desde GitHub en una copia aparte, partiendo de un programa más viejo: SHA-256
+correcto, la versión anterior guardada y vuelta atrás. Cerrar a mitad de la descarga deja el motor que había.
+FFmpeg, gallery-dl y Deno: se ha consultado su última versión de verdad, pero instalarlos solo se ha probado
+con FFmpeg y con archivos simulados.
+
+Copia portátil en una carpeta con espacios y tildes, renombrada después: el historial encuentra los archivos.
+
+## Sesión de Firefox y archivo de cookies (fase 4)
+
+Probado con un perfil de Firefox inventado, cookies falsas y un servidor local que exige sesión. **No se ha
+probado con ninguna cuenta real ni con ninguna red real.**
+
+- Con yt-dlp y gallery-dl de verdad: primero se intenta sin cookies, se ofrece la sesión y, al aceptarla, el
+  servidor la recibe y se descarga. También si la web la pide al descargar y no al buscar. No quedan copias en
+  `datos/tmp` ni el valor de la cookie en ajustes, historial o registro.
+- Mientras Firefox está abierto, lo último está en `cookies.sqlite-wal`, que los motores no leen. Por eso se les
+  da una copia completa, que además solo lleva las cookies de esa red y se borra al terminar.
+- El archivo cookies.txt solo se ha probado con el motor simulado.
+- Los nombres de las cookies de sesión (`sesion` en `redes.json`) no se han comprobado con cuentas reales. Si una
+  red cambia el suyo, Ajustes dirá «Solo contenido público» aunque haya sesión.
+
+## Sesión de otros navegadores (25-12-2026)
+
+- yt-dlp 2026.12.12 y gallery-dl 1.32.23 solo descifran en Windows las cookies `v10` de los navegadores basados en
+  Chromium. Chrome, Edge y Brave actuales usan `v20`, atado al propio navegador
+  ([incidencia 10927 de yt-dlp](https://github.com/yt-dlp/yt-dlp/issues/10927), abierta). La aplicación lo detecta, lo explica
+  y no intenta saltárselo.
+- Probado con Edge 159 de verdad, un perfil nuevo en otra carpeta y cookies inventadas: con esa carpeta aparte guarda en
+  `v10`, y la cookie llega a un servidor local con los dos motores. Con ese Edge abierto, sale «Sin mirar: navegador abierto».
+- `v20`, Brave, Chrome y la elección entre varios: con carpetas inventadas. Opera, Vivaldi y Chromium, sin probar.
+
+## Listas, perfiles, historias y directos (fase 5)
+
+Sin sesión, con la app. «Lee» es que enseña la primera página de 30; «baja», que además se han descargado dos o
+más publicaciones desde la ventana.
+
+| Enlace | Resultado |
+|---|---|
+| YouTube, canal | lee sus apartados (Vídeos, Directos, Shorts) y la segunda página |
+| YouTube, lista | lee (11 vídeos) |
+| TikTok, perfil | baja |
+| Bluesky, perfil | baja (foto y vídeo) |
+| Facebook, fotos de una página | baja |
+| Pinterest, perfil | lee sus tableros, que se abren uno a uno |
+| Twitch, vídeos de un canal; SoundCloud, perfil | lee |
+| Instagram, perfil e historias; X, perfil | piden sesión; con ella no se ha probado |
+| Reddit, perfil o comunidad | no se puede sin cuenta |
+| Directo que no ha empezado o apagado (YouTube, TikTok) | lo explica |
+
+- **Directos.** Cuatro grabaciones de una emisión de YouTube paradas a mano. En la primera, el último fotograma
+  quedó a medias; desde que se recorta, las otras tres se decodifican enteras sin errores. Dos son «desde ahora» y
+  una «desde el principio», que en unos segundos recogió 3 min 40 s ya emitidos.
+- Los números de página no significan lo mismo: en yt-dlp `1:30` incluye el 30; en gallery-dl hay que escribir `1-30`.
+- YouTube no da la fecha exacta en las listas: se enseña «hacia 23/12/2026» y el filtro usa esa.
+- Instagram contesta que la cuenta no existe a quien no ha iniciado sesión. La app lo trata como «pide sesión».
+- En Bluesky los vídeos salen sin miniatura en la cuadrícula: gallery-dl no la da.
+
+## Paquete portable (fase 6)
+
+Compilado con .NET 10 (SDK 10.0.405). ZIP de 216 MB, 478 MB extraído.
+
+**En un Windows limpio** (Windows Sandbox, Windows 11 Enterprise 10.0.26100, sin .NET moderno ni Visual C++), con
+`tests/clean/run.ps1`: los cuatro motores arrancan, la ventana se abre en 3,8 s, se descargan un vídeo de
+YouTube, 5 fotos de Instagram y 4 de X en la carpeta Descargas normal, el vídeo se decodifica entero, se cierra y no
+quedan restos.
+
+En el equipo de desarrollo, con el ZIP extraído:
+
+| Qué | Resultado |
+|---|---|
+| Extraer con el Explorador en una ruta con espacios, tildes, ñ y paréntesis | correcto, y descarga |
+| Usar el .NET instalado | no lo usa: todo lo que carga es suyo o de Windows |
+| Sin Visual C++, simulado con DLL rotas delante de las del sistema | gallery-dl y yt-dlp descargan: llevan las suyas |
+| Archivos fuera de su carpeta | nada en TEMP |
+| Cambiar de letra, simulado con `subst` (de X: a Y:) | el historial encuentra los archivos |
+| Abrir el `.exe` solo, como al hacerlo desde dentro del ZIP | avisa de que hay que extraerlo entero |
+| Quitar gallery-dl y yt-dlp de `bin` | avisa y se reponen desde Ajustes, con la descarga real |
+| Carpeta sin permiso de escritura | avisa y no se abre |
+| Tiempo en abrir | 1 segundo |
+
+Al abrirlo una vez como desde el Explorador y con la marca de «descargado de internet», tardó 78 s. En el Windows limpio se
+ha visto el motivo más probable: Windows enseña un aviso («No se pudo comprobar el editor») y no abre nada hasta que se contesta.
+Sin pasar por ese aviso abre en 1 s, también con la marca.
+
+## Versión 1.2: nombre, icono e idiomas
+
+| Qué | Resultado |
+|---|---|
+| Prueba completa en Windows Sandbox, con la app en inglés | correcta: 10 archivos de tres redes, sin restos |
+| Las cinco pantallas en los diez idiomas, a 760 y 1280 puntos de ancho | ningún botón corta su texto |
+| Árabe | la ventana va de derecha a izquierda; rutas, enlaces y cifras, no |
+| Cambiar de idioma con la app abierta | unos 0,3 s, sin cerrarla |
+| Pasar de la 1.1 (carpeta creada por la 1.1.0 publicada) | conserva historial, miniatura, ajustes y archivos |
+
+En el historial, el detalle de cada descarga («Vídeo 240p, 0:19») se queda en el idioma que había al descargarla.
+
+## Sin probar
+
+De la 1.2: ningún hablante nativo ha leído las traducciones; un Windows instalado en otro idioma; cambiar de idioma con
+una descarga real a medias.
+
+De la fase 6: Windows 10, un USB de verdad (velocidad y formato exFAT) y otros antivirus.
+
+
+De la 1.1: el clic derecho con el ratón de verdad (sí con la tecla de menú, que sigue el mismo camino), borrar en una
+unidad sin Papelera y las sesiones reales de cualquier navegador.
+
+De la fase 5: Instagram y X con sesión, historias y álbumes reales, grabaciones de más de medio minuto, directos
+de otras redes, el aviso al cerrar con una grabación en marcha (cerrar guardándola sí tiene prueba simulada), un
+corte de red durante un directo y listas de miles de elementos.
+
+De la fase 4: todo lo que necesita una cuenta real, un Firefox de verdad (también el de la tienda de Microsoft),
+Reddit con sesión y el cuadro para elegir el archivo de cookies.
+
+
+De la fase 3: ver el aviso de cola terminada (Windows lo acepta, pero no se ha llegado a ver), el aspecto
+«Como Windows» al cambiar Windows de claro a oscuro y el cuadro «Cambiar» carpeta.
+
+De la ventana: el botón «Pegar y buscar» con el portapapeles real (se ha probado con uno simulado), «Abrir»,
+«Ver en su carpeta», el cuadro para elegir otra carpeta, un lector de pantalla de verdad y escalas de
+pantalla distintas del 125 %.
+
+Carrusel mixto real, disco lleno de verdad y un 429 real.

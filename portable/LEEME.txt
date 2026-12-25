@@ -1,4 +1,4 @@
-BAJATODO {VERSION}
+MEDIA DROP DOWNLOADER {VERSION}
 Descarga vídeo, audio y fotos de muchas redes. Para Windows 10 y 11 de 64 bits.
 
 
@@ -8,7 +8,7 @@ CÓMO SE USA
    del ZIP, porque le faltarían los demás archivos.
 2. Pon la carpeta donde puedas escribir: Documentos, el Escritorio o un USB.
    En «Archivos de programa» no funciona.
-3. Abre Bajatodo.exe. No hay que instalar nada.
+3. Abre MediaDropDownloader.exe. No hay que instalar nada.
 
 La primera vez, Windows puede enseñar un aviso, porque la aplicación no lleva
 firma digital, que es de pago. Si el ZIP te ha llegado de alguien de confianza:
@@ -17,21 +17,28 @@ firma digital, que es de pago. Si el ZIP te ha llegado de alguien de confianza:
 Hasta que contestes no se abre nada, y el aviso puede quedar detrás de otra ventana.
 
 Algún antivirus puede bloquear los programas de la carpeta «bin». Si pasa,
-Bajatodo te dirá cuál falta.
+la aplicación te dirá cuál falta.
 
 
 QUÉ HAY EN LA CARPETA
 
-  Bajatodo.exe    La aplicación. Los .dll que tiene al lado son parte de ella.
-  bin             Los programas que descargan y convierten.
-  licencias       Las licencias de esos programas y de la letra.
-  datos           Tus ajustes, tu historial y las miniaturas. Se crea sola.
-  downloads       Lo que descargas. Se crea sola y se puede cambiar en Ajustes.
+  MediaDropDownloader.exe   La aplicación. Los .dll que tiene al lado son parte de ella.
+  bin                       Los programas que descargan y convierten.
+  licenses                  Las licencias de esos programas y de la letra.
+  data                      Tus ajustes, tu historial y las miniaturas. Se crea sola.
+  downloads                 Lo que descargas. Se crea sola y se puede cambiar en Ajustes.
 
 Para llevártela a otro equipo, cierra la aplicación y copia la carpeta entera.
 Para pasar a una versión nueva, extrae el ZIP nuevo encima: tus datos se quedan.
 Para quitarla, borra la carpeta. No deja nada instalado. Antes saca de «downloads» lo
 que quieras conservar: al borrar la carpeta se borra también.
+
+
+SI VIENES DE BAJATODO 1.1
+
+La aplicación se llamaba Bajatodo. Copia las carpetas «datos» y «downloads» de la
+carpeta antigua a esta, antes de abrirla por primera vez: así conservas los ajustes
+y el historial. Si ya la has abierto, ciérrala y borra antes la carpeta «data».
 
 
 PERMISOS
@@ -40,7 +47,7 @@ PERMISOS
   en internet no significa que se pueda copiar o volver a publicar.
 - Descargar con tu sesión iniciada puede ir contra las condiciones de uso de cada
   red, y la red podría limitar o cerrar tu cuenta. Decides tú cuándo se usa.
-- Bajatodo no salta protecciones contra copia (DRM), ni bloqueos, ni enseña
+- La aplicación no salta protecciones contra copia (DRM), ni bloqueos, ni enseña
   contenido privado que tu cuenta no pueda ver.
 
 
@@ -52,23 +59,23 @@ PRIVACIDAD
   en Ajustes, se lee en el momento y no se guarda en los ajustes, el historial ni el
   registro. Chrome, Edge y Brave protegen sus sesiones y casi nunca se podrán usar:
   Firefox sí lo permite.
-- La carpeta «datos» contiene tu historial. No la compartas si no quieres que se vea.
+- La carpeta «data» contiene tu historial. No la compartas si no quieres que se vea.
 
 
 LICENCIA Y CÓDIGO
 
-Bajatodo es software libre con licencia GPL 3 (licencias\GPL-3.0.txt), sin ninguna
+Media Drop Downloader es software libre con licencia GPL 3 (licenses\GPL-3.0.txt), sin ninguna
 garantía. El código y las versiones nuevas están en:
-    https://github.com/Sergi392UA/Bajatodo
+    https://github.com/Sergi392UA/Media-Drop-Downloader
 
 
 PROGRAMAS QUE USA
 
-Son proyectos independientes, sin relación con Bajatodo. Se ejecutan aparte y van
+Son proyectos independientes, sin relación con esta aplicación. Se ejecutan aparte y van
 tal como los publican sus autores.
 
 {MOTORES}
-  Letra Instrument Sans    licencia OFL 1.1 (licencias\OFL.txt)
+  Letra Instrument Sans    OFL 1.1 (licenses\OFL.txt)
     https://github.com/Instrument/instrument-sans
-  .NET, de Microsoft       licencia propia (licencias\NET.txt y NET-terceros.txt)
+  .NET, de Microsoft       licencia propia (licenses\NET.txt y NET-ThirdParty.txt)
     https://github.com/dotnet

@@ -2,16 +2,16 @@
 bin/
 obj/
 artifacts/
-publicado/
+releases/
 TestResults/
 .vs/
 *.user
 
 # Motores descargados (yt-dlp, gallery-dl, FFmpeg, Deno)
-motores/
+engines/
 
 # Datos personales y descargas: nunca al repositorio
-datos/
+data/
 descargas/
 downloads/
 *cookies*.txt
@@ -19,3 +19,8 @@ cookies.sqlite*
 
 # Paquete de arranque: su contenido ya está extraído
 bajatodo-inicio.zip
+
+# Los mismos, con el nombre que tenían hasta la 1.1
+publicado/
+motores/
+datos/
