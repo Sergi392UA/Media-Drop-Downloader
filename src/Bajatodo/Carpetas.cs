@@ -19,9 +19,14 @@ static class Carpetas
         { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"); }
     }
 
+    static readonly HashSet<string> Seguros = new([".mp4", ".mkv", ".webm", ".mov", ".m4v", ".avi", ".flv", ".ts", ".3gp", ".mp3", ".m4a", ".opus", ".ogg",
+        ".flac", ".wav", ".aac", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".avif", ".bmp"], StringComparer.OrdinalIgnoreCase);
+
     public static void Abrir(string archivo)
     {
-        if (File.Exists(archivo)) Process.Start(new ProcessStartInfo(archivo) { UseShellExecute = true })?.Dispose();
+        // Una web podría entregar cualquier cosa: lo que no sea vídeo, sonido o imagen no se ejecuta, solo se enseña.
+        if (!Seguros.Contains(Path.GetExtension(archivo))) Ensenar(archivo);
+        else if (File.Exists(archivo)) Process.Start(new ProcessStartInfo(archivo) { UseShellExecute = true })?.Dispose();
     }
 
     public static void Ensenar(string archivo)

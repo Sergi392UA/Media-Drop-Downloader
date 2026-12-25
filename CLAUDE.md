@@ -19,7 +19,7 @@ externos.
   claramente lo que no se haya podido probar.
 - Comprobar en la documentación actual las opciones de yt-dlp y gallery-dl.
 - Hablar en español y explicar los términos técnicos.
-- Hechas la 0 (motores), la 1 (núcleo) y la 2 (pantalla Descargar y cola).
+- Hechas la 0 (motores), la 1 (núcleo), la 2 (pantalla Descargar y cola) y la 3 (Historial y Ajustes).
 
 ## Núcleo (`src/Bajatodo.Nucleo`)
 
@@ -42,6 +42,7 @@ dotnet run --project src/Bajatodo.Consola -- analizar "<enlace>"   # redes reale
 dotnet run --project src/Bajatodo.Consola -- descargar "<enlace>" [carpeta]
 dotnet run --project src/Bajatodo.Consola -- probar <lista.txt> [carpeta]
 dotnet run --project src/Bajatodo -- --destino C:\pruebas          # la ventana, sin tocar Descargas
+dotnet run --project src/Bajatodo -- --datos C:\pruebas\datos      # con otros ajustes e historial
 dotnet publish src/Bajatodo -c Release -r win-x64 --self-contained # sin probar todavía
 ```
 
@@ -56,8 +57,21 @@ Resultados por red: `docs/compatibilidad.md`.
   ventana y tienen pruebas. `Cola` está en el núcleo: dos a la vez, avisa desde cualquier hilo.
 - Colores y plantillas en `Estilos.xaml`. Todo control nuevo necesita nombre accesible y foco visible:
   `PruebasTeclado` recorre la pantalla con el tabulador y falla si no.
+- `Servicios` es lo que comparten las tres pantallas: motores, ajustes, historial, registro y actualizador.
+  `ModeloPrincipal` las une. Los ajustes se cambian siempre con `Servicios.Cambiar`, que guarda y avisa.
+- Colores: `Temas/Oscuro.xaml` y `Temas/Claro.xaml`, con las mismas claves (lo comprueba una prueba). Usarlos
+  con `DynamicResource`; con `StaticResource` no cambian al elegir otro aspecto.
 - No crear `App` en las pruebas: ejecuta el arranque y abre otra ventana.
 - La letra se toma de `src/Bajatodo/Fuentes/*.ttf`; si no está, se usa Segoe UI.
+
+## Datos (`datos/`)
+
+- `ajustes.json` se escribe en otro archivo y se cambia de golpe. `historial.db` usa el SQLite de Windows
+  (`winsqlite3.dll`, en `Sqlite.cs`), sin bibliotecas añadidas. Si uno está estropeado se aparta, no se borra.
+- `RutaGuardada` guarda la ruta completa y la relativa al programa, para el USB y para mover la carpeta.
+- `Actualizador`: solo sitios oficiales, SHA-256 obligatorio, prueba el programa nuevo antes de ponerlo y deja el
+  anterior en `bin/anterior`. Una vez al día se pregunta si hay versiones nuevas; nunca se instalan solas.
+- Al cerrar, `ModeloPrincipal.Cerrar` para los motores y espera: así no quedan restos en `datos/tmp`.
 
 ## Comprobado en la documentación y el código de los motores (25-12-2026)
 

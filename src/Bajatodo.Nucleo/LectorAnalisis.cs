@@ -33,6 +33,8 @@ public static class LectorAnalisis
         {
             Titulo = Texto(r, "title") ?? Texto(v, "title"),
             Autor = Texto(v, "uploader") ?? Texto(v, "channel") ?? Texto(v, "uploader_id") ?? Texto(r, "uploader"),
+            Clave = Texto(r, "extractor_key") is { } x and not "Generic" && Texto(r, "id") is { } id ? x + ":" + id : null,
+            Publicado = DateOnly.TryParseExact(Texto(v, "upload_date"), "yyyyMMdd", out var dia) ? dia : null,
             Segundos = conjunto && piezas.Length > 1 ? null : Numero(v, "duration"),
             Directo = v.TryGetProperty("is_live", out var l) && l.ValueKind == JsonValueKind.True,
             EsLista = lista,

@@ -3,6 +3,8 @@ namespace Bajatodo.Nucleo;
 /// <summary>Dónde están los motores y los datos. Todo cuelga de la carpeta del programa.</summary>
 public sealed record Ubicaciones(string Motores, string Datos)
 {
+    /// <summary>La carpeta del programa, de la que cuelgan las rutas relativas.</summary>
+    public string Programa => Path.GetDirectoryName(Path.GetFullPath(Datos))!;
     public string Temporal => Path.Combine(Datos, "tmp");
     public string Motor(string nombre) => Path.Combine(Motores, nombre + ".exe");
 

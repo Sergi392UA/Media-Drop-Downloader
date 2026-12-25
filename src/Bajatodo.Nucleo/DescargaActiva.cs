@@ -122,7 +122,10 @@ public sealed partial class DescargaActiva(Motores motores, Busqueda b, Opciones
         // Windows y muchos programas fallan con rutas de más de 259 caracteres.
         int maximo = Math.Clamp(235 - Path.GetFullPath(destino).Length, 20, 120);
         // En X el título ya suele empezar por el autor.
-        string nombre = Nombres.Seguro(a.Autor is null || a.Titulo?.StartsWith(a.Autor + " - ") == true ? a.Titulo : $"{Nombres.Seguro(a.Autor, 40)} - {a.Titulo ?? "Sin título"}", maximo);
+        string? texto = o.Nombre == NombreArchivo.Titulo || a.Autor is null || a.Titulo?.StartsWith(a.Autor + " - ") == true
+            ? a.Titulo ?? a.Autor : $"{Nombres.Seguro(a.Autor, 40)} - {a.Titulo ?? "Sin título"}";
+        if (o.Nombre == NombreArchivo.FechaAutorTitulo) texto = $"{a.Publicado ?? DateOnly.FromDateTime(DateTime.Now):yyyy-MM-dd} - {texto ?? "Sin título"}";
+        string nombre = Nombres.Seguro(texto, maximo);
         return [.. grupos.SelectMany((g, i) => Nombres.MoverSinPisar(g, destino, grupos.Length == 1 ? nombre : $"{nombre} {i + 1:00}"))];
     }
 

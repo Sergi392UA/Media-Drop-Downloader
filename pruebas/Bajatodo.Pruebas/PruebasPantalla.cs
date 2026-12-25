@@ -8,7 +8,7 @@ public sealed class PruebasPantalla : IDisposable
     readonly BancoDePruebas banco = new();
     public void Dispose() => banco.Dispose();
 
-    ModeloDescargar Modelo(string? portapapeles = null) => new(banco.Motores, banco.Destino, () => portapapeles);
+    ModeloDescargar Modelo(string? portapapeles = null) => new(banco.Servicios, () => portapapeles);
 
     [Fact]
     public async Task Pegar_no_ensena_lo_que_no_sea_un_enlace()
@@ -115,5 +115,147 @@ public sealed class PruebasPantalla : IDisposable
         Assert.Equal(["0:19", "14:32", "1:00:05"], new[] { 19.0, 872, 3605 }.Select(Textos.Duracion));
         Assert.Equal("Español, del autor", Textos.Idioma(new("es", "Spanish", false)));
         Assert.Equal("Inglés original, automáticos", Textos.Idioma(new("en-orig", "English (Original)", true)));
+    }
+
+    // ---------- Historial y ajustes ----------
+
+    static async Task Acabar(ModeloDescargar m) { for (int i = 0; i < 150 && m.Cola.HayActivas; i++) await Task.Delay(100); }
+
+    [Fact]
+    public async Task Lo_descargado_queda_en_el_historial_y_se_avisa_si_se_repite()
+    {
+        var m = Modelo("https://falso.test/ok");
+        await m.Lanzar();
+        Assert.Equal("", m.Actual!.Repetida);
+        m.Descargar.Execute(null);
+        await Acabar(m);
+        var e = Assert.Single(banco.Servicios.Historial.Buscar());
+        Assert.Equal(("https://falso.test/ok", "MP4"), (e.Enlace, e.Formato));
+        Assert.True(e.Bytes > 0 && File.Exists(e.Archivos[0]));
+        await m.Lanzar();
+        Assert.StartsWith("Ya lo descargaste: hoy", m.Actual!.Repetida);
+        Assert.True(m.Actual.SePuede);
+        banco.Servicios.Cambiar(a => a with { AvisarRepetidos = false });
+        await m.Lanzar();
+        Assert.Equal("", m.Actual!.Repetida);
+    }
+
+    [Fact]
+    public async Task Un_fallo_no_entra_en_el_historial_y_queda_en_el_registro()
+    {
+        var m = Modelo("https://falso.test/privado");
+        await m.Lanzar();
+        Assert.Empty(banco.Servicios.Historial.Buscar());
+        Assert.Contains("Privado", File.ReadAllText(Assert.Single(Directory.GetFiles(Path.Combine(banco.Datos, "registro")))));
+    }
+
+    [Fact]
+    public async Task Los_ajustes_de_nombre_y_subcarpeta_se_aplican()
+    {
+        banco.Servicios.Cambiar(a => a with { Nombre = NombreArchivo.FechaAutorTitulo, SubcarpetaPorRed = false, LimiteMB = 5 });
+        var m = Modelo("https://falso.test/ok");
+        await m.Lanzar();
+        m.Descargar.Execute(null);
+        Assert.Equal(5 * 1048576L, m.Tarjetas[0].E.Opciones.BytesPorSegundo);
+        await Acabar(m);
+        string f = Assert.Single(Directory.GetFiles(banco.Destino));
+        Assert.Matches(@"^\d{4}-\d\d-\d\d - .+Título", Path.GetFileName(f));
+    }
+
+    [Fact]
+    public async Task Historial_busca_quita_y_ofrece_volver_a_descargar()
+    {
+        var m = Modelo("https://falso.test/ok\nhttps://falso.test/fotos");
+        await m.Lanzar();
+        m.DescargarTodas.Execute(null);
+        await Acabar(m);
+        string? pedido = null;
+        var h = new ModeloHistorial(banco.Servicios, e => pedido = e);
+        h.Refrescar();
+        Assert.Equal(2, h.Entradas.Count);
+        Assert.Contains(h.Entradas, t => t.Dato.Contains("2 fotos"));
+        Assert.All(h.Entradas, t => Assert.Equal("Hoy", t.Dia));
+        Assert.StartsWith("2 descargas este mes", h.Resumen);
+        h.Texto = "titulo";
+        for (int i = 0; i < 30 && h.Entradas.Count != 1; i++) await Task.Delay(50);
+        var t = Assert.Single(h.Entradas);
+        Assert.Same(t, h.Elegida);
+        string archivo = t.E.Archivos[0];
+        File.Move(archivo, archivo + ".fuera");
+        await t.Cargar();
+        Assert.True(t.Falta);
+        h.Abrir.Execute(null);
+        Assert.Equal("https://falso.test/ok", pedido);
+        h.Quitar.Execute(null);
+        Assert.True(h.Vacio && !h.HayElegida);
+        Assert.Equal("No hay nada con esa búsqueda", h.TituloVacio);
+        Assert.True(File.Exists(archivo + ".fuera"));
+        Assert.Single(banco.Servicios.Historial.Buscar());
+    }
+
+    [Fact]
+    public async Task Ajustes_se_guardan_y_no_se_actualiza_con_descargas_en_marcha()
+    {
+        var m = Modelo("https://falso.test/lento");
+        var a = new ModeloAjustes(banco.Servicios, () => m.Cola);
+        a.ALaVez = a.Cantidades[2];
+        a.Limite = a.Limites[1];
+        Assert.Equal(3, m.Cola.ALaVez);
+        var leidos = new ArchivoAjustes(new(banco.Bin, banco.Datos)).Leer();
+        Assert.Equal((3, 10), (leidos.ALaVez, leidos.LimiteMB));
+        await m.Lanzar();
+        m.Descargar.Execute(null);
+        await a.Actualizar(a.Motores[0]);
+        Assert.StartsWith("Espera a que terminen", a.Mensaje);
+        await m.Cola.Cerrar();
+    }
+
+    [Fact]
+    public void Una_carpeta_en_la_que_no_se_puede_escribir_no_se_acepta()
+    {
+        var s = banco.Servicios;
+        Directory.CreateDirectory(banco.Destino);
+        string archivo = Path.Combine(banco.Destino, "soy un archivo");
+        File.WriteAllText(archivo, "");
+        Assert.False(s.CambiarDestino(archivo));
+        Assert.Null(s.Ajustes.Carpeta);
+        Assert.True(s.CambiarDestino(Path.Combine(banco.Destino, "nueva")));
+        Assert.Equal(@"..\destino\nueva".Replace(@"..\", ""), s.Ajustes.Carpeta!.Relativa);
+    }
+
+    [Fact]
+    public void Escribe_los_dias()
+    {
+        var hoy = new DateTime(2026, 12, 25, 9, 0, 0);
+        Assert.Equal(["Hoy", "Ayer", "Martes, 22 de diciembre", "3 de enero de 2025"],
+            new[] { hoy, hoy.AddDays(-1), new(2026, 12, 22), new(2025, 1, 3) }.Select(d => Textos.Dia(d, hoy)));
+    }
+
+    [Fact]
+    public async Task Descargar_unas_fotos_no_cambia_el_tipo_del_siguiente_video()
+    {
+        var m = Modelo("https://falso.test/fotos");
+        await m.Lanzar();
+        Assert.Equal(TipoDescarga.Imagen, m.Actual!.Opciones().Tipo);
+        m.Descargar.Execute(null);
+        await Acabar(m);
+        Assert.Equal(TipoDescarga.Video, banco.Servicios.Ajustes.UltimasOpciones.Tipo);
+    }
+
+    [Fact]
+    public void Un_historial_largo_se_ensena_por_partes()
+    {
+        for (int i = 0; i < 130; i++)
+            banco.Servicios.Historial.Anadir(new() { Fecha = DateTime.Now.AddMinutes(-i), Red = i % 2 == 0 ? "X" : "TikTok", Titulo = "n" + i, Formato = "MP4" });
+        var h = new ModeloHistorial(banco.Servicios, _ => { });
+        h.Refrescar();
+        Assert.Equal((60, true), (h.Entradas.Count, h.HayMas));
+        h.Mas.Execute(null);
+        h.Mas.Execute(null);
+        Assert.Equal((130, false), (h.Entradas.Count, h.HayMas));
+        Assert.Equal(130, h.Entradas.Select(t => t.E.Id).Distinct().Count());
+        h.Red = "X";
+        Assert.Equal(60, h.Entradas.Count);
+        Assert.All(h.Entradas, t => Assert.Equal("X", t.E.Red));
     }
 }

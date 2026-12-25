@@ -6,17 +6,24 @@ namespace Bajatodo;
 
 public partial class VentanaPrincipal : Window
 {
-    readonly ModeloDescargar modelo;
+    readonly ModeloPrincipal modelo;
     bool cerrada;
 
-    public VentanaPrincipal(ModeloDescargar modelo)
+    public VentanaPrincipal(ModeloPrincipal modelo)
     {
         InitializeComponent();
         DataContext = this.modelo = modelo;
-        modelo.ElegirCarpeta = () =>
+        modelo.Descargar.ElegirCarpeta = modelo.Ajustes.ElegirCarpeta = () =>
         {
             var d = new OpenFolderDialog { Title = "Elige dónde guardar" };
             return d.ShowDialog(this) == true ? d.FolderName : null;
+        };
+        modelo.Descargar.AlTerminarCola += (bien, mal) =>
+        {
+            if (!modelo.Ajustes.AvisarAlTerminar || IsActive) return;
+            bool visto = Avisador.Mostrar(new System.Windows.Interop.WindowInteropHelper(this).Handle, "Descargas terminadas",
+                (bien == 1 ? "Una descarga guardada" : $"{bien} descargas guardadas") + (mal > 0 ? $" y {mal} con problemas." : "."));
+            if (!visto) modelo.Anotar("Windows no ha aceptado el aviso de cola terminada");
         };
         // En pantallas pequeñas o con mucho escalado, que no se salga.
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
@@ -41,11 +48,10 @@ public partial class VentanaPrincipal : Window
         base.OnClosing(e);
         if (cerrada) return;
         e.Cancel = true;
-        if (modelo.Cola.HayActivas && MessageBox.Show(this, "Hay descargas sin terminar. Si cierras, se pierde lo que llevan.\n\n¿Cerrar de todas formas?",
+        if (modelo.Descargar.Cola.HayActivas && MessageBox.Show(this, "Hay descargas sin terminar. Si cierras, se pierde lo que llevan.\n\n¿Cerrar de todas formas?",
             "Bajatodo", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         IsEnabled = false;
-        modelo.Cancelar.Execute(null);
-        await modelo.Cola.Cerrar();
+        await modelo.Cerrar();
         cerrada = true;
         // Close no se puede llamar mientras Windows todavía está cerrando la ventana.
         _ = Dispatcher.BeginInvoke(Close);

@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Colores de la especificación, apartado 6. -->
+  <SolidColorBrush x:Key="Fondo" Color="#0F1F24" />
+  <SolidColorBrush x:Key="Panel" Color="#172B32" />
+  <SolidColorBrush x:Key="Campo" Color="#0A171B" />
+  <SolidColorBrush x:Key="Seleccion" Color="#23404A" />
+  <SolidColorBrush x:Key="Texto" Color="#EAF2F0" />
+  <SolidColorBrush x:Key="Texto2" Color="#A9BFBF" />
+  <SolidColorBrush x:Key="Texto3" Color="#B9CCCB" />
+  <SolidColorBrush x:Key="Borde" Color="#4A6B74" />
+  <SolidColorBrush x:Key="Accion" Color="#FFB26B" />
+  <SolidColorBrush x:Key="AccionTexto" Color="#2A1503" />
+  <SolidColorBrush x:Key="Marca" Color="#FFB26B" />
+  <SolidColorBrush x:Key="Enlace" Color="#8FD0E6" />
+  <SolidColorBrush x:Key="Aviso" Color="#3A2320" />
+  <SolidColorBrush x:Key="AvisoLetra" Color="#F0CFC4" />
+  <SolidColorBrush x:Key="AvisoBoton" Color="#F3D3C7" />
+  <SolidColorBrush x:Key="AvisoTexto" Color="#3A1710" />
+  <SolidColorBrush x:Key="Apagado" Color="#2C4851" />
+  <SolidColorBrush x:Key="BotonFondo" Color="#1A3138" />
+  <SolidColorBrush x:Key="Hueco" Color="#0F1F24" />
+  <SolidColorBrush x:Key="Tarjeta" Color="#132429" />
+  <SolidColorBrush x:Key="TarjetaOn" Color="#2B3A3B" />
+  <SolidColorBrush x:Key="TipoOn" Color="#2F5562" />
+  <SolidColorBrush x:Key="TipoOnTexto" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Resalte" Color="#2F5562" />
+  <SolidColorBrush x:Key="SeccionTexto" Color="#D5E3E2" />
+  <SolidColorBrush x:Key="SeccionOnTexto" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Inactivo" Color="#7F9596" />
+  <SolidColorBrush x:Key="Inactivo2" Color="#5F7679" />
+  <SolidColorBrush x:Key="Guia" Color="#8AA3A4" />
+  <SolidColorBrush x:Key="CasillaBorde" Color="#7F9CA3" />
+  <SolidColorBrush x:Key="Luz" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="Chip" Color="#1F383F" />
+  <SolidColorBrush x:Key="ChipTexto" Color="#D5E3E2" />
+  <SolidColorBrush x:Key="ChipOn" Color="#D5E3E2" />
+  <SolidColorBrush x:Key="ChipOnTexto" Color="#0F1F24" />
+  <SolidColorBrush x:Key="PalancaNo" Color="#6F8C93" />
+</ResourceDictionary>

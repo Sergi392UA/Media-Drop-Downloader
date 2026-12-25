@@ -9,8 +9,44 @@ public sealed record Salida(int Codigo, string Texto, string Errores, bool Agota
 /// <summary>Lanza un motor como programa externo y recoge lo que escribe.</summary>
 public sealed class Ejecutor(string carpetaTemporal)
 {
+    readonly SemaphoreSlim puerta = new(1);
+    readonly CancellationTokenSource cierre = new();
+    int enMarcha;
+
+    /// <summary>Para lo que quede en marcha y espera a que se borren sus carpetas temporales. Después no arranca nada más.</summary>
+    public async Task Cerrar()
+    {
+        cierre.Cancel();
+        for (int i = 0; i < 50 && Volatile.Read(ref enMarcha) > 0; i++) await Task.Delay(100);
+    }
+
+    /// <summary>Espera a que no haya ningún motor en marcha y, mientras se cambia el archivo, no deja arrancar otro.</summary>
+    internal async Task SinMotoresEnMarcha(Action hacer)
+    {
+        await puerta.WaitAsync();
+        try
+        {
+            for (int i = 0; Volatile.Read(ref enMarcha) > 0; i++)
+                if (i == 100) throw new ErrorActualizacion("Hay un motor trabajando. Espera a que termine y vuelve a intentarlo.");
+                else await Task.Delay(100);
+            hacer();
+        }
+        finally { puerta.Release(); }
+    }
+
     public async Task<Salida> Lanzar(string programa, IEnumerable<string> argumentos, string? carpetaTrabajo = null,
         TimeSpan? limite = null, Action<string>? alLeer = null, CancellationToken cancelar = default)
+    {
+        await puerta.WaitAsync(cancelar);
+        if (cierre.IsCancellationRequested) { puerta.Release(); throw new OperationCanceledException(cierre.Token); }
+        Interlocked.Increment(ref enMarcha);
+        puerta.Release();
+        try { return await Ejecutar(programa, argumentos, carpetaTrabajo, limite, alLeer, cancelar); }
+        finally { Interlocked.Decrement(ref enMarcha); }
+    }
+
+    async Task<Salida> Ejecutar(string programa, IEnumerable<string> argumentos, string? carpetaTrabajo,
+        TimeSpan? limite, Action<string>? alLeer, CancellationToken cancelar)
     {
         // Una carpeta TEMP por proceso: yt-dlp copia ahí las cookies y, si se le mata, no las borra.
         using var tmp = new CarpetaTemporal(carpetaTemporal);
@@ -26,7 +62,7 @@ public sealed class Ejecutor(string carpetaTemporal)
         psi.Environment["PYTHONUTF8"] = "1"; // gallery-dl no tiene --encoding.
 
         using var reloj = new CancellationTokenSource(limite ?? Timeout.InfiniteTimeSpan);
-        using var parar = CancellationTokenSource.CreateLinkedTokenSource(cancelar, reloj.Token);
+        using var parar = CancellationTokenSource.CreateLinkedTokenSource(cancelar, reloj.Token, cierre.Token);
         using var trabajo = new TrabajoWindows();
         using var p = new Process { StartInfo = psi };
         // Falta el archivo, o un antivirus no lo deja abrir.
@@ -42,6 +78,7 @@ public sealed class Ejecutor(string carpetaTemporal)
         trabajo.CerrarTodo(); // Si queda algún hijo suelto, se cierra también.
         await Task.WhenAll(salida, errores);
         cancelar.ThrowIfCancellationRequested();
+        cierre.Token.ThrowIfCancellationRequested();
         return new Salida(p.ExitCode, salida.Result, errores.Result, reloj.IsCancellationRequested);
     }
 

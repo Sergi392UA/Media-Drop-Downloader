@@ -19,6 +19,7 @@ public sealed class ElementoCola
     // momento en coincidir, y no se puede volver a arrancar hasta que el anterior haya terminado.
     internal bool EnMarcha, Quitado;
     internal DescargaActiva? Descarga;
+    internal Action<ElementoCola>? AlTerminar;
     internal CancellationTokenSource? Testigo;
     internal void Avisar() => Cambio?.Invoke();
 }
@@ -26,13 +27,22 @@ public sealed class ElementoCola
 /// <summary>Reparte las descargas: como mucho <c>aLaVez</c> al mismo tiempo y en orden de llegada.</summary>
 public sealed class Cola(Motores motores, int aLaVez = 2)
 {
+    /// <summary>Se puede cambiar en marcha: al subirlo arrancan más; al bajarlo, las que hay terminan.</summary>
+    public int ALaVez { get => aLaVez; set { aLaVez = Math.Clamp(value, 1, 4); Arrancar(); } }
+
+    bool detenida;
+    /// <summary>Mientras se actualizan los motores no arranca nada nuevo.</summary>
+    public bool Detenida { get => detenida; set { detenida = value; if (!value) Arrancar(); } }
+    public bool HayEnMarcha { get { lock (elementos) return elementos.Any(e => e.EnMarcha); } }
+
     readonly List<ElementoCola> elementos = [];
 
     public bool HayActivas { get { lock (elementos) return elementos.Any(e => e.EnMarcha || e.Estado is EstadoCola.Esperando or EstadoCola.Pausada); } }
 
-    public ElementoCola Anadir(Busqueda b, Opciones o, string destino)
+    /// <param name="alTerminar">Se llama al acabar, bien o mal, mientras todavía cuenta como activa: cerrar la aplicación lo espera.</param>
+    public ElementoCola Anadir(Busqueda b, Opciones o, string destino, Action<ElementoCola>? alTerminar = null)
     {
-        var e = new ElementoCola(b, o, destino);
+        var e = new ElementoCola(b, o, destino) { AlTerminar = alTerminar };
         lock (elementos) elementos.Add(e);
         return e;
     }
@@ -41,6 +51,7 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
     public void Arrancar()
     {
         List<ElementoCola> nuevos = [];
+        if (detenida) return;
         lock (elementos)
             foreach (var e in elementos.Where(e => e.Estado == EstadoCola.Esperando && !e.EnMarcha).ToArray())
             {
@@ -64,16 +75,18 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
         }
         catch (OperationCanceledException) { }
         catch (Exception x) { r = new(Fallo.Desconocido, Fallos.Limpiar(x.Message), []); }
+        if (r != null)
+        {
+            e.Resultado = r;
+            // El archivo ya está guardado: que falle lo de después no convierte la descarga en un error.
+            try { e.AlTerminar?.Invoke(e); } catch (Exception) { }
+        }
         lock (elementos)
         {
             e.EnMarcha = false;
             e.Testigo!.Dispose();
             e.Testigo = null;
-            if (r != null)
-            {
-                e.Resultado = r;
-                e.Estado = r.Fallo == Fallo.Ninguno ? EstadoCola.Terminada : EstadoCola.Fallida;
-            }
+            if (r != null) e.Estado = r.Fallo == Fallo.Ninguno ? EstadoCola.Terminada : EstadoCola.Fallida;
             if (e.Quitado || e.Estado == EstadoCola.Terminada) Soltar(e);
         }
         e.Avisar();

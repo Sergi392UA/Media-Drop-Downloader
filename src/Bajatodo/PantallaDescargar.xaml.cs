@@ -42,7 +42,9 @@ public partial class PantallaDescargar : UserControl
     }
 
     /// <summary>Hace que el lector de pantalla lea los avisos en cuanto aparecen.</summary>
-    void AlAnunciar(object s, DataTransferEventArgs e)
+    void AlAnunciar(object s, DataTransferEventArgs e) => Anunciar(s);
+
+    internal static void Anunciar(object s)
     {
         if (s is TextBlock { Text.Length: > 0 } t)
             (UIElementAutomationPeer.FromElement(t) ?? UIElementAutomationPeer.CreatePeerForElement(t))?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);

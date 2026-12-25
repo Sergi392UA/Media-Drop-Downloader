@@ -28,4 +28,15 @@ public static class Miniaturas
         catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException or InvalidOperationException
             || e is TaskCanceledException && !cancelar.IsCancellationRequested) { return null; }
     }
+
+    /// <summary>Un fotograma de un vídeo ya descargado, en JPG, para cuando la red no da miniatura.</summary>
+    public static async Task<byte[]?> Fotograma(this Motores motores, string video)
+    {
+        using var tmp = new CarpetaTemporal(motores.Sitio.Temporal);
+        string salida = Path.Combine(tmp.Ruta, "f.jpg");
+        // «thumbnail» elige el más representativo de los primeros, para no quedarse con uno en negro.
+        await motores.Ejecutor.Lanzar(motores.Sitio.Motor("ffmpeg"),
+            ["-nostdin", "-v", "error", "-t", "10", "-i", video, "-frames:v", "1", "-vf", "thumbnail=60,scale=480:-2", "-update", "1", salida], limite: TimeSpan.FromSeconds(15));
+        return File.Exists(salida) ? await File.ReadAllBytesAsync(salida) : null;
+    }
 }

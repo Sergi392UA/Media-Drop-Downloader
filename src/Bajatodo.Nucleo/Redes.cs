@@ -38,6 +38,16 @@ public static class Redes
         [.. (texto ?? "").Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).SelectMany(l => LeerEnlace(l) is { } u ? [u]
             : Regex.Matches(l, @"https?://[^\s<>""]+").Select(m => LeerEnlace(m.Value.TrimEnd('.', ',', ')', ';'))).OfType<Uri>()).Distinct()];
 
+    /// <summary>El enlace sin lo que cambia al compartirlo: «www», «m.», la barra final y los parámetros de seguimiento.</summary>
+    public static string Normalizar(Uri u)
+    {
+        string host = Regex.Replace(u.Host.ToLowerInvariant(), @"^(www|m|mobile|old)\.", "");
+        var quedan = u.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => !Regex.IsMatch(p, @"^(utm_\w+|si|igsh|igshid|fbclid|feature|share_id|ref|ref_src|ref_url|s|t|_r|_t|mibextid)=", RegexOptions.IgnoreCase)).Order();
+        string q = string.Join('&', quedan);
+        return host + u.AbsolutePath.TrimEnd('/') + (q.Length > 0 ? "?" + q : "");
+    }
+
     public static Red Identificar(Uri enlace)
     {
         string host = enlace.Host.ToLowerInvariant();

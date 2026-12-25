@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Bajatodo.Nucleo;
 
 public enum TipoDescarga { Video, Audio, Imagen }
@@ -10,7 +12,7 @@ public sealed record Calidad(int Alto, int? Fps, string? Codec, long? Bytes);
 
 public sealed record Subtitulo(string Idioma, string Nombre, bool Automatico);
 
-/// <summary>Lo que elige el usuario.</summary>
+/// <summary>Lo que elige el usuario. Lo marcado con JsonIgnore es de cada descarga y no se recuerda.</summary>
 public sealed record Opciones
 {
     public TipoDescarga Tipo { get; init; }
@@ -21,11 +23,12 @@ public sealed record Opciones
     public int? Alto { get; init; }
     /// <summary>Solo para MP3. Sin valor, la mejor calidad variable.</summary>
     public int? Kbps { get; init; }
-    public Subtitulo? Subtitulo { get; init; }
+    [JsonIgnore] public Subtitulo? Subtitulo { get; init; }
     public bool SubtituloDentro { get; init; }
     public bool GuardarMiniatura { get; init; }
-    public (TimeSpan Inicio, TimeSpan Fin)? Fragmento { get; init; }
-    public long? BytesPorSegundo { get; init; }
+    [JsonIgnore] public (TimeSpan Inicio, TimeSpan Fin)? Fragmento { get; init; }
+    [JsonIgnore] public long? BytesPorSegundo { get; init; }
+    [JsonIgnore] public NombreArchivo Nombre { get; init; }
 }
 
 /// <summary>Lo que un motor cuenta de un enlace, o el motivo por el que no ha podido.</summary>
@@ -33,6 +36,9 @@ public sealed record Analisis(string Motor, Fallo Fallo, string Detalle)
 {
     public string? Titulo { get; init; }
     public string? Autor { get; init; }
+    /// <summary>Identificador de la publicación en su red, si el motor lo da.</summary>
+    public string? Clave { get; init; }
+    public DateOnly? Publicado { get; init; }
     public double? Segundos { get; init; }
     public bool Directo { get; init; }
     /// <summary>Lista, canal o perfil: se elige qué bajar en la fase 5.</summary>
@@ -57,7 +63,11 @@ public sealed record Analisis(string Motor, Fallo Fallo, string Detalle)
 }
 
 /// <summary>Resultado de buscar un enlace con todos los motores que hagan falta.</summary>
-public sealed record Busqueda(Uri Enlace, Red Red, Analisis Mejor, IReadOnlyList<Analisis> Intentos);
+public sealed record Busqueda(Uri Enlace, Red Red, Analisis Mejor, IReadOnlyList<Analisis> Intentos)
+{
+    /// <summary>Para saber si ya se descargó: youtu.be/X y youtube.com/watch?v=X son lo mismo.</summary>
+    public string Clave => Mejor.Clave ?? Redes.Normalizar(Enlace);
+}
 
 public enum Etapa { Descargando, Convirtiendo, Guardando }
 

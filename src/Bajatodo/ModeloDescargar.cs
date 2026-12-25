@@ -7,19 +7,22 @@ namespace Bajatodo;
 /// <summary>La pantalla Descargar: la caja de enlaces, la ficha y la cola. No sabe nada de ventanas, para poder probarla.</summary>
 public sealed class ModeloDescargar : Observable
 {
-    readonly Motores motores;
+    readonly Servicios servicios;
     readonly Func<string?> leerPortapapeles;
     CancellationTokenSource? busqueda;
-    Opciones preferidas = new() { Alto = 1080 };
     string buscado = "";
     readonly SynchronizationContext? pantalla = SynchronizationContext.Current;
 
-    public ModeloDescargar(Motores motores, string destino, Func<string?> leerPortapapeles)
+    public ModeloDescargar(Servicios servicios, Func<string?> leerPortapapeles)
     {
-        this.motores = motores;
+        this.servicios = servicios;
         this.leerPortapapeles = leerPortapapeles;
-        Destino = destino;
-        Cola = new(motores);
+        Cola = new(servicios.Motores, servicios.Ajustes.ALaVez);
+        servicios.CambioAjustes += () =>
+        {
+            if (Cola.ALaVez != servicios.Ajustes.ALaVez) Cola.ALaVez = servicios.Ajustes.ALaVez;
+            Avisar(nameof(SeGuardaEn));
+        };
         Buscar = new(() => _ = Lanzar());
         Cancelar = new(() => { busqueda?.Cancel(); Fichas = []; Indice = 0; buscado = ""; Avisar(); });
         Reintentar = new(() => { if (Actual is { } f) _ = BuscarFicha(f, busqueda!.Token); });
@@ -44,7 +47,10 @@ public sealed class ModeloDescargar : Observable
     }
 
     public Cola Cola { get; }
-    public string Destino { get; }
+    /// <summary>Se ha apuntado una descarga en el historial.</summary>
+    public event Action? AlGuardar;
+    /// <summary>Ya no queda nada en marcha ni esperando: cuántas han ido bien y cuántas han fallado.</summary>
+    public event Action<int, int>? AlTerminarCola;
     /// <summary>La pone la ventana: abre el cuadro para elegir carpeta.</summary>
     public Func<string?> ElegirCarpeta { get; set; } = () => null;
 
@@ -77,7 +83,7 @@ public sealed class ModeloDescargar : Observable
     public string Posicion => $"Enlace {indice + 1} de {Fichas.Count}";
     public string TextoDescargarTodas => $"Descargar los {Fichas.Count(f => f.SePuede)}";
     public bool SePuedenTodas => Fichas.Count(f => f.SePuede) > 1 && Actual?.SePuede == true;
-    public string SeGuardaEn => Actual is null ? "" : "Se guarda en " + Legible(DestinoDe(Actual.Red));
+    public string SeGuardaEn => Actual is null ? "" : "Se guarda en " + Textos.Ruta(servicios.DestinoDe(Actual.Red));
 
     public async Task Lanzar()
     {
@@ -105,9 +111,20 @@ public sealed class ModeloDescargar : Observable
         }));
     }
 
+    /// <summary>Desde el historial: descargar otra vez, quizá en otro formato.</summary>
+    public Task BuscarEnlace(string enlace)
+    {
+        buscado = "";
+        Texto = enlace;
+        return Lanzar();
+    }
+
     async Task BuscarFicha(Ficha f, CancellationToken testigo)
     {
-        try { await f.Buscar(motores, preferidas, testigo); } catch (OperationCanceledException) { return; }
+        try { await f.Buscar(servicios.Motores, servicios.Ajustes.UltimasOpciones, testigo); } catch (OperationCanceledException) { return; }
+        f.Repetida = f.SePuede && servicios.Ajustes.AvisarRepetidos && servicios.Historial.Ultima(f.Busqueda!.Clave) is { } antes
+            ? $"Ya lo descargaste: {Textos.Dia(antes.Fecha, DateTime.Now).ToLower()} a las {antes.Fecha:H:mm}, en {antes.Formato}. Si lo descargas otra vez, no se sobrescribe." : "";
+        if (!f.Lista) servicios.Registro.Anotar($"Buscar en {f.Red}: {f.Busqueda!.Mejor.Fallo}", f.Detalle);
         Avisar();
     }
 
@@ -121,32 +138,55 @@ public sealed class ModeloDescargar : Observable
     /// <summary>Lo que lee el lector de pantalla al añadir algo a la cola.</summary>
     public string Confirmacion { get => confirmacion; private set => Poner(ref confirmacion, value); }
 
-    string DestinoDe(string red) => Path.Combine(Destino, Nombres.Seguro(red));
-
-    static string Legible(string ruta)
-    {
-        string descargas = Carpetas.Descargas();
-        return (ruta.StartsWith(descargas, StringComparison.OrdinalIgnoreCase) ? "Descargas" + ruta[descargas.Length..] : ruta).Replace("\\", " / ");
-    }
-
     void Anadir(IEnumerable<Ficha> fichas)
     {
         int n = 0;
+        Opciones? preferidas = null;
         foreach (var f in fichas.Where(f => f.SePuede && f.ErrorFragmento.Length == 0))
         {
             preferidas = f.Preferencias();
             n++;
-            var e = Cola.Anadir(f.Busqueda!, f.Opciones(), DestinoDe(f.Red));
+            var o = f.Opciones() with { Nombre = servicios.Ajustes.Nombre, BytesPorSegundo = servicios.Ajustes.LimiteMB * 1048576L };
+            var e = Cola.Anadir(f.Busqueda!, o, servicios.DestinoDe(f.Red), x => Apuntar(x, f.DatosMiniatura));
             e.Cambio += () => { if (pantalla is null) AvisarCola(); else pantalla.Post(_ => AvisarCola(), null); };
             Tarjetas.Add(new TarjetaCola(Cola, e, t => { Tarjetas.Remove(t); AvisarCola(); }, () => ElegirCarpeta()));
         }
         if (n == 0) return;
+        servicios.Cambiar(a => a with { UltimasOpciones = preferidas! });
+        avisada = false;
         Cola.Arrancar();
         AvisarCola();
         Confirmacion = "";
         Confirmacion = n == 1 ? "Añadido a la cola" : $"{n} añadidos a la cola";
     }
 
+    void Apuntar(ElementoCola e, byte[]? miniatura)
+    {
+        var r = e.Resultado!;
+        var (b, a) = (e.Busqueda, e.Busqueda.Mejor);
+        if (r.Fallo != Fallo.Ninguno) { servicios.Registro.Anotar($"Descargar de {b.Red.Nombre}: {r.Fallo}", r.Detalle); return; }
+        try
+        {
+            var (formato, detalle) = Ficha.Resumir(b, e.Opciones, r.Archivos);
+            var x = servicios.Historial.Anadir(new()
+            {
+                Fecha = DateTime.Now, Red = b.Red.Nombre, Titulo = a.Titulo?.ReplaceLineEndings(" ") ?? "Sin título", Autor = a.Autor ?? "",
+                Enlace = b.Enlace.OriginalString, Clave = b.Clave, Formato = formato, Detalle = detalle,
+                Bytes = r.Archivos.Sum(f => new FileInfo(f).Length), Archivos = r.Archivos
+            });
+            // Sin miniatura de la red vale la primera foto descargada, o un fotograma del vídeo.
+            var datos = miniatura;
+            if (datos is null && r.Archivos.FirstOrDefault(f => Path.GetExtension(f) is ".jpg" or ".png") is { } foto) datos = File.ReadAllBytes(foto);
+            if (datos is null && r.Archivos.FirstOrDefault(f => Path.GetExtension(f) is ".mp4" or ".mkv" or ".webm" or ".mov") is { } video)
+                datos = servicios.Motores.Fotograma(video).GetAwaiter().GetResult();
+            if (datos != null) Imagenes.GuardarPequena(datos, servicios.Historial.Miniatura(x.Id));
+        }
+        // El archivo ya está bien guardado: que falle el historial no convierte la descarga en un error.
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException or OperationCanceledException) { servicios.Registro.Anotar("No se ha podido apuntar en el historial", x.Message); }
+        if (pantalla is null) AlGuardar?.Invoke(); else pantalla.Post(_ => AlGuardar?.Invoke(), null);
+    }
+
+    bool avisada = true;
     string resumen = "";
     void AvisarCola()
     {
@@ -154,6 +194,11 @@ public sealed class ModeloDescargar : Observable
         for (int i = 0, fin = Tarjetas.Count; i < fin;)
             if (Tarjetas[i].Terminada && Tarjetas.Skip(i).Any(t => !t.Terminada)) { Tarjetas.Move(i, Tarjetas.Count - 1); fin--; }
             else i++;
+        if (!avisada && Tarjetas.Count > 0 && Tarjetas.All(t => t.Terminada || t.Fallida))
+        {
+            avisada = true;
+            AlTerminarCola?.Invoke(Tarjetas.Count(t => t.Terminada), Tarjetas.Count(t => t.Fallida));
+        }
         // El avance llega varias veces por segundo; la cabecera solo cambia cuando cambia algún estado.
         string r = $"{ColaVacia}{TextoPausarTodo}{HayTerminadas}";
         if (r == resumen) return;

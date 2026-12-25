@@ -3,7 +3,7 @@
   <UserControl.Resources>
     <!-- Una descarga de la cola -->
     <DataTemplate DataType="{x:Type b:TarjetaCola}">
-      <Border x:Name="Fondo" CornerRadius="14" Background="{StaticResource Panel}" Padding="16,14" Margin="0,0,0,14">
+      <Border x:Name="Fondo" CornerRadius="14" Background="{DynamicResource Panel}" Padding="16,14" Margin="0,0,0,14">
         <StackPanel>
           <DockPanel>
             <TextBlock DockPanel.Dock="Right" Text="{Binding Derecha}" Margin="12,0,0,0" Typography.NumeralAlignment="Tabular" />
@@ -22,8 +22,8 @@
             <Button Style="{StaticResource Llano}" Content="Ver en su carpeta" Command="{Binding Ensenar}" Margin="10,0,0,0" AutomationProperties.Name="{Binding Titulo, StringFormat=Ver en su carpeta {0}}" />
           </WrapPanel>
           <StackPanel Visibility="{Binding Fallida, Converter={StaticResource HayAlgo}}">
-            <TextBlock Text="{Binding QueHaPasado}" Style="{StaticResource Menor}" Foreground="#F0CFC4" AutomationProperties.LiveSetting="Polite" />
-            <TextBlock Text="{Binding QueHacer}" Style="{StaticResource Menor}" Foreground="#F0CFC4" />
+            <TextBlock Text="{Binding QueHaPasado}" Style="{StaticResource Menor}" Foreground="{DynamicResource AvisoLetra}" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{Binding QueHacer}" Style="{StaticResource Menor}" Foreground="{DynamicResource AvisoLetra}" />
             <WrapPanel Margin="0,10,0,0">
               <Button Style="{StaticResource DeAviso}" Content="{Binding TextoResolver}" Command="{Binding Resolver}" Margin="0,0,8,0" />
               <Button Style="{StaticResource DeAvisoLlano}" Content="Quitar" Command="{Binding Quitar}" />
@@ -32,7 +32,7 @@
           </StackPanel>
         </StackPanel>
       </Border>
-      <DataTemplate.Triggers><DataTrigger Binding="{Binding Fallida}" Value="True"><Setter TargetName="Fondo" Property="Background" Value="{StaticResource Aviso}" /></DataTrigger></DataTemplate.Triggers>
+      <DataTemplate.Triggers><DataTrigger Binding="{Binding Fallida}" Value="True"><Setter TargetName="Fondo" Property="Background" Value="{DynamicResource Aviso}" /></DataTrigger></DataTemplate.Triggers>
     </DataTemplate>
 
     <!-- Un enlace encontrado -->
@@ -40,25 +40,29 @@
       <StackPanel>
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="0.95*" MaxWidth="280" /><ColumnDefinition Width="18" /><ColumnDefinition Width="1.1*" /></Grid.ColumnDefinitions>
-          <Border CornerRadius="12" Background="{StaticResource Campo}" VerticalAlignment="Top" MaxHeight="150" MinHeight="110" SizeChanged="AlMedirMiniatura">
+          <Border CornerRadius="12" Background="{DynamicResource Campo}" VerticalAlignment="Top" MaxHeight="150" MinHeight="110" SizeChanged="AlMedirMiniatura">
             <Grid>
             <TextBlock Text="Sin miniatura" Style="{StaticResource Menor}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding Imagen, Converter={StaticResource HayAlgo}, ConverterParameter=no}" />
             <Image Source="{Binding Imagen}" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Miniatura" />
             </Grid>
           </Border>
           <StackPanel Grid.Column="2">
-            <TextBlock Text="{Binding Cabecera}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Enlace}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Cabecera}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Enlace}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding Titulo}" FontSize="22" FontWeight="SemiBold" LineHeight="28" LineStackingStrategy="BlockLineHeight" TextWrapping="Wrap" MaxHeight="84" TextTrimming="CharacterEllipsis" Margin="0,6" ToolTip="{Binding Titulo}" AutomationProperties.HeadingLevel="Level1" />
-            <TextBlock Text="{Binding Autor}" Foreground="{StaticResource Texto2}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Autor}" Foreground="{DynamicResource Texto2}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
         </Grid>
 
-        <Border Background="{StaticResource Fondo}" CornerRadius="12" Padding="14,12" Margin="0,18,0,0" Visibility="{Binding Impedimento, Converter={StaticResource HayAlgo}}">
+        <Border Background="{DynamicResource Hueco}" CornerRadius="12" Padding="14,12" Margin="0,18,0,0" Visibility="{Binding Impedimento, Converter={StaticResource HayAlgo}}">
           <TextBlock Text="{Binding Impedimento}" TextWrapping="Wrap" />
         </Border>
 
+        <Border Background="{DynamicResource Hueco}" CornerRadius="12" Padding="14,10" Margin="0,18,0,0" Visibility="{Binding Repetida, Converter={StaticResource HayAlgo}}">
+          <TextBlock Text="{Binding Repetida}" TextWrapping="Wrap" />
+        </Border>
+
         <StackPanel Visibility="{Binding SePuede, Converter={StaticResource HayAlgo}}">
-          <Border Background="{StaticResource Fondo}" CornerRadius="12" Padding="2,4" Margin="0,18,0,0">
+          <Border Background="{DynamicResource Hueco}" CornerRadius="12" Padding="2,4" Margin="0,18,0,0">
             <ListBox Style="{StaticResource ListaLimpia}" ItemContainerStyle="{StaticResource TipoItem}" ItemsSource="{Binding Tipos}" SelectedItem="{Binding Tipo}" AutomationProperties.Name="Qué descargar">
               <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ListBox.ItemsPanel>
             </ListBox>
@@ -108,15 +112,15 @@
 
       <!-- Enlaces -->
       <StackPanel Margin="0,0,0,20">
-        <Label Target="{Binding ElementName=Caja}" Content="Pega un enlace, o varios" FontSize="26" FontWeight="SemiBold" Foreground="{StaticResource Texto}" Padding="0" Margin="0,0,0,8" />
+        <Label Target="{Binding ElementName=Caja}" Content="Pega un enlace, o varios" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource Texto}" Padding="0" Margin="0,0,0,8" />
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
           <TextBox x:Name="Caja" AutomationProperties.Name="Pega un enlace, o varios" MinHeight="52" MaxHeight="116" Padding="14,10" FontSize="16" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" SpellCheck.IsEnabled="False"
                    Text="{Binding Texto, UpdateSourceTrigger=PropertyChanged}" PreviewKeyDown="AlTeclear" ToolTip="Uno por línea. Intro busca; Mayús + Intro añade una línea." />
-          <TextBlock Text="Uno por línea" IsHitTestVisible="False" FontSize="16" Foreground="#8AA3A4" VerticalAlignment="Center" Margin="17,0" Visibility="{Binding Texto, Converter={StaticResource HayAlgo}, ConverterParameter=no}" />
+          <TextBlock Text="Uno por línea" IsHitTestVisible="False" FontSize="16" Foreground="{DynamicResource Guia}" VerticalAlignment="Center" Margin="17,0" Visibility="{Binding Texto, Converter={StaticResource HayAlgo}, ConverterParameter=no}" />
           <Button Grid.Column="2" Height="52" MinWidth="150" VerticalAlignment="Bottom" Style="{StaticResource Boton}" Content="{Binding TextoBuscar}" Command="{Binding Buscar}" />
         </Grid>
-        <TextBlock x:Name="Aviso" Text="{Binding Aviso, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Assertive" Foreground="#F0CFC4" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding Aviso, Converter={StaticResource HayAlgo}}" />
+        <TextBlock x:Name="Aviso" Text="{Binding Aviso, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Assertive" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding Aviso, Converter={StaticResource HayAlgo}}" />
       </StackPanel>
 
       <Grid x:Name="Zonas" Grid.Row="1">
@@ -124,12 +128,12 @@
         <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="0" /></Grid.RowDefinitions>
 
         <!-- Ficha -->
-        <Border x:Name="Izquierda" Background="{StaticResource Panel}" CornerRadius="18" MinHeight="260">
+        <Border x:Name="Izquierda" Background="{DynamicResource Panel}" CornerRadius="18" MinHeight="260">
           <Grid>
             <!-- Nada todavía -->
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="400" Margin="24" Visibility="{Binding Vacia, Converter={StaticResource HayAlgo}}">
               <TextBlock Text="Aquí verás lo que hay en el enlace" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" />
-              <TextBlock Margin="0,8,0,0" Foreground="{StaticResource Texto3}" TextWrapping="Wrap" TextAlignment="Center"
+              <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource Texto3}" TextWrapping="Wrap" TextAlignment="Center"
                          Text="Copia el enlace de una publicación de YouTube, Instagram, Facebook, TikTok, X, Reddit u otra red y pulsa «Pegar y buscar»." />
             </StackPanel>
 
@@ -137,7 +141,7 @@
               <DockPanel DockPanel.Dock="Top" Margin="0,-6,0,10" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" Visibility="{Binding Varias, Converter={StaticResource HayAlgo}}">
                 <Button DockPanel.Dock="Right" Style="{StaticResource Icono}" Content="{StaticResource IcoDer}" Command="{Binding Siguiente}" ToolTip="Enlace siguiente" AutomationProperties.Name="Enlace siguiente" />
                 <Button DockPanel.Dock="Right" Style="{StaticResource Icono}" Content="{StaticResource IcoIzq}" Command="{Binding Anterior}" ToolTip="Enlace anterior" AutomationProperties.Name="Enlace anterior" />
-                <TextBlock Text="{Binding Posicion}" Foreground="{StaticResource Texto3}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding Posicion}" Foreground="{DynamicResource Texto3}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
               </DockPanel>
 
               <!-- Pie -->
@@ -145,7 +149,7 @@
                 <Button DockPanel.Dock="Right" Style="{StaticResource Principal}" Content="Descargar" Command="{Binding Descargar}" IsEnabled="{Binding Actual.FragmentoBien, FallbackValue=True}" />
                 <Button DockPanel.Dock="Right" Style="{StaticResource Boton}" MinHeight="48" Padding="18,0" Margin="0,0,10,0" Content="{Binding TextoDescargarTodas}" Command="{Binding DescargarTodas}" Visibility="{Binding SePuedenTodas, Converter={StaticResource HayAlgo}}" />
                 <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                  <TextBlock Text="{Binding Actual.ErrorFragmento, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" Foreground="#F0CFC4" TextWrapping="Wrap" Visibility="{Binding Actual.ErrorFragmento, Converter={StaticResource HayAlgo}, FallbackValue=Collapsed}" />
+                  <TextBlock Text="{Binding Actual.ErrorFragmento, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Visibility="{Binding Actual.ErrorFragmento, Converter={StaticResource HayAlgo}, FallbackValue=Collapsed}" />
                   <TextBlock Text="{Binding SeGuardaEn}" Style="{StaticResource Menor}" Visibility="{Binding Actual.FragmentoBien, Converter={StaticResource HayAlgo}, FallbackValue=Collapsed}" />
                 </StackPanel>
               </DockPanel>
@@ -158,12 +162,12 @@
                   <Button Style="{StaticResource Llano}" HorizontalAlignment="Center" Content="Cancelar" Command="{Binding DataContext.Cancelar, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                 </StackPanel>
                 <!-- No se ha podido -->
-                <Border VerticalAlignment="Top" Background="{StaticResource Aviso}" CornerRadius="14" Padding="18,16" Visibility="{Binding Error, Converter={StaticResource HayAlgo}, FallbackValue=Collapsed}">
+                <Border VerticalAlignment="Top" Background="{DynamicResource Aviso}" CornerRadius="14" Padding="18,16" Visibility="{Binding Error, Converter={StaticResource HayAlgo}, FallbackValue=Collapsed}">
                   <StackPanel>
                     <TextBlock Text="{Binding Error.QueHaPasado, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Assertive" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Error.QueHacer}" Foreground="#F0CFC4" TextWrapping="Wrap" Margin="0,4,0,0" />
-                    <TextBlock Text="Usar tu sesión de Firefox todavía no está disponible en esta versión." Foreground="#F0CFC4" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding SeOfreceSesion, Converter={StaticResource HayAlgo}}" />
-                    <TextBlock Text="{Binding Enlace}" Style="{StaticResource Menor}" Foreground="#F0CFC4" Margin="0,10,0,0" MaxHeight="40" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Error.QueHacer}" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Text="Usar tu sesión de Firefox todavía no está disponible en esta versión." Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="{Binding SeOfreceSesion, Converter={StaticResource HayAlgo}}" />
+                    <TextBlock Text="{Binding Enlace}" Style="{StaticResource Menor}" Foreground="{DynamicResource AvisoLetra}" Margin="0,10,0,0" MaxHeight="40" TextTrimming="CharacterEllipsis" />
                     <WrapPanel Margin="0,14,0,0">
                       <Button Style="{StaticResource DeAviso}" Content="Reintentar" Margin="0,0,8,0" Command="{Binding DataContext.Reintentar, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                       <Button Style="{StaticResource DeAvisoLlano}" Content="Copiar detalle" ToolTip="Copia el detalle técnico, sin cookies ni datos de sesión" Command="{Binding DataContext.CopiarDetalle, RelativeSource={RelativeSource AncestorType=UserControl}}" />
@@ -186,7 +190,7 @@
             <Button DockPanel.Dock="Right" Style="{StaticResource Llano}" Content="Quitar terminadas" Command="{Binding QuitarTerminadas}" Visibility="{Binding HayTerminadas, Converter={StaticResource HayAlgo}}" />
             <TextBlock Text="En cola" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level2" />
           </DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="Lo que descargues aparecerá aquí." Foreground="{StaticResource Texto3}" TextWrapping="Wrap" Visibility="{Binding ColaVacia, Converter={StaticResource HayAlgo}}" />
+          <TextBlock DockPanel.Dock="Top" Text="Lo que descargues aparecerá aquí." Foreground="{DynamicResource Texto3}" TextWrapping="Wrap" Visibility="{Binding ColaVacia, Converter={StaticResource HayAlgo}}" />
           <TextBlock DockPanel.Dock="Top" Text="{Binding Confirmacion, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Polite" Height="0" />
           <ScrollViewer x:Name="DeslizarCola" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-5,-5,-16,0" Padding="5,5,16,0">
             <ItemsControl ItemsSource="{Binding Tarjetas}" Focusable="False" AutomationProperties.Name="Cola de descargas" />

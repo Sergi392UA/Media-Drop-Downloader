@@ -1,0 +1,84 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Bajatodo.Nucleo;
+
+public enum NombreArchivo { AutorTitulo, Titulo, FechaAutorTitulo }
+public enum Aspecto { Oscuro, Claro, Windows }
+
+/// <summary>
+/// Una ruta que sobrevive a cambiar de equipo o de letra de unidad. Si está en la misma unidad que el
+/// programa se guarda también relativa a su carpeta, para que funcione desde un USB; la completa sirve
+/// por si lo que se mueve es la carpeta del programa.
+/// </summary>
+public sealed record RutaGuardada(string Completa, string? Relativa)
+{
+    public static RutaGuardada De(string ruta, string programa)
+    {
+        ruta = Path.GetFullPath(ruta);
+        string r = Path.GetRelativePath(programa, ruta);
+        return new(ruta, Path.IsPathRooted(r) ? null : r);
+    }
+
+    public string Resolver(string programa)
+    {
+        string? r = Relativa is null ? null : Path.GetFullPath(Relativa, programa);
+        if (r != null && Path.Exists(r)) return r;
+        if (r is null || Path.Exists(Completa)) return Completa;
+        return Directory.Exists(Path.GetPathRoot(Completa)) ? Completa : r;
+    }
+}
+
+public sealed record Ajustes
+{
+    /// <summary>Sin valor, Descargas\Bajatodo.</summary>
+    public RutaGuardada? Carpeta { get; init; }
+    public NombreArchivo Nombre { get; init; }
+    public bool SubcarpetaPorRed { get; init; } = true;
+    public bool AvisarRepetidos { get; init; } = true;
+    public int ALaVez { get; init; } = 2;
+    public int? LimiteMB { get; init; }
+    public Aspecto Aspecto { get; init; }
+    public bool AvisarAlTerminar { get; init; } = true;
+    public Opciones UltimasOpciones { get; init; } = new() { Alto = 1080 };
+    public DateTime? MotoresComprobados { get; init; }
+    /// <summary>Versiones nuevas encontradas en la última comprobación.</summary>
+    public Dictionary<string, string> MotoresNuevos { get; init; } = [];
+}
+
+/// <summary>Lee y escribe datos/ajustes.json.</summary>
+public sealed class ArchivoAjustes(Ubicaciones sitio)
+{
+    static readonly JsonSerializerOptions Formato = new()
+    {
+        WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new JsonStringEnumConverter() }
+    };
+    readonly string archivo = Path.Combine(sitio.Datos, "ajustes.json");
+
+    /// <summary>Si el archivo está estropeado se aparta y se empieza con los valores de fábrica.</summary>
+    public Ajustes Leer()
+    {
+        try
+        {
+            if (!File.Exists(archivo)) return new();
+            var a = JsonSerializer.Deserialize<Ajustes>(File.ReadAllText(archivo), Formato) ?? new();
+            return a with { ALaVez = Math.Clamp(a.ALaVez, 1, 4), LimiteMB = a.LimiteMB is > 0 ? a.LimiteMB : null };
+        }
+        catch (JsonException)
+        {
+            try { File.Move(archivo, archivo + ".estropeado", overwrite: true); } catch (IOException) { }
+            return new();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(); }
+    }
+
+    /// <summary>Escribe primero en otro archivo: si se va la luz a medias, el anterior sigue entero.</summary>
+    public void Guardar(Ajustes a)
+    {
+        Directory.CreateDirectory(sitio.Datos);
+        File.WriteAllText(archivo + ".nuevo", JsonSerializer.Serialize(a, Formato));
+        File.Move(archivo + ".nuevo", archivo, overwrite: true);
+    }
+}

@@ -8,6 +8,7 @@ public sealed class Motores(Ubicaciones sitio, FrenoRedes? freno = null)
     static readonly TimeSpan LimiteAnalisis = TimeSpan.FromMinutes(2);
 
     internal Ejecutor Ejecutor { get; } = new(sitio.Temporal);
+    public Task Cerrar() => Ejecutor.Cerrar();
     internal Argumentos Argumentos { get; } = new(sitio);
     internal FrenoRedes Freno { get; } = freno ?? new();
     internal Ubicaciones Sitio => sitio;
@@ -42,7 +43,7 @@ public sealed class Motores(Ubicaciones sitio, FrenoRedes? freno = null)
             if (publico.Video is null) return publico;
             // El vídeo lo examina y lo baja yt-dlp; de Reddit salen el título y el autor.
             var v = await Analizar(Argumentos.YtDlp, publico.Video, cancelar);
-            return v with { Motor = motor, Video = publico.Video, Titulo = publico.Titulo, Autor = publico.Autor };
+            return v with { Motor = motor, Video = publico.Video, Titulo = publico.Titulo, Autor = publico.Autor, Clave = null };
         }
         return LectorAnalisis.Leer(motor, await Ejecutor.Lanzar(Programa(motor), Argumentos.Analizar(motor, enlace),
             limite: LimiteAnalisis, cancelar: cancelar));

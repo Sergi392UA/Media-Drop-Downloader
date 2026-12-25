@@ -25,6 +25,22 @@ public static class Textos
     public static string Queda(TimeSpan t) =>
         t.TotalSeconds < 60 ? $"{Math.Max(1, t.TotalSeconds):0} s" : t.TotalMinutes < 60 ? $"{t.TotalMinutes:0} min" : $"{(int)t.TotalHours} h {t.Minutes} min";
 
+    /// <summary>«Hoy», «Ayer» o «Lunes, 22 de diciembre».</summary>
+    public static string Dia(DateTime f, DateTime ahora)
+    {
+        int dias = (ahora.Date - f.Date).Days;
+        if (dias is 0 or 1) return dias == 0 ? "Hoy" : "Ayer";
+        string t = f.ToString(f.Year == ahora.Year ? "dddd, d 'de' MMMM" : "d 'de' MMMM 'de' yyyy", Es);
+        return char.ToUpper(t[0], Es) + t[1..];
+    }
+
+    /// <summary>Una carpeta escrita para leerla: «Descargas / Bajatodo / YouTube».</summary>
+    public static string Ruta(string ruta, string separador = " / ")
+    {
+        string d = Carpetas.Descargas();
+        return (ruta.StartsWith(d, StringComparison.OrdinalIgnoreCase) ? "Descargas" + ruta[d.Length..] : ruta).Replace("\\", separador);
+    }
+
     /// <summary>Entiende «90», «1:30» y «1:02:03», con decimales en los segundos.</summary>
     public static TimeSpan? LeerHora(string? texto)
     {

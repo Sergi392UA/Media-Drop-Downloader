@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Markup;
 using Bajatodo.Nucleo;
+using Microsoft.Win32;
 
 namespace Bajatodo;
 
@@ -20,8 +21,10 @@ public partial class App : Application
             Avisar("Algo ha fallado, pero puedes seguir usando la aplicación.\n\n" + Fallos.Limpiar(x.Exception.Message));
         };
 
+        // «--destino CARPETA» y «--datos CARPETA» sirven para probar sin tocar las carpetas de verdad.
+        string? Opcion(string n) => Array.IndexOf(e.Args, n) is >= 0 and var i && i + 1 < e.Args.Length ? Path.GetFullPath(e.Args[i + 1]) : null;
         Ubicaciones sitio;
-        try { sitio = Ubicaciones.Buscar(); }
+        try { sitio = Ubicaciones.Buscar(); if (Opcion("--datos") is { } d) sitio = sitio with { Datos = d }; }
         catch (FileNotFoundException)
         {
             Avisar("Falta la carpeta «bin» con los motores de descarga.\n\nExtrae el ZIP completo y abre Bajatodo desde la carpeta extraída.");
@@ -37,11 +40,18 @@ public partial class App : Application
         }
         CarpetaTemporal.LimpiarRestos(sitio.Temporal);
 
-        // «--destino CARPETA» sirve para probar sin tocar la carpeta Descargas.
-        int i = Array.IndexOf(e.Args, "--destino");
-        string destino = i >= 0 && i + 1 < e.Args.Length ? Path.GetFullPath(e.Args[i + 1]) : Path.Combine(Carpetas.Descargas(), "Bajatodo");
-        new VentanaPrincipal(new ModeloDescargar(new Motores(sitio), destino, Carpetas.LeerPortapapeles)).Show();
+        servicios = new(sitio, Opcion("--destino"));
+        Tema.Poner(servicios.Ajustes.Aspecto);
+        servicios.CambioAjustes += () => Tema.Poner(servicios.Ajustes.Aspecto);
+        SystemEvents.UserPreferenceChanged += (_, x) => { if (x.Category == UserPreferenceCategory.General) Dispatcher.InvokeAsync(() => Tema.Poner(servicios.Ajustes.Aspecto)); };
+        var modelo = new ModeloPrincipal(servicios, Carpetas.LeerPortapapeles);
+        new VentanaPrincipal(modelo).Show();
+        if (servicios.Historial.Recuperado) Avisar("El historial estaba estropeado y se ha empezado uno nuevo. El anterior se conserva en la carpeta «datos». Tus archivos no se han tocado.");
+        _ = modelo.Ajustes.ComprobarSiToca();
     }
+
+    Servicios? servicios;
+    protected override void OnExit(ExitEventArgs e) { servicios?.Dispose(); base.OnExit(e); }
 
     static void Avisar(string texto) => MessageBox.Show(texto, "Bajatodo", MessageBoxButton.OK, MessageBoxImage.Warning);
 }

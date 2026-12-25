@@ -1,6 +1,4 @@
-using System.IO;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using Bajatodo.Nucleo;
 
 namespace Bajatodo;
@@ -41,6 +39,11 @@ public sealed class Ficha(Uri enlace) : Observable
     public string Titulo => A?.Titulo?.ReplaceLineEndings(" ") ?? "Sin título";
     public string Autor => A?.Autor ?? "";
 
+    public byte[]? DatosMiniatura { get; private set; }
+    string repetida = "";
+    /// <summary>Aviso de que ya se descargó antes. No impide volver a hacerlo.</summary>
+    public string Repetida { get => repetida; set => Poner(ref repetida, value); }
+
     ImageSource? imagen;
     public ImageSource? Imagen { get => imagen; private set => Poner(ref imagen, value); }
 
@@ -52,24 +55,7 @@ public sealed class Ficha(Uri enlace) : Observable
         Busqueda = b;
         if (Lista) Preparar(preferidas);
         Avisar();
-        if (A?.Miniatura is { } m && await motores.Bajar(m, cancelar) is { } datos) Imagen = Decodificar(datos);
-    }
-
-    static BitmapImage? Decodificar(byte[] datos)
-    {
-        try
-        {
-            var i = new BitmapImage();
-            i.BeginInit();
-            i.CacheOption = BitmapCacheOption.OnLoad;
-            i.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
-            i.DecodePixelWidth = 560;
-            i.StreamSource = new MemoryStream(datos);
-            i.EndInit();
-            i.Freeze();
-            return i;
-        }
-        catch (Exception e) when (e is NotSupportedException or IOException or ArgumentException or InvalidOperationException) { return null; }
+        if (A?.Miniatura is { } m && await motores.Bajar(m, cancelar) is { } datos) { DatosMiniatura = datos; Imagen = Imagenes.Leer(datos, 560); }
     }
 
     // ---------- Lo que se elige ----------
@@ -136,7 +122,9 @@ public sealed class Ficha(Uri enlace) : Observable
             TipoDescarga.Audio => recordadas with { Audio = o.Audio, Kbps = o.Audio == FormatoAudio.Mp3 ? o.Kbps : recordadas.Kbps },
             TipoDescarga.Imagen => recordadas with { Foto = o.Foto },
             _ => recordadas with { Video = o.Video, Alto = alturaElegida ?? recordadas.Alto }
-        } with { Tipo = o.Tipo, GuardarMiniatura = guardarMiniatura };
+        }
+        // Unas fotos solo se pueden bajar como imagen: eso no significa que el siguiente vídeo se quiera así.
+        with { Tipo = Tipos.Count(t => t.Disponible) > 1 ? o.Tipo : recordadas.Tipo, GuardarMiniatura = guardarMiniatura };
     }
 
     /// <summary>Para que el siguiente enlace empiece con lo mismo.</summary>
@@ -220,6 +208,21 @@ public sealed class Ficha(Uri enlace) : Observable
         GuardarMiniatura = GuardarMiniatura && VerMiniatura,
         Fragmento = SoloFragmento && VerFragmento && ErrorFragmento.Length == 0 ? (Textos.LeerHora(Desde)!.Value, Textos.LeerHora(Hasta)!.Value) : null
     };
+
+    /// <summary>Lo que se apunta en el historial: «MP4» y «Vídeo 1080p, 14:32, subtítulos en español».</summary>
+    public static (string Formato, string Detalle) Resumir(Busqueda b, Opciones o, IReadOnlyList<string> archivos)
+    {
+        var a = b.Mejor;
+        string ext = System.IO.Path.GetExtension(archivos.OrderBy(f => System.IO.Path.GetExtension(f) is ".jpg" or ".srt" or ".vtt").First()).TrimStart('.').ToUpperInvariant();
+        string dura = o.Fragmento is { } g ? ", fragmento de " + Textos.Duracion((g.Fin - g.Inicio).TotalSeconds) : a.Segundos is > 0 and { } s ? ", " + Textos.Duracion(s) : "";
+        if (a.Elementos > 1) return ($"{a.Elementos} {(a.TieneVideo ? "archivos" : "fotos")}", char.ToUpper(Textos.Contenido(a)[0]) + Textos.Contenido(a)[1..]);
+        return o.Tipo switch
+        {
+            TipoDescarga.Audio => (ext, "Audio" + (o is { Audio: FormatoAudio.Mp3, Kbps: { } k } ? $" {k} kbps" : "") + dura),
+            TipoDescarga.Imagen => (ext, a.TieneVideo || a.TieneAudio ? "Miniatura" : "Foto"),
+            _ => (ext, "Vídeo" + (o.Alto is { } h ? $" {h}p" : "") + dura + (o.Subtitulo is { } t ? ", subtítulos en " + Textos.Idioma(t).Split(',')[0].ToLowerInvariant() : ""))
+        };
+    }
 
     /// <summary>Lo que se lee en la cola: «Instagram, vídeo 1080p», «Facebook, 9 fotos», «SoundCloud, MP3».</summary>
     public static string Describir(Busqueda b, Opciones o)

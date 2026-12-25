@@ -23,5 +23,9 @@ public sealed class BancoDePruebas : IDisposable
 
     public Task<Busqueda> Buscar(string caso) => Motores.Buscar(new Uri("https://falso.test/" + caso));
 
-    public void Dispose() => Directory.Delete(raiz, true);
+    Servicios? servicios;
+    /// <summary>Lo que usan las pantallas. Se crea la primera vez que se pide.</summary>
+    public Servicios Servicios => servicios ??= new(new Ubicaciones(Bin, Datos), Destino);
+
+    public void Dispose() { servicios?.Dispose(); Directory.Delete(raiz, true); }
 }

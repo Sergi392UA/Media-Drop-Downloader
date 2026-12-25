@@ -73,12 +73,26 @@ Manejada con la automatización de Windows, a 125 % de escala: vídeo, MP3 y min
 con pausa, vídeo con subtítulos en inglés dentro, carrusel de 5 fotos de Instagram, vídeo de TikTok, vídeo
 de Reddit y 4 fotos de X. También el aviso de carpeta sin permiso y cerrar con una descarga en marcha.
 
+## Historial, Ajustes y motores (fase 3)
+
+Con descargas reales de YouTube, Reddit, X, Instagram y TikTok: quedan en el historial con su miniatura, se
+buscan sin tildes, se avisa si se repiten y se detecta el archivo movido. Límite de 1 MB/s: 8 s frente a 3 s.
+
+Actualización real de yt-dlp desde GitHub en una copia aparte, partiendo de un programa más viejo: SHA-256
+correcto, la versión anterior guardada y vuelta atrás. Cerrar a mitad de la descarga deja el motor que había.
+FFmpeg, gallery-dl y Deno: se ha consultado su última versión de verdad, pero instalarlos solo se ha probado
+con FFmpeg y con archivos simulados.
+
+Copia portátil en una carpeta con espacios y tildes, renombrada después: el historial encuentra los archivos.
+
 ## Sin probar
+
+De la fase 3: ver el aviso de cola terminada (Windows lo acepta, pero no se ha llegado a ver), el aspecto
+«Como Windows» al cambiar Windows de claro a oscuro, el cuadro «Cambiar» carpeta y un USB con otra letra.
 
 De la ventana: el botón «Pegar y buscar» con el portapapeles real (se ha probado con uno simulado), «Abrir»,
 «Ver en su carpeta», el cuadro para elegir otra carpeta, un lector de pantalla de verdad y escalas de
 pantalla distintas del 125 %.
-
 
 Historias, perfiles, descarga de listas (se detectan, pero no se bajan), directos, carrusel mixto
 real, cualquier descarga con sesión, disco lleno de verdad, un 429 real, y los motores en un

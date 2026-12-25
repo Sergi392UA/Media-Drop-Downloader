@@ -48,13 +48,15 @@ public sealed class Rejilla : Panel
 {
     public double MinAncho { get; set; } = 94;
     public double Hueco { get; set; } = 8;
+    /// <summary>Deja huecos vacíos en vez de estirar los elementos cuando hay pocos («auto-fill»).</summary>
+    public bool Rellenar { get; set; }
 
     IEnumerable<UIElement> Visibles => InternalChildren.Cast<UIElement>().Where(h => h.Visibility != Visibility.Collapsed);
 
     (int Columnas, double Ancho) Medidas(double total, int n)
     {
         if (double.IsInfinity(total)) return (Math.Max(1, n), MinAncho);
-        int c = Math.Clamp((int)((total + Hueco) / (MinAncho + Hueco)), 1, Math.Max(1, n));
+        int c = Math.Clamp((int)((total + Hueco) / (MinAncho + Hueco)), 1, Rellenar ? int.MaxValue : Math.Max(1, n));
         return (c, Math.Max(0, (total - Hueco * (c - 1)) / c));
     }
 
