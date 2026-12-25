@@ -41,7 +41,13 @@ public sealed class PruebasActualizar : IDisposable
     {
         using var m = new MemoryStream();
         using (var z = new ZipArchive(m, ZipArchiveMode.Create, true))
-            foreach (var (n, t) in archivos) using (var w = new StreamWriter(z.CreateEntry(Paquete.Carpeta + n).Open())) w.Write(t);
+            foreach (var (n, t) in archivos)
+            {
+                var e = z.CreateEntry(Paquete.Carpeta + n);
+                e.LastWriteTime = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero); // Con la hora de ahora, dos ZIP iguales no lo serían.
+                using var w = new StreamWriter(e.Open());
+                w.Write(t);
+            }
         return m.ToArray();
     }
     internal static byte[] Zip(string version) => Comprimir(DeLaNueva.Select(f => (f, Contenido(f, version))));

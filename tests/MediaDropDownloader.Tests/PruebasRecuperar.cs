@@ -4,6 +4,7 @@ using MediaDropDownloader.Core;
 namespace MediaDropDownloader.Tests;
 
 /// <summary>La cola se guarda, se recupera al volver a abrir, y una lista ocupa una sola tarjeta.</summary>
+[Collection("De una en una")]
 public sealed class PruebasRecuperar : IDisposable
 {
     readonly BancoDePruebas banco = new();
@@ -322,3 +323,7 @@ public sealed class PruebasRecuperar : IDisposable
         public void Atender() { while (avisos.TryDequeue(out var a)) { a.Que(a.Con); Atendidos++; } }
     }
 }
+
+/// <summary>Las que miden tiempos van después de las demás: a la vez, lo que se mide es lo ocupado que está el proceso de las pruebas.</summary>
+[CollectionDefinition("De una en una", DisableParallelization = true)]
+public sealed class DeUnaEnUna;
