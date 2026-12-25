@@ -129,8 +129,14 @@ más publicaciones desde la ventana.
 
 ## Paquete portable (fase 6)
 
-Compilado con .NET 10 (SDK 10.0.405). ZIP de 216 MB, 478 MB extraído. No se ha probado en otro equipo ni en un Windows
-recién instalado; aquí se ha comprobado lo siguiente con el ZIP extraído.
+Compilado con .NET 10 (SDK 10.0.405). ZIP de 216 MB, 478 MB extraído.
+
+**En un Windows limpio** (Windows Sandbox, Windows 11 Enterprise 10.0.26100, sin .NET moderno ni Visual C++), con
+`pruebas/limpio/probar.ps1`: los cuatro motores arrancan, la ventana se abre en 3,8 s, se descargan un vídeo de
+YouTube, 5 fotos de Instagram y 4 de X en la carpeta Descargas normal, el vídeo se decodifica entero, se cierra y no
+quedan restos.
+
+En el equipo de desarrollo, con el ZIP extraído:
 
 | Qué | Resultado |
 |---|---|
@@ -144,12 +150,13 @@ recién instalado; aquí se ha comprobado lo siguiente con el ZIP extraído.
 | Carpeta sin permiso de escritura | avisa y no se abre |
 | Tiempo en abrir | 1 segundo |
 
-Al abrirlo una vez como desde el Explorador y con la marca de «descargado de internet», tardó 78 s. Arrancado sin pasar
-por SmartScreen abre en 1 s, también con la marca, así que lo más probable es que esperase a ese aviso.
+Al abrirlo una vez como desde el Explorador y con la marca de «descargado de internet», tardó 78 s. En el Windows limpio se
+ha visto el motivo más probable: Windows enseña un aviso («No se pudo comprobar el editor») y no abre nada hasta que se contesta.
+Sin pasar por ese aviso abre en 1 s, también con la marca.
 
 ## Sin probar
 
-De la fase 6: un Windows limpio de verdad, Windows 10, un USB de verdad (velocidad y formato exFAT) y otros antivirus.
+De la fase 6: Windows 10, un USB de verdad (velocidad y formato exFAT) y otros antivirus.
 
 
 De la fase 5: Instagram y X con sesión, historias y álbumes reales, grabaciones de más de medio minuto, directos

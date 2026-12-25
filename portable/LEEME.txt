@@ -10,9 +10,11 @@ CÓMO SE USA
    En «Archivos de programa» no funciona.
 3. Abre Bajatodo.exe. No hay que instalar nada.
 
-La primera vez, Windows puede avisar de que «protegió su PC». Sale porque la
-aplicación no lleva firma digital, que es de pago. Si el ZIP te ha llegado de
-alguien de confianza, pulsa «Más información» y «Ejecutar de todas formas».
+La primera vez, Windows puede enseñar un aviso, porque la aplicación no lleva
+firma digital, que es de pago. Si el ZIP te ha llegado de alguien de confianza:
+  - En «Windows protegió su PC»: «Más información» y «Ejecutar de todas formas».
+  - En «No se pudo comprobar el editor»: «Ejecutar».
+Hasta que contestes no se abre nada, y el aviso puede quedar detrás de otra ventana.
 
 Algún antivirus puede bloquear los programas de la carpeta «bin». Si pasa,
 Bajatodo te dirá cuál falta.

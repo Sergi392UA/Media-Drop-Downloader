@@ -56,7 +56,7 @@ powershell -ExecutionPolicy Bypass -File publicar.ps1              # pruebas y Z
 - Un solo `.exe` con .NET dentro y cinco `.dll` de WPF al lado. No meterlas dentro: Windows las extraería en TEMP.
 - `Programa.Main` comprueba que esté todo antes de tocar WPF: abierto desde dentro del ZIP, WPF se cierra sin avisar.
 - `pruebas/limpio/probar.ps1` prueba el ZIP en Windows Sandbox y deja informe e imágenes en `publicado/limpio/resultados`.
-  `dentro.ps1` es lo que se ejecuta allí. Todavía no se ha ejecutado en el Sandbox, solo ensayado fuera.
+  `dentro.ps1` es lo que se ejecuta allí. Tarda unos dos minutos y pasa entera (25-12-2026).
 - Para probar el ZIP: arrancarlo con `UseShellExecute = false`. Con la marca de internet y desde el Explorador sale SmartScreen.
 
 Resultados por red: `docs/compatibilidad.md`.
@@ -121,7 +121,6 @@ Resultados por red: `docs/compatibilidad.md`.
 - `--embed-subs` solo funciona con mp4, webm y mkv. MOV no admite VP9 al copiar. Por eso el MOV se
   baja como MKV y lo crea FFmpeg (`DescargaActiva.CrearMov`).
 - `--live-from-start` es experimental y solo vale en unas pocas webs (YouTube, Twitch...).
-- `gallery-dl.exe` lleva dentro yt-dlp y las DLL de Visual C++. Falta probarlo en un Windows
-  limpio.
+- `gallery-dl.exe` lleva dentro yt-dlp y las DLL de Visual C++. Probado en un Windows sin ellas.
 - Reddit bloquea a yt-dlp y gallery-dl sin sesión. Se usa `LectorReddit.cs`, que lee la página
   pública para incrustar. Si Reddit la cierra, decir que pide sesión: no esquivar el bloqueo.
