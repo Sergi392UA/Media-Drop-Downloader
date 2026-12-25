@@ -61,6 +61,9 @@ powershell -ExecutionPolicy Bypass -File publicar.ps1              # pruebas y Z
   `dentro.ps1` es lo que se ejecuta allí. Tarda unos dos minutos y pasa entera (25-12-2026).
 - Para probar el ZIP: arrancarlo con `UseShellExecute = false`. Con la marca de internet y desde el Explorador sale SmartScreen.
 
+- Público en https://github.com/Sergi392UA/Bajatodo, con licencia GPL 3. Los commits de allí llevan el correo anónimo de
+  GitHub: no subir ninguno con el correo personal. El ZIP va en «Releases», no en el repositorio.
+
 Resultados por red: `docs/compatibilidad.md`.
 
 ## Ventana (`src/Bajatodo`)

@@ -55,6 +55,13 @@ PRIVACIDAD
 - La carpeta «datos» contiene tu historial. No la compartas si no quieres que se vea.
 
 
+LICENCIA Y CÓDIGO
+
+Bajatodo es software libre con licencia GPL 3 (licencias\GPL-3.0.txt), sin ninguna
+garantía. El código y las versiones nuevas están en:
+    https://github.com/Sergi392UA/Bajatodo
+
+
 PROGRAMAS QUE USA
 
 Son proyectos independientes, sin relación con Bajatodo. Se ejecutan aparte y van
