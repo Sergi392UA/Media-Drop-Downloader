@@ -55,6 +55,8 @@ powershell -ExecutionPolicy Bypass -File publicar.ps1              # pruebas y Z
   estropea las tildes sin él.
 - Un solo `.exe` con .NET dentro y cinco `.dll` de WPF al lado. No meterlas dentro: Windows las extraería en TEMP.
 - `Programa.Main` comprueba que esté todo antes de tocar WPF: abierto desde dentro del ZIP, WPF se cierra sin avisar.
+- `pruebas/limpio/probar.ps1` prueba el ZIP en Windows Sandbox y deja informe e imágenes en `publicado/limpio/resultados`.
+  `dentro.ps1` es lo que se ejecuta allí. Todavía no se ha ejecutado en el Sandbox, solo ensayado fuera.
 - Para probar el ZIP: arrancarlo con `UseShellExecute = false`. Con la marca de internet y desde el Explorador sale SmartScreen.
 
 Resultados por red: `docs/compatibilidad.md`.
