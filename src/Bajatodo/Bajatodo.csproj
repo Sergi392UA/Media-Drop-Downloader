@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
+    <StartupObject>Bajatodo.Programa</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
   </PropertyGroup>

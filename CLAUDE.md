@@ -20,7 +20,7 @@ externos.
 - Comprobar en la documentación actual las opciones de yt-dlp y gallery-dl.
 - Hablar en español y explicar los términos técnicos.
 - Hechas la 0 (motores), la 1 (núcleo), la 2 (pantalla Descargar y cola), la 3 (Historial y Ajustes), la 4
-  (sesión de Firefox y cookies) y la 5 (listas, perfiles, historias y directos).
+  (sesión de Firefox y cookies), la 5 (listas, perfiles, historias y directos) y la 6 (ZIP portable).
 
 ## Núcleo (`src/Bajatodo.Nucleo`)
 
@@ -45,11 +45,17 @@ dotnet run --project src/Bajatodo.Consola -- probar <lista.txt> [carpeta]
 dotnet run --project src/Bajatodo -- --destino C:\pruebas          # la ventana, sin tocar Descargas
 dotnet run --project src/Bajatodo -- --datos C:\pruebas\datos      # con otros ajustes e historial
 dotnet run --project src/Bajatodo -- --firefox C:\pruebas\perfiles # sin mirar el Firefox de verdad
-dotnet publish src/Bajatodo -c Release -r win-x64 --self-contained # sin probar todavía
+powershell -ExecutionPolicy Bypass -File publicar.ps1              # pruebas y ZIP, en publicado/
 ```
 
-Sin el SDK 10, añadir `-p:MarcoNet=net9.0-windows` a `build` y `test`. Es provisional: así se
-ha probado todo hasta ahora. Con .NET 10 todavía no se ha compilado.
+## Paquete portable
+
+- `publicar.ps1` crea `publicado/Bajatodo-<versión>-win-x64.zip` y su `.sha256`. La versión está en
+  `Directory.Build.props`. Los textos del paquete están en `portable/`. El `.ps1` va en UTF-8 con BOM: PowerShell 5.1
+  estropea las tildes sin él.
+- Un solo `.exe` con .NET dentro y cinco `.dll` de WPF al lado. No meterlas dentro: Windows las extraería en TEMP.
+- `Programa.Main` comprueba que esté todo antes de tocar WPF: abierto desde dentro del ZIP, WPF se cierra sin avisar.
+- Para probar el ZIP: arrancarlo con `UseShellExecute = false`. Con la marca de internet y desde el Explorador sale SmartScreen.
 
 Resultados por red: `docs/compatibilidad.md`.
 

@@ -127,7 +127,30 @@ más publicaciones desde la ventana.
 - Instagram contesta que la cuenta no existe a quien no ha iniciado sesión. La app lo trata como «pide sesión».
 - En Bluesky los vídeos salen sin miniatura en la cuadrícula: gallery-dl no la da.
 
+## Paquete portable (fase 6)
+
+Compilado con .NET 10 (SDK 10.0.405). ZIP de 216 MB, 478 MB extraído. No se ha probado en otro equipo ni en un Windows
+recién instalado; aquí se ha comprobado lo siguiente con el ZIP extraído.
+
+| Qué | Resultado |
+|---|---|
+| Extraer con el Explorador en una ruta con espacios, tildes, ñ y paréntesis | correcto, y descarga |
+| Usar el .NET instalado | no lo usa: todo lo que carga es suyo o de Windows |
+| Sin Visual C++, simulado con DLL rotas delante de las del sistema | gallery-dl y yt-dlp descargan: llevan las suyas |
+| Archivos fuera de su carpeta | nada en TEMP |
+| Cambiar de letra, simulado con `subst` (de X: a Y:) | el historial encuentra los archivos |
+| Abrir el `.exe` solo, como al hacerlo desde dentro del ZIP | avisa de que hay que extraerlo entero |
+| Quitar gallery-dl y yt-dlp de `bin` | avisa y se reponen desde Ajustes, con la descarga real |
+| Carpeta sin permiso de escritura | avisa y no se abre |
+| Tiempo en abrir | 1 segundo |
+
+Al abrirlo una vez como desde el Explorador y con la marca de «descargado de internet», tardó 78 s. Arrancado sin pasar
+por SmartScreen abre en 1 s, también con la marca, así que lo más probable es que esperase a ese aviso.
+
 ## Sin probar
+
+De la fase 6: un Windows limpio de verdad, Windows 10, un USB de verdad (velocidad y formato exFAT) y otros antivirus.
+
 
 De la fase 5: Instagram y X con sesión, historias y álbumes reales, grabaciones de más de medio minuto, directos
 de otras redes, el aviso al cerrar con una grabación en marcha (cerrar guardándola sí tiene prueba simulada), un
@@ -138,11 +161,10 @@ Reddit con sesión y el cuadro para elegir el archivo de cookies.
 
 
 De la fase 3: ver el aviso de cola terminada (Windows lo acepta, pero no se ha llegado a ver), el aspecto
-«Como Windows» al cambiar Windows de claro a oscuro, el cuadro «Cambiar» carpeta y un USB con otra letra.
+«Como Windows» al cambiar Windows de claro a oscuro y el cuadro «Cambiar» carpeta.
 
 De la ventana: el botón «Pegar y buscar» con el portapapeles real (se ha probado con uno simulado), «Abrir»,
 «Ver en su carpeta», el cuadro para elegir otra carpeta, un lector de pantalla de verdad y escalas de
 pantalla distintas del 125 %.
 
-Carrusel mixto real, disco lleno de verdad, un 429 real, y los motores en un
-Windows sin Visual C++.
+Carrusel mixto real, disco lleno de verdad y un 429 real.

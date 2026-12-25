@@ -18,6 +18,19 @@ public sealed class PruebasDatos : IDisposable
     // ---------- Ajustes ----------
 
     [Fact]
+    public void Dice_que_motores_faltan_en_la_carpeta_bin()
+    {
+        var sitio = new Ubicaciones(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), "datos");
+        Directory.CreateDirectory(sitio.Motores);
+        try
+        {
+            foreach (var m in new[] { "yt-dlp", "ffmpeg", "ffprobe" }) File.WriteAllText(sitio.Motor(m), "");
+            Assert.Equal(["gallery-dl.exe", "deno.exe"], sitio.Faltan());
+        }
+        finally { Directory.Delete(sitio.Motores, true); }
+    }
+
+    [Fact]
     public void Los_ajustes_se_guardan_y_uno_estropeado_no_impide_abrir()
     {
         var archivo = new ArchivoAjustes(sitio);

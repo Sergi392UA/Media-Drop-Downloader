@@ -23,14 +23,8 @@ public partial class App : Application
 
         // «--destino», «--datos» y «--firefox» (perfiles), con una carpeta, sirven para probar sin tocar las de verdad.
         string? Opcion(string n) => Array.IndexOf(e.Args, n) is >= 0 and var i && i + 1 < e.Args.Length ? Path.GetFullPath(e.Args[i + 1]) : null;
-        Ubicaciones sitio;
-        try { sitio = Ubicaciones.Buscar(); if (Opcion("--datos") is { } d) sitio = sitio with { Datos = d }; }
-        catch (FileNotFoundException)
-        {
-            Avisar("Falta la carpeta «bin» con los motores de descarga.\n\nExtrae el ZIP completo y abre Bajatodo desde la carpeta extraída.");
-            Shutdown(1);
-            return;
-        }
+        var sitio = Ubicaciones.Buscar(); // Programa ya ha comprobado que está.
+        if (Opcion("--datos") is { } d) sitio = sitio with { Datos = d };
         try { new CarpetaTemporal(sitio.Temporal).Dispose(); }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException)
         {
@@ -47,6 +41,8 @@ public partial class App : Application
         var modelo = new ModeloPrincipal(servicios, Carpetas.LeerPortapapeles);
         new VentanaPrincipal(modelo).Show();
         if (servicios.Historial.Recuperado) Avisar("El historial estaba estropeado y se ha empezado uno nuevo. El anterior se conserva en la carpeta «datos». Tus archivos no se han tocado.");
+        if (sitio.Faltan() is { Count: > 0 } faltan)
+            Avisar($"Falta en la carpeta «bin»: {string.Join(", ", faltan)}.\n\nPuede que lo haya quitado el antivirus. Mira su cuarentena, o ve a Ajustes, pulsa «Buscar actualizaciones» e instálalo de nuevo.");
         _ = modelo.Ajustes.ComprobarSiToca();
     }
 

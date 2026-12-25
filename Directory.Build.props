@@ -1,13 +1,11 @@
 <Project>
   <PropertyGroup>
-    <!-- Para compilar sin el SDK 10: dotnet build -p:MarcoNet=net9.0-windows -->
-    <MarcoNet Condition="'$(MarcoNet)' == ''">net10.0-windows</MarcoNet>
-    <TargetFramework>$(MarcoNet)</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Version>1.0.0</Version>
+    <Product>Bajatodo</Product>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- El aviso de "versión de .NET sin soporte" no debe parar la compilación provisional con el 9. -->
-    <CheckEolTargetFramework>false</CheckEolTargetFramework>
     <InvariantGlobalization>false</InvariantGlobalization>
   </PropertyGroup>
 </Project>
