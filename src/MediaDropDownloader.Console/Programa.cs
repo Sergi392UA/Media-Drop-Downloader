@@ -11,6 +11,9 @@ const string Ayuda = """
       analizar <enlace>                        enseña qué hay en el enlace
       descargar <enlace> [carpeta] [opciones]  descarga (P pausa y continúa, Ctrl+C cancela)
       probar <archivo> [carpeta]               prueba una lista de enlaces, uno por línea
+      spotify <enlace> [--solo-leer] [--desde 1] [--cuantas 20] [--guardar archivo.json]
+                                               busca las canciones en YouTube Music, sin descargarlas
+      repasar <archivo.json>                   vuelve a puntuar lo guardado, sin internet
 
     Opciones de descargar:
       --formato mp4|mkv|webm|mov|mp3|m4a|opus|flac|wav|original|jpg|png   (jpg y png: solo la imagen)
@@ -21,7 +24,9 @@ const string Ayuda = """
       --pausa 40          pausa al llegar al 40 % y continúa solo (para probar la pausa)
     """;
 
-if (args.Length < 2 || args[0] is not ("analizar" or "descargar" or "probar")) { Console.WriteLine(Ayuda); return 2; }
+if (args.Length < 2 || args[0] is not ("analizar" or "descargar" or "probar" or "spotify" or "repasar")) { Console.WriteLine(Ayuda); return 2; }
+
+if (args[0] == "repasar") return Spotify.Repasar(args[1]);
 
 using var ctrlC = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; ctrlC.Cancel(); };
@@ -31,6 +36,12 @@ try { sitio = Ubicaciones.Buscar(); }
 catch (FileNotFoundException e) { Console.WriteLine(e.Message); return 1; }
 CarpetaTemporal.LimpiarRestos(sitio.Temporal);
 var motores = new Motores(sitio);
+if (args[0] == "spotify")
+{
+    if (Redes.LeerEnlace(args[1]) is not { } lista) { Console.WriteLine("Eso no parece un enlace."); return 2; }
+    try { return await Spotify.Leer(motores, lista, args[2..], ctrlC.Token); }
+    catch (OperationCanceledException) { Console.WriteLine("\nCancelado."); return 130; }
+}
 string destino = "descargas";
 double? pausaAutomatica = null;
 Opciones opciones;

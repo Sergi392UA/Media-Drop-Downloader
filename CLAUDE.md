@@ -44,6 +44,7 @@ dotnet test tests/MediaDropDownloader.Tests                                     
 dotnet run --project src/MediaDropDownloader.Console -- analizar "<enlace>"                  # redes reales, sin sesión
 dotnet run --project src/MediaDropDownloader.Console -- descargar "<enlace>" [carpeta]
 dotnet run --project src/MediaDropDownloader.Console -- probar <lista.txt> [carpeta]
+dotnet run --project src/MediaDropDownloader.Console -- spotify "<enlace>" [--cuantas 20]     # busca las canciones, no descarga
 dotnet run --project src/MediaDropDownloader -- --destino C:\pruebas                         # la ventana, sin tocar Descargas
 dotnet run --project src/MediaDropDownloader -- --datos C:\pruebas\datos                     # con otros ajustes e historial
 dotnet run --project src/MediaDropDownloader -- --navegadores C:\pruebas\nav                 # sin mirar los de verdad
@@ -109,6 +110,17 @@ Resultados por red: `docs/compatibility.md`.
   el corte; `QuitarUltimoFotograma` quita el que queda a medias. Un directo no se pausa ni ocupa turno.
 - Rangos: `-I 1:30` en yt-dlp incluye el 30; en gallery-dl `--post-range 1:30` no: escribir `1-30`.
 - En las pruebas de ventana, no pulsar «Pegar y buscar»: lee el portapapeles de quien las ejecuta.
+
+## Spotify (1.3, en marcha: apartado 13 de la especificación)
+
+- `LectorSpotify` lee solo los títulos en `open.spotify.com/embed/...`: una petición, sin cookies y sin usar ni guardar la
+  clave que trae la página. Contesta 200 aunque la lista no exista o sea privada: el 404 va dentro, en `pageProps.status`.
+- Enseña 100 canciones como mucho y no dice cuántas hay. En las listas no da el álbum ni el año: salen de YouTube Music.
+- `BuscadorMusica` busca en el catálogo de YouTube Music y, si no queda segura, también en YouTube. `Parecido` puntúa.
+  Segura es sin ningún `Reparo`; con alguno, dudosa. Ante la duda, dudosa: es mejor preguntar que bajar otra canción.
+- El catálogo da los títulos japoneses en letra latina si no se pide `lang=ja` (`Parecido.Idioma`).
+- `spotify ... --guardar x.json` y `repasar x.json` vuelven a puntuar sin internet: usarlo al tocar `Parecido`.
+- `docs/compatibility.md` es público: sin los enlaces ni los nombres de las listas de nadie.
 
 ## Sesión
 

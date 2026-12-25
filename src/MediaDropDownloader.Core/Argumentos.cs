@@ -116,5 +116,22 @@ public sealed class Argumentos(Ubicaciones sitio)
         return r;
     }
 
+    // ---------- Buscar una canción ----------
+
+    /// <summary>Lo que hace falta para comparar, en una línea por resultado. Sin direcciones de descarga, que llevan firma.</summary>
+    const string Ficha = "%(.{id,title,channel,duration,artists,album,release_year})j";
+
+    /// <summary>El apartado «Canciones» de YouTube Music. Sin abrirlas solo da el título y el identificador.</summary>
+    /// <param name="idioma">En qué idioma se quieren los títulos: sin decirlo, los japoneses llegan escritos en letra latina.</param>
+    public IReadOnlyList<string> BuscarEnCatalogo(string que, string? idioma = null) =>
+        [.. Comunes(YtDlp), "--flat-playlist", .. idioma is null ? Array.Empty<string>() : ["--extractor-args", "youtube:lang=" + idioma], "-I", "1:4", "--print", Ficha, "--", $"https://music.youtube.com/search?q={Uri.EscapeDataString(que)}#songs"];
+
+    /// <summary>Los primeros vídeos de YouTube, con su duración y su canal.</summary>
+    public IReadOnlyList<string> BuscarEnYouTube(string que) => [.. Comunes(YtDlp), "--flat-playlist", "--print", Ficha, "--", "ytsearch6:" + que];
+
+    /// <summary>Artista, álbum, año y duración de unas canciones. No se prepara la descarga, que es lo que más tarda.</summary>
+    public IReadOnlyList<string> Detalles(IEnumerable<Uri> canciones, string? idioma = null) =>
+        [.. Comunes(YtDlp), "--skip-download", "--ignore-no-formats-error", "--extractor-args", "youtube:player_skip=js" + (idioma is null ? "" : ";lang=" + idioma), "--print", Ficha, "--", .. canciones.Select(u => u.AbsoluteUri)];
+
     static string Hora(TimeSpan t) => t.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
 }

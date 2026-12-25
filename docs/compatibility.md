@@ -176,6 +176,41 @@ Sin pasar por ese aviso abre en 1 s, también con la marca.
 
 En el historial, el detalle de cada descarga («Vídeo 240p, 0:19») se queda en el idioma que había al descargarla.
 
+## Spotify: buscar las canciones en YouTube Music (1.3, fase A)
+
+Probado el 25-12-2026 con la consola y tres listas públicas del usuario. De Spotify solo se leen los títulos; no se
+descarga nada. «Segura» es que coinciden el título, quien canta, la duración (3 segundos como mucho) y la versión.
+«Dudosa» es que falla algo y hay que confirmarla.
+
+| Lista | Canciones | Seguras | Dudosas | Sin encontrar | Tiempo |
+|---|---|---|---|---|---|
+| Larga y variada | 98 | 97 | 1 | 0 | unos 9 min, en dos tandas |
+| Openings, con muchas versiones | 58 | 50 | 8 | 0 | 5 min 22 s |
+| Bandas sonoras, piano y aceleradas | 30 | 27 | 3 | 0 | 2 min 46 s |
+| Total | 186 | 174 (94 %) | 12 (6 %) | 0 | 5,5 s por canción |
+
+- Se han revisado una a una por título, artista, disco y duración, y no se ha visto ninguna segura equivocada. No se
+  han escuchado ni descargado.
+- En 10 de las 12 dudosas la primera propuesta parece la buena (en tres, subida por un canal que no es el oficial). De
+  las otras dos, una es una versión de otro grupo y la otra no se sabe.
+- Las reglas se afinaron con estas mismas listas, así que con otras el acierto puede ser menor. Una canción de los
+  openings y otra de las bandas sonoras se repitieron con la regla ya corregida, y las demás se volvieron a puntuar.
+
+Las dos formas de buscar, con una muestra de 47 de esas canciones:
+
+| Forma | Seguras | Peticiones por canción | Tiempo de cada búsqueda |
+|---|---|---|---|
+| Solo YouTube (`ytsearch`) | 17 de 47 | 1 | 4,2 s |
+| Catálogo de YouTube Music y, si no queda segura, YouTube | 42 de 47 | 2, o 3 si hay duda | 4,1 s, más los detalles |
+
+- En YouTube salen sobre todo videoclips, con otra duración, y vídeos con la letra subidos por otra gente.
+- El catálogo da la grabación del disco, con álbum y casi siempre año, pero sin la duración: hay que pedirla aparte.
+- Con una pausa de 2 a 3 segundos entre peticiones no ha habido ningún 429. Parar al recibirlo solo se ha probado con el
+  motor simulado.
+- La página de Spotify no dice cuántas canciones tiene la lista. Con una pública de más de 100 se ha visto que corta en
+  100 y que sale el aviso. Una lista que no existe da 404; con una privada de verdad no se ha probado.
+- También se han leído un álbum y una canción sueltos.
+
 ## Sin probar
 
 De la 1.2: ningún hablante nativo ha leído las traducciones; un Windows instalado en otro idioma; cambiar de idioma con

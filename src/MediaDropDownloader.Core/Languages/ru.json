@@ -438,5 +438,11 @@
  "Cargar más": "Показать больше",
  "Minimizar": "Свернуть",
  "Secciones": "Разделы",
- "Ver los motores en Ajustes": "Посмотреть движки в разделе «Параметры»"
+ "Ver los motores en Ajustes": "Посмотреть движки в разделе «Параметры»",
+ "Spotify no enseña ese enlace: no existe o es privado.": "Spotify не показывает эту ссылку: её не существует или доступ к ней закрыт.",
+ "Si la lista es tuya, ábrela en Spotify, pulsa los tres puntos y hazla pública. Después, pulsa «Reintentar».": "Если это ваш плейлист, откройте его в Spotify, нажмите на три точки и сделайте его открытым. Затем нажмите «Повторить».",
+ "{0} ha cambiado su página y ya no se puede leer.": "{0}: страница изменилась, и прочитать её больше не удаётся.",
+ "Hará falta una versión nueva de la aplicación. No depende de tu lista ni de tu cuenta.": "Понадобится новая версия приложения. Это не зависит от вашего плейлиста или аккаунта.",
+ "De Spotify solo se leen listas, álbumes y canciones.": "Из Spotify можно прочитать только плейлисты, альбомы и песни.",
+ "Abre una de ellas en Spotify, elige Compartir y copia su enlace.": "Откройте нужное в Spotify, выберите «Поделиться» и скопируйте ссылку."
 }

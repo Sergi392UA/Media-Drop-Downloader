@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Elegir el fragmento viéndolo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#1F182C}
+a{color:#E2DCEF}a:hover{color:#FFFFFF}
+button,input,select{font:inherit}button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #F5ADF9;outline-offset:2px}
+.tir{position:absolute;left:-11px;top:8px;width:calc(100% + 22px);height:64px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none}
+.tir::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;cursor:ew-resize;width:22px;height:64px;border-radius:8px;background:linear-gradient(90deg,transparent 9px,#230F25 9px,#230F25 13px,transparent 13px) center/100% 24px no-repeat,#F5ADF9}
+.tir::-moz-range-thumb{pointer-events:auto;cursor:ew-resize;width:22px;height:64px;border:0;border-radius:8px;background:#F5ADF9}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: linear-gradient(135deg, #141E45, #2F1B43, #441A34); color: #F1EEF9; font-family: 'Instrument Sans', 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.4; display: flex; flex-direction: column">
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 14px; font-size: 13px; color: #BEB4D1">
+<span style="display: flex; align-items: center; gap: 9px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256"><rect x="8" y="8" width="240" height="240" rx="56" fill="#3F8BE4"/><g transform="rotate(14 128 128)"><path d="M52 116l58 52M204 116l-58 52M88 116l28 50M168 116l-28 50" stroke="#fff" stroke-width="7" fill="none"/><path d="M48 116a80 72 0 0 1 160 0q-20-16-40 0-20-16-40 0-20-16-40 0-20-16-40 0z" fill="#fff"/><path d="M88 116a40 72 0 0 1 80 0q-20-16-40 0-20-16-40 0z" fill="#FF7A59"/><rect x="90" y="154" width="76" height="66" rx="16" fill="#12307A"/></g></svg>Media Drop Downloader</span>
+<span aria-hidden="true" style="display: flex; gap: 26px"><svg width="12" height="12" viewBox="0 0 12 12" stroke="#BEB4D1" fill="none"><path d="M1 6h10"/></svg><svg width="12" height="12" viewBox="0 0 12 12" stroke="#BEB4D1" fill="none"><rect x="1.5" y="1.5" width="9" height="9"/></svg><svg width="12" height="12" viewBox="0 0 12 12" stroke="#BEB4D1" fill="none"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></span>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 20px; padding: 8px 24px 24px 12px">
+<nav aria-label="Secciones" style="flex: 1 0 172px; display: flex; flex-direction: column; gap: 4px">
+<a href="Cola13.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; background: #442C67; color: #FFFFFF; font-weight: 600; text-decoration: none">Descargar</a>
+<a href="Colecciones.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; text-decoration: none">Historial</a>
+<a href="Version.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; text-decoration: none">Ajustes</a>
+<div style="margin-top: auto; padding: 8px 14px; font-size: 13px; color: #BEB4D1">Motores al día<br>Comprobado hoy, 15:53</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; justify-content: space-between"><div><h1 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em">Elegir el fragmento</h1><span style="color: #CBC3DC">Amanecer en el refugio, de Rutas de Iker. Dura 14:32</span></div><a href="Cola13.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; color: #E1B9F3; font-weight: 600; font-size: 14px; text-decoration: none">Descargar el vídeo entero</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<div style="flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="position: relative; border-radius: 16px; overflow: hidden">
+<svg role="img" aria-label="Vista previa del vídeo: un amanecer en la montaña" viewBox="0 0 640 330" style="display: block; width: 100%; background: {{cielo}}"><circle cx="{{sx}}" cy="{{sy}}" r="34" fill="#FFF3D6"/><path d="M0 330V214l130-96 92 66 104-128 156 150 60-44 98 70v98z" fill="#4C5F82"/><path d="M326 56l58 56-34-6-24 22-24-20-22 12z" fill="#FFFFFF"/><path d="M0 330v-62l170-50 210 62 260-46v96z" fill="#263253"/></svg>
+<span style="position: absolute; left: 14px; bottom: 12px; padding: 4px 10px; border-radius: 9px; background: #171122D9; color: #FFFFFF; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px">{{tPos}}</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<button type="button" onClick="{{tocar}}" aria-label="{{tocaTxt}}" style="width: 48px; height: 48px; border: 0; border-radius: 24px; background: linear-gradient(135deg, #F3A2F8, #BAA3FE); color: #230F25; display: flex; align-items: center; justify-content: center"><sc-if value="{{suena}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M5 3h4v14H5zM11 3h4v14h-4z"/></svg></sc-if><sc-if value="{{parado}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path d="M6 3l11 7-11 7z"/></svg></sc-if></button>
+<button type="button" onClick="{{ini}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #6A5D82; border-radius: 12px; background: transparent; color: #F1EEF9; font-weight: 600; ">El inicio es aquí</button><button type="button" onClick="{{fin}}" style="min-height: 44px; padding: 0 16px; border: 1px solid #6A5D82; border-radius: 12px; background: transparent; color: #F1EEF9; font-weight: 600; ">El final es aquí</button>
+<span style="margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums">Fragmento de {{dura}}</span>
+</div>
+<div style="position: relative; height: 92px; padding-top: 12px">
+<div aria-hidden="true" style="display: flex; border-radius: 10px; overflow: hidden"><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#29325F"/><circle cx="8" cy="40.0" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#161C3C"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#4B4A82"/><circle cx="12" cy="37.6" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#22284F"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#8A6A93"/><circle cx="16" cy="35.2" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#33365F"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#D08C86"/><circle cx="20" cy="32.8" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#4A4569"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#F0B083"/><circle cx="24" cy="30.4" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#56597A"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#C9D3DC"/><circle cx="28" cy="28.0" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#4F6C86"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#A9CBE0"/><circle cx="32" cy="25.6" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#486A82"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#A9CBE0"/><circle cx="36" cy="24" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#486A82"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#B9CFDD"/><circle cx="40" cy="27" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#4C6B83"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#E3B995"/><circle cx="44" cy="30" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#54607F"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#B07A86"/><circle cx="48" cy="33" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#3E3F66"/></svg><svg viewBox="0 0 60 56" preserveAspectRatio="xMidYMid slice" style="flex: 1; min-width: 0; height: 56px; display: block"><rect width="60" height="56" fill="#4B4A82"/><circle cx="52" cy="36" r="6" fill="#FFF3D6"/><path d="M0 56V40l16-14 11 9 12-17 21 22v16z" fill="#22284F"/></svg></div>
+<div aria-hidden="true" style="position: absolute; top: 12px; left: 0; height: 56px; width: {{pa}}; background: #1F182CD0; border-radius: 10px 0 0 10px"></div>
+<div aria-hidden="true" style="position: absolute; top: 12px; right: 0; height: 56px; width: {{pbr}}; background: #1F182CD0; border-radius: 0 10px 10px 0"></div>
+<div aria-hidden="true" style="position: absolute; top: 8px; left: {{pa}}; width: {{pw}}; height: 64px; box-sizing: border-box; border: 4px solid #F5ADF9; border-radius: 10px"></div>
+<div aria-hidden="true" style="position: absolute; top: 2px; left: {{pp}}; width: 3px; height: 76px; background: #FFFFFF; border-radius: 2px"></div>
+<input class="tir" type="range" min="0" max="872" value="{{a}}" onChange="{{ca}}" aria-label="Inicio del fragmento">
+<input class="tir" type="range" min="0" max="872" value="{{b}}" onChange="{{cb}}" aria-label="Final del fragmento">
+<span style="position: absolute; left: 0; bottom: 0; font-size: 13px; color: #BEB4D1">0:00</span><span style="position: absolute; right: 0; bottom: 0; font-size: 13px; color: #BEB4D1">14:32</span>
+</div>
+</div>
+<aside aria-label="Qué se guarda" style="flex: 1 1 280px; min-width: 0; background: #2B2339C7; border-radius: 18px; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: #CBC3DC">Desde<input type="text" value="{{ta}}" onChange="{{ea}}" style="height: 44px; box-sizing: border-box; width: 100%; border-radius: 10px; border: 1px solid #6A5D82; background: #171122; color: #F1EEF9; padding: 0 12px; font-size: 15px; font-variant-numeric: tabular-nums"></label>
+<label style="display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: #CBC3DC">Hasta<input type="text" value="{{tb}}" onChange="{{eb}}" style="height: 44px; box-sizing: border-box; width: 100%; border-radius: 10px; border: 1px solid #6A5D82; background: #171122; color: #F1EEF9; padding: 0 12px; font-size: 15px; font-variant-numeric: tabular-nums"></label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: #CBC3DC">Calidad<select style="height: 44px; border-radius: 10px; border: 1px solid #6A5D82; background: #1F182C; color: #F1EEF9; padding: 0 12px; font-size: 15px; width: 100%"><option>1080p</option><option>720p</option><option>480p</option></select></label>
+<label style="display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: #CBC3DC">Formato<select style="height: 44px; border-radius: 10px; border: 1px solid #6A5D82; background: #1F182C; color: #F1EEF9; padding: 0 12px; font-size: 15px; width: 100%"><option>MP4, el más compatible</option><option>MKV</option><option>Solo el audio, en MP3</option></select></label>
+<span style="font-size: 13px; color: #BEB4D1">La vista previa es una copia pequeña. Lo que descargas sale del original, con la calidad que elijas.</span>
+<button type="button"  style="min-height: 46px; padding: 0 24px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #F3A2F8, #BAA3FE); color: #230F25; font-weight: 700; width: 100%">Descargar fragmento</button>
+<button type="button"  style="min-height: 44px; padding: 0 16px; border: 1px solid #6A5D82; border-radius: 12px; background: transparent; color: #F1EEF9; font-weight: 600; ">Añadir otro fragmento</button>
+</aside>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { a: 195, b: 318, p: 240, on: false }; }
+componentWillUnmount() { clearInterval(this.r); }
+renderVals() {
+const s = this.state, T = 872, m = x => Math.floor(x / 60) + ':' + String(Math.round(x) % 60).padStart(2, '0'), pc = x => (x / T * 100) + '%';
+const lee = t => { const q = t.split(':').map(Number); return q.some(isNaN) || q.length < 2 ? null : q.reduce((x, y) => x * 60 + y, 0); };
+const pa = v => this.setState(z => ({ a: Math.max(0, Math.min(v, z.b - 1)), p: Math.max(0, Math.min(v, z.b - 1)), ta: null }));
+const pb = v => this.setState(z => ({ b: Math.min(T, Math.max(v, z.a + 1)), p: Math.min(T, Math.max(v, z.a + 1)), tb: null }));
+const para = () => { clearInterval(this.r); this.setState({ on: false }); };
+const cie = ['#29325F', '#8A6A93', '#F0B083', '#A9CBE0', '#A9CBE0', '#E3B995', '#4B4A82'];
+return {
+a: s.a, b: s.b, pa: pc(s.a), pbr: pc(T - s.b), pw: pc(s.b - s.a), pp: pc(s.p), dura: m(s.b - s.a), tPos: m(s.p),
+cielo: cie[Math.min(6, Math.floor(s.p / T * 7))], sx: 60 + s.p / T * 520, sy: 220 - Math.sin(s.p / T * Math.PI) * 170,
+ca: e => pa(+e.target.value), cb: e => pb(+e.target.value), ini: () => pa(s.p), fin: () => pb(s.p),
+ta: s.ta ?? m(s.a), tb: s.tb ?? m(s.b),
+ea: e => { const v = lee(e.target.value); this.setState({ ta: e.target.value }); if (v !== null && v < s.b && /:\d\d$/.test(e.target.value)) pa(v); },
+eb: e => { const v = lee(e.target.value); this.setState({ tb: e.target.value }); if (v !== null && v > s.a && /:\d\d$/.test(e.target.value)) pb(v); },
+suena: s.on, parado: !s.on, tocaTxt: s.on ? 'Pausar' : 'Reproducir el fragmento',
+tocar: () => { if (s.on) return para(); this.setState(z => ({ on: true, p: z.p >= z.b || z.p < z.a ? z.a : z.p })); this.r = setInterval(() => { if (this.state.p >= this.state.b) para(); else this.setState(z => ({ p: z.p + 1 })); }, 250); }
+};
+}
+}
+</script>
+</body>
+</html>

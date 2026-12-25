@@ -438,5 +438,11 @@
  "Cargar más": "और लोड करें",
  "Minimizar": "छोटा करें",
  "Secciones": "सेक्शन",
- "Ver los motores en Ajustes": "सेटिंग्स में इंजन देखें"
+ "Ver los motores en Ajustes": "सेटिंग्स में इंजन देखें",
+ "Spotify no enseña ese enlace: no existe o es privado.": "Spotify यह लिंक नहीं दिखाता: यह मौजूद नहीं है या निजी है।",
+ "Si la lista es tuya, ábrela en Spotify, pulsa los tres puntos y hazla pública. Después, pulsa «Reintentar».": "अगर प्लेलिस्ट आपकी है, तो उसे Spotify में खोलें, तीन बिंदु दबाएँ और उसे सार्वजनिक करें। फिर «फिर कोशिश करें» दबाएँ।",
+ "{0} ha cambiado su página y ya no se puede leer.": "{0} ने अपना पेज बदल दिया है और अब उसे पढ़ा नहीं जा सकता।",
+ "Hará falta una versión nueva de la aplicación. No depende de tu lista ni de tu cuenta.": "ऐप के नए संस्करण की ज़रूरत होगी। इसका आपकी प्लेलिस्ट या खाते से कोई संबंध नहीं है।",
+ "De Spotify solo se leen listas, álbumes y canciones.": "Spotify से केवल प्लेलिस्ट, एल्बम और गाने पढ़े जा सकते हैं।",
+ "Abre una de ellas en Spotify, elige Compartir y copia su enlace.": "इनमें से कोई एक Spotify में खोलें, शेयर चुनें और उसका लिंक कॉपी करें।"
 }

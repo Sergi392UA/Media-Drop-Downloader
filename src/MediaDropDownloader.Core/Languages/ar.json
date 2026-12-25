@@ -438,5 +438,11 @@
  "Cargar más": "تحميل المزيد",
  "Minimizar": "تصغير",
  "Secciones": "الأقسام",
- "Ver los motores en Ajustes": "عرض المحركات في الإعدادات"
+ "Ver los motores en Ajustes": "عرض المحركات في الإعدادات",
+ "Spotify no enseña ese enlace: no existe o es privado.": "لا يعرض Spotify هذا الرابط: إما أنه غير موجود أو أنه خاص.",
+ "Si la lista es tuya, ábrela en Spotify, pulsa los tres puntos y hazla pública. Después, pulsa «Reintentar».": "إذا كانت القائمة لك، فافتحها في Spotify واضغط على النقاط الثلاث واجعلها عامة، ثم اضغط «إعادة المحاولة».",
+ "{0} ha cambiado su página y ya no se puede leer.": "غيّر {0} صفحته ولم يعد من الممكن قراءتها.",
+ "Hará falta una versión nueva de la aplicación. No depende de tu lista ni de tu cuenta.": "ستحتاج إلى إصدار جديد من التطبيق. لا علاقة لذلك بقائمتك ولا بحسابك.",
+ "De Spotify solo se leen listas, álbumes y canciones.": "لا يمكن أن تُقرأ من Spotify إلا القوائم والألبومات والأغاني.",
+ "Abre una de ellas en Spotify, elige Compartir y copia su enlace.": "افتح واحدة منها في Spotify واختر المشاركة وانسخ رابطها."
 }

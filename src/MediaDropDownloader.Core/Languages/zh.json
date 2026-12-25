@@ -438,5 +438,11 @@
  "Cargar más": "加载更多",
  "Minimizar": "最小化",
  "Secciones": "版块",
- "Ver los motores en Ajustes": "在“设置”中查看引擎"
+ "Ver los motores en Ajustes": "在“设置”中查看引擎",
+ "Spotify no enseña ese enlace: no existe o es privado.": "Spotify 不显示该链接：它不存在或为私密内容。",
+ "Si la lista es tuya, ábrela en Spotify, pulsa los tres puntos y hazla pública. Después, pulsa «Reintentar».": "如果歌单是你的，请在 Spotify 中打开它，点击三个点并将其设为公开，然后点击“重试”。",
+ "{0} ha cambiado su página y ya no se puede leer.": "{0} 更改了页面，已无法读取。",
+ "Hará falta una versión nueva de la aplicación. No depende de tu lista ni de tu cuenta.": "需要新版本的应用。这与你的歌单或账号无关。",
+ "De Spotify solo se leen listas, álbumes y canciones.": "只能读取 Spotify 的歌单、专辑和歌曲。",
+ "Abre una de ellas en Spotify, elige Compartir y copia su enlace.": "在 Spotify 中打开其中一个，选择“分享”并复制链接。"
 }

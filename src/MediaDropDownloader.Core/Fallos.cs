@@ -5,7 +5,7 @@ namespace MediaDropDownloader.Core;
 public enum Fallo
 {
     Ninguno, RequiereSesion, Privado, Eliminado, LimiteEdad, BloqueoPais, DemasiadasPeticiones, Robot,
-    SinEspacio, SinConexion, Drm, FormatoNoDisponible, NoCompatible, SinContenido, TiempoAgotado, SinPermiso, EsLista, FaltaMotor, CookiesIlegibles, SinEmitir, Desconocido
+    SinEspacio, SinConexion, Drm, FormatoNoDisponible, NoCompatible, SinContenido, TiempoAgotado, SinPermiso, EsLista, FaltaMotor, CookiesIlegibles, SinEmitir, PaginaCambiada, Desconocido
 }
 
 /// <summary>Lo que puede hacer el botón que acompaña al error.</summary>
@@ -127,6 +127,8 @@ public static partial class Fallos
             Tr("Extrae el ZIP completo y comprueba que el antivirus no haya apartado nada de la carpeta «bin»."), Remedio.ActualizarMotores),
         Fallo.CookiesIlegibles => new(Tr("No se han podido leer las cookies."),
             Tr("Cierra el navegador del todo y reintenta. Si usas un archivo de cookies, comprueba en Ajustes que siga en su sitio."), Remedio.Reintentar),
+        Fallo.PaginaCambiada => new(Tr("{0} ha cambiado su página y ya no se puede leer.", red),
+            Tr("Hará falta una versión nueva de la aplicación. No depende de tu lista ni de tu cuenta."), Remedio.Ninguno),
         _ => new(Tr("Ha fallado por un motivo que la aplicación no reconoce."),
             Tr("Actualiza los motores de descarga y reintenta. Si sigue igual, copia el detalle técnico."), Remedio.ActualizarMotores)
     };

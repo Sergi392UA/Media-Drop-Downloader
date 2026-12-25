@@ -438,5 +438,11 @@
  "Cargar más": "Load more",
  "Minimizar": "Minimize",
  "Secciones": "Sections",
- "Ver los motores en Ajustes": "See the engines in Settings"
+ "Ver los motores en Ajustes": "See the engines in Settings",
+ "Spotify no enseña ese enlace: no existe o es privado.": "Spotify doesn't show that link: it doesn't exist or is private.",
+ "Si la lista es tuya, ábrela en Spotify, pulsa los tres puntos y hazla pública. Después, pulsa «Reintentar».": "If the playlist is yours, open it in Spotify, press the three dots and make it public. Then press “Try again”.",
+ "{0} ha cambiado su página y ya no se puede leer.": "{0} has changed its page and it can no longer be read.",
+ "Hará falta una versión nueva de la aplicación. No depende de tu lista ni de tu cuenta.": "A new version of the app will be needed. It has nothing to do with your playlist or your account.",
+ "De Spotify solo se leen listas, álbumes y canciones.": "Only playlists, albums and songs can be read from Spotify.",
+ "Abre una de ellas en Spotify, elige Compartir y copia su enlace.": "Open one of them in Spotify, choose Share and copy its link."
 }

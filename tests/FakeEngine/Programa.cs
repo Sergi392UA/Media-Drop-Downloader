@@ -24,6 +24,7 @@ if (yo is "yt-dlp" or "gallery-dl")
     // Se queda con la copia de las cookies de Firefox, para que la prueba vea qué ha recibido.
     if (Array.IndexOf(args, "--cookies-from-browser") is >= 0 and var n)
         File.Copy(Path.Combine(args[n + 1][(args[n + 1].IndexOf(':') + 1)..].Replace("::all", ""), args[n + 1].StartsWith("chrome") ? "Cookies" : "cookies.sqlite"), Path.Combine(AppContext.BaseDirectory, "recibida.sqlite"), true);
+    if (args[^1].Contains("youtube.com/") || args[^1].StartsWith("ytsearch")) return Musica(Uri.UnescapeDataString(args[^1]));
     string caso = new Uri(args[^1]).AbsolutePath.Trim('/').Split('/')[0];
     return yo == "yt-dlp" ? YtDlp(caso) : GalleryDl(caso);
 }
@@ -43,6 +44,21 @@ switch (args[0])
         return 0;
     default:
         return Error("orden desconocida");
+}
+
+// Buscar canciones: el catálogo da título e identificador, y la duración sale al pedir los detalles.
+int Musica(string que)
+{
+    void Linea(string id, string titulo, string canal, int? segundos, string? artista = null, string? album = null) => Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+        { ["id"] = id, ["title"] = titulo, ["channel"] = canal, ["duration"] = segundos, ["artists"] = artista is null ? null : new[] { artista }, ["album"] = album, ["release_year"] = album is null ? null : 2003 }));
+    if (que.Contains("Demasiadas")) return Error("HTTP Error 429: Too Many Requests");
+    if (que.Contains("Retirada") && que.Contains("music.")) return Error("[youtube] aaa: Video unavailable");
+    if (que.Contains("watch?v=buena")) Linea("buena", "Canción", "Autora", 200, "Autora", "Disco");
+    else if (que.Contains("watch?v=otra")) Linea("otra", "Otra cosa", "Nadie", 90, "Nadie");
+    else if (que.StartsWith("ytsearch")) { if (!que.Contains("Inexistente")) Linea("video", que.Contains("Retirada") ? "Autora - Retirada" : "Autora - Rara", "Autora", 201); }
+    else if (que.Contains("Canción")) { Linea("otra", "Otra cosa", "", null); Linea("buena", "Canción", "", null); }
+    else Linea("otra", "Otra cosa", "", null);
+    return 0;
 }
 
 int Error(string texto) { Console.Error.WriteLine("ERROR: " + texto); return 1; }

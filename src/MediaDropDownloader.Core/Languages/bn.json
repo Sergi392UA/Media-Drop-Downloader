@@ -438,5 +438,11 @@
  "Cargar más": "আরও লোড করুন",
  "Minimizar": "ছোট করুন",
  "Secciones": "বিভাগ",
- "Ver los motores en Ajustes": "সেটিংসে ইঞ্জিনগুলো দেখুন"
+ "Ver los motores en Ajustes": "সেটিংসে ইঞ্জিনগুলো দেখুন",
+ "Spotify no enseña ese enlace: no existe o es privado.": "Spotify এই লিঙ্কটি দেখাচ্ছে না: এটি নেই বা ব্যক্তিগত।",
+ "Si la lista es tuya, ábrela en Spotify, pulsa los tres puntos y hazla pública. Después, pulsa «Reintentar».": "প্লেলিস্টটি আপনার হলে Spotify-এ খুলুন, তিনটি বিন্দুতে চাপুন এবং সেটি সর্বজনীন করুন। তারপর «আবার চেষ্টা করুন» চাপুন।",
+ "{0} ha cambiado su página y ya no se puede leer.": "{0} তার পাতা বদলেছে, তাই সেটি আর পড়া যাচ্ছে না।",
+ "Hará falta una versión nueva de la aplicación. No depende de tu lista ni de tu cuenta.": "অ্যাপের একটি নতুন সংস্করণ লাগবে। এটি আপনার প্লেলিস্ট বা অ্যাকাউন্টের কারণে নয়।",
+ "De Spotify solo se leen listas, álbumes y canciones.": "Spotify থেকে শুধু প্লেলিস্ট, অ্যালবাম আর গান পড়া যায়।",
+ "Abre una de ellas en Spotify, elige Compartir y copia su enlace.": "এগুলোর একটি Spotify-এ খুলুন, শেয়ার বেছে নিন এবং লিঙ্কটি কপি করুন।"
 }

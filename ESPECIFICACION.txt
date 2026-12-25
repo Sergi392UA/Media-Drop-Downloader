@@ -95,6 +95,9 @@ Privacidad, obligatorio:
     copiar cookies.sqlite para leerlo con Firefox abierto, borrar la copia.
   - Sin telemetría. La app solo se conecta a la red del enlace y a los sitios
     oficiales de los motores.
+    Cambio pedido el 25-12-2026 (versión 1.3): también lee open.spotify.com y
+    busca en YouTube Music cuando se pega un enlace de Spotify, y mira una vez al
+    día en GitHub si hay una versión nueva de la app. Esto último se puede apagar.
 
 
 5. FORMATOS Y OPCIONES
@@ -142,6 +145,7 @@ hace falta abrirlos en un navegador). Los contenidos de ejemplo son inventados.
   a descargarlo. Quitar del historial NO borra el archivo.
   Pedido el 25-12-2026: borrar los archivos (a la Papelera, preguntando antes),
   colecciones, elegir varias a la vez y menú del botón derecho.
+  Versión 1.3: las colecciones pasan a ser el centro (apartado 13, fase B).
 
 6.4 Ajustes
   Sesión de Firefox y estado por red, archivo de cookies, versiones de los
@@ -220,7 +224,10 @@ Todas costaron un fallo real o se detectaron probando. No repetirlas.
 
 10. LÍMITES
 ------------------------------------------------------------
-- Sin saltarse DRM (Netflix, Spotify y similares quedan fuera).
+- Sin saltarse DRM (Netflix y similares quedan fuera).
+- De Spotify solo se leen los títulos, artistas y duraciones de la página pública
+  para incrustar. No se descarga nada suyo, tampoco los avances de 30 segundos:
+  el audio se busca en YouTube Music (versión 1.3).
 - Sin resolver CAPTCHA, rotar IP ni esquivar bloqueos.
 - Sin acceso a contenido privado que la cuenta del usuario no pueda ver.
 - LEEME.txt recuerda que hay que tener permiso para guardar el contenido y que
@@ -260,3 +267,185 @@ lanzan aparte, porque fallan cuando cambia la red y no por culpa del código.
   cerrar. Valorar enviar Ctrl+C o reparar el resultado con FFmpeg.
 - Tamaño final: solo yt-dlp, FFmpeg y Deno ya comprimen a unos 100 MB.
 - Windows avisará al abrir la app porque no está firmada.
+
+
+13. VERSIÓN 1.3
+------------------------------------------------------------
+[ACORDADO] Encargo del usuario del 25-12-2026, con sus palabras: colecciones como
+centro del historial, listas de Spotify por enlace, recuperar la cola, elegir el
+fragmento viéndolo y actualizar la app sin perder datos. Se trabaja por fases y se
+espera el visto bueno al acabar cada una.
+
+13.1 DISEÑO
+Los prototipos aprobados están en design/1.3/. Mira las imágenes PNG y usa los .dc.html
+para medidas y textos (se leen como texto; no hace falta abrirlos).
+  1a y 1b  Historial, por colecciones y por día    Colecciones.dc.html
+  2        Colección abierta y etiquetas           Coleccion.dc.html
+  3        Lista de Spotify                        Spotify.dc.html
+  4        Elegir el fragmento                     Fragmento.dc.html
+  5        Recuperar la cola                       Cola13.dc.html
+  6a a 6c  Actualizar la app                       Version.dc.html
+- Están dibujados con el tema Galaxia. No copies sus colores: usa las claves de Themes/ con
+  DynamicResource, para que funcionen los siete temas en claro y en oscuro.
+- Los títulos, nombres, cifras y dibujos son inventados.
+- La pantalla 6 enseña solo lo nuevo. El resto de Ajustes se queda como está.
+- Faltan por dibujar, con el mismo estilo: colección vacía, colección que no es de música,
+  Spotify buscando, lista privada, límite de 100 canciones y fallo al actualizar.
+- Si algo del diseño no encaja con cómo funciona la app, dímelo antes de cambiarlo.
+
+
+13.2 FASE A. Prueba de Spotify, sin interfaz (consola)
+1. A partir del enlace de una lista, un álbum o una canción, leer la página pública
+   open.spotify.com/embed/..., con el mismo enfoque que LectorReddit.cs.
+   - Una sola lectura, cuando yo la pido. Sin cookies, sin sesión, sin hacerse pasar
+     por un navegador y sin usar los tokens que traiga la página.
+   - No se descarga nada de Spotify, tampoco los avances de 30 segundos.
+   - Da como mucho 100 canciones. Si llegan 100 justas, avisar de que puede haber más
+     y sugerir dividir la lista.
+   - Si es privada, explicar cómo hacerla pública. Si la página cambia, decirlo con
+     claridad, sin probar otras vías.
+2. Buscar cada canción en YouTube Music con yt-dlp.
+   - Comparar https://music.youtube.com/search?q=...#songs con ytsearch5:. En el
+     código de yt-dlp 2026.12.12, la primera solo da título e identificador en modo
+     rápido, sin artista ni duración. Medir aciertos, tiempo y peticiones.
+   - Puntuar por título, artista y duración. Preferir el audio oficial (canales
+     «- Topic»). Penalizar directo, remix, versión, karaoke, instrumental y acelerada,
+     salvo que el título original ya lo diga.
+   - Respetar FrenoRedes: pausas entre búsquedas y parar con un 429.
+3. Probar con 3 listas públicas que te daré y anotar en docs/compatibility.md cuántas
+   acierta, cuántas falla y cuánto tarda.
+
+
+13.3 FASE B. Colecciones: la base de todo lo demás
+Hoy una colección es solo un nombre y un grupo de descargas. Se amplía, no se crea
+otro sistema aparte:
+- Tipo: hecha por mí, lista, álbum o perfil. Además: enlace de origen, carátula, total
+  de elementos y posición de cada uno.
+- Al descargar varios elementos de una lista, un álbum o un perfil (también de Instagram o
+  TikTok) se crea su colección sola. Si ya existe una del mismo enlace, se añade a ella y solo se baja lo nuevo.
+- Se reconoce por su enlace, no por el nombre: dos listas distintas pueden llamarse
+  igual. Ahora el nombre es único en la base de datos; propón cómo resolverlo.
+- Una descarga puede estar en varias colecciones, como ahora.
+- Los archivos de una lista van a su carpeta. Si es música, se numeran:
+  «01 - Artista - Título». Crear .m3u8 con rutas relativas es opcional.
+- Añadir {álbum}, {pista}, {lista} y {posición} a Plantilla.
+- Cambiar el nombre de una colección o deshacerla no mueve ni borra archivos.
+- Si falla un elemento, los demás siguen. La colección recuerda lo que falta y permite
+  reintentar solo eso.
+- El historial de la 1.2 se abre sin perder nada. Los cambios en la base solo añaden, para
+  que la versión anterior pueda seguir leyéndola. Pruébalo con una copia.
+
+Pantallas:
+- Historial con dos vistas: Colecciones y Por día. La primera vez se abre por colecciones;
+  después, por la última que se usó. Los filtros funcionan en las dos.
+- Colecciones: tarjetas con portada (la carátula, o un mosaico de 4 miniaturas), origen,
+  cuántos elementos y si falta algo. Filtros por música, vídeos y fotos. Debajo, «Sin
+  colección» con lo suelto.
+- Por día: lo que se bajó junto ocupa una sola tarjeta con aspecto de pila.
+- Buscar encuentra descargas y colecciones.
+- Colección abierta: si es música, tabla con número, canción, álbum y duración; si no, la
+  galería de siempre. Botones: escuchar en orden, buscar lo nuevo y ver en su carpeta.
+- Se conserva todo lo que ya se puede hacer hoy: elegir varias, menú del botón derecho,
+  añadir y sacar, copiar, borrar a la Papelera.
+
+
+13.4 FASE C. Pantalla de Spotify
+- Pegar el enlace enseña cada canción con lo encontrado: segura, dudosa o no encontrada.
+  Se empieza por las que hay que revisar.
+- Las dudosas no se descargan hasta que las confirme. Poder escuchar en el navegador,
+  elegir otra o pegar un enlace a mano.
+- Dejar claro que el audio viene de YouTube Music y enlazar la lista original. No usar el
+  logotipo de Spotify ni dar a entender relación con ellos.
+
+
+13.5 FASE D. Etiquetas
+- Editar título, artista, álbum, año, pista y carátula de una canción, y de toda la
+  colección a la vez: artista del álbum, género y carátula. Lo vacío no se toca. El panel
+  está siempre visible junto a la tabla; en ventanas estrechas pasa debajo.
+- No volver a codificar el audio. Escribir en otro archivo y cambiarlo al final, para no
+  estropear el original si algo falla. Avisar si el archivo está abierto.
+- «Igualar el volumen»: DESCARTADO el 25-12-2026. El usuario dejó la decisión a criterio
+  técnico: en M4A y OPUS obligaría a recomprimir, y muchos reproductores ya lo hacen.
+
+
+13.6 FASE E. Recuperar la cola
+- Guardar en data/ lo pendiente: enlace, opciones, destino, colección y posición. Nunca
+  cookies, sesiones ni direcciones firmadas.
+- Al abrir, enseñar lo que quedó y preguntar: continuar, dejar en pausa o descartar. Debe
+  sobrevivir a un cierre brusco y no dejar carpetas temporales.
+- Decidir si un archivo a medias continúa o empieza de nuevo, y explicarme el motivo. Los
+  directos no se recuperan.
+- En la cola, una lista ocupa una sola tarjeta que se puede desplegar.
+
+
+13.7 FASE F. Elegir el fragmento viéndolo
+- Reproductor con línea de tiempo y dos tiradores, manejable con teclado. Botones «El
+  inicio es aquí» y «El final es aquí». Mantener las casillas de tiempo.
+- Comprobar primero qué formatos reproduce WPF en un Windows limpio. Mi idea es bajar una
+  copia pequeña en H.264 a data/tmp y borrarla al terminar.
+- Si no se puede previsualizar, siguen funcionando las casillas como ahora.
+
+
+13.8 FASE G. Actualizar la app sin perder datos
+- Una vez al día, mirar la última versión en GitHub. Avisar abajo a la izquierda y en
+  Ajustes. No instalar nada sin preguntar. Se puede apagar.
+- «Actualizar ahora»: descarga, comprueba el SHA-256, guarda una copia y cambia los
+  archivos, y vuelve a abrir la app.
+- publish.ps1 crea dos ZIP con su .sha256: el completo y otro solo con la app, sin motores,
+  que es el que usa esta función.
+- Solo se cambian los archivos del programa. Nunca se tocan data/, downloads/ ni bin/, ni
+  archivos que la app no reconozca.
+- Antes de cambiar nada: copia de history.db y settings.json, y guardar el programa
+  anterior para poder volver a él.
+- Si la versión nueva no arranca, volver sola a la anterior. Probar cortes a mitad de cada
+  paso: la app tiene que seguir abriéndose siempre.
+- No empezar con descargas en marcha: esperar o ponerlas en pausa.
+- «Traer mis datos»: elegir la carpeta de otra versión y copiar su historial, colecciones y
+  ajustes, sin cambiar la antigua. Lo necesitan los que vengan de la 1.2.
+- Dime qué riesgos de seguridad ves en que la app se actualice sola y cómo reducirlos.
+
+
+13.9 SIEMPRE
+- Las lecciones del apartado 8 y la privacidad del 4 siguen mandando.
+- El DRM no se toca. Actualizar el apartado 10 para explicar que de Spotify solo se leen
+  los títulos.
+- Textos nuevos en los diez idiomas, con las pruebas de idiomas, teclado y contraste en
+  verde. Pruebas nuevas sin red, con páginas de ejemplo guardadas.
+- Actualizar los dos README, los textos de portable/ y lo que se dice de privacidad: la app
+  ahora consulta open.spotify.com y mira si hay versiones nuevas en GitHub.
+- No publicar nada en GitHub hasta que yo te lo diga.
+
+13.10 Cómo resolver lo que el encargo deja abierto
+[ACORDADO] El usuario lo aprobó el 25-12-2026, con el plan.
+
+Base de datos
+- El nombre visible puede repetirse. La columna «busca», que es única, lleva un
+  añadido invisible en las repetidas; el enlace de origen, en una columna nueva con
+  su propio índice único, es lo que identifica la colección. No se rehace ninguna
+  tabla: solo columnas y tablas nuevas.
+- Lo que falta se apunta en una tabla aparte, con el motivo.
+- «Falta» es lo que se pidió y no se consiguió. Lo que se dejó sin elegir no cuenta.
+Carpetas y números
+- downloads\<Red>\<Lista>\. Las de Spotify, en downloads\Spotify\<Lista>\.
+- Los archivos ya bajados no se renombran si la lista cambia de orden. El orden
+  bueno es el de la colección, y con él se reescribe el .m3u8.
+- Si una canción ya está descargada como audio, se añade a la colección sin
+  bajarla otra vez, aunque su archivo esté en otra carpeta.
+Historial
+- El filtro por red se conserva como desplegable junto a los de tipo.
+- El panel de detalle sale al elegir una descarga.
+Etiquetas
+- El álbum y el año salen de YouTube Music, porque Spotify no los da en las listas.
+- WAV: ni carátula ni artista del álbum. Se avisa.
+Cola
+- Un archivo a medias empieza de nuevo; una lista sigue por el siguiente elemento.
+Actualización
+- Medidas de seguridad (el usuario pidió añadir las necesarias):
+  - Firma digital además del SHA-256, con la clave privada fuera de GitHub y del
+    repositorio. Sin firma válida no se instala nada.
+  - La versión firmada tiene que ser la anunciada y posterior a la instalada.
+  - Solo https y solo los servidores de GitHub, también después de redirigir.
+  - Lista cerrada de archivos: lo demás que traiga el ZIP se rechaza.
+  - Se comprueba otra vez lo extraído justo antes de cambiarlo.
+- Traer mis datos: se suman a los que haya, y los archivos descargados se quedan
+  donde están.

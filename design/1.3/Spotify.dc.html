@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Lista de Spotify</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#1F182C}
+a{color:#E2DCEF}a:hover{color:#FFFFFF}
+button,input,select{font:inherit}button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #F5ADF9;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: linear-gradient(135deg, #141E45, #2F1B43, #441A34); color: #F1EEF9; font-family: 'Instrument Sans', 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.4; display: flex; flex-direction: column">
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 14px; font-size: 13px; color: #BEB4D1">
+<span style="display: flex; align-items: center; gap: 9px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 256 256"><rect x="8" y="8" width="240" height="240" rx="56" fill="#3F8BE4"/><g transform="rotate(14 128 128)"><path d="M52 116l58 52M204 116l-58 52M88 116l28 50M168 116l-28 50" stroke="#fff" stroke-width="7" fill="none"/><path d="M48 116a80 72 0 0 1 160 0q-20-16-40 0-20-16-40 0-20-16-40 0-20-16-40 0z" fill="#fff"/><path d="M88 116a40 72 0 0 1 80 0q-20-16-40 0-20-16-40 0z" fill="#FF7A59"/><rect x="90" y="154" width="76" height="66" rx="16" fill="#12307A"/></g></svg>Media Drop Downloader</span>
+<span aria-hidden="true" style="display: flex; gap: 26px"><svg width="12" height="12" viewBox="0 0 12 12" stroke="#BEB4D1" fill="none"><path d="M1 6h10"/></svg><svg width="12" height="12" viewBox="0 0 12 12" stroke="#BEB4D1" fill="none"><rect x="1.5" y="1.5" width="9" height="9"/></svg><svg width="12" height="12" viewBox="0 0 12 12" stroke="#BEB4D1" fill="none"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></span>
+</div>
+<div style="flex: 1; display: flex; flex-wrap: wrap; gap: 20px; padding: 8px 24px 24px 12px">
+<nav aria-label="Secciones" style="flex: 1 0 172px; display: flex; flex-direction: column; gap: 4px">
+<a href="Cola13.dc.html" aria-current="page" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; background: #442C67; color: #FFFFFF; font-weight: 600; text-decoration: none">Descargar</a>
+<a href="Colecciones.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; text-decoration: none">Historial</a>
+<a href="Version.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; text-decoration: none">Ajustes</a>
+<div style="margin-top: auto; padding: 8px 14px; font-size: 13px; color: #BEB4D1">Motores al día<br>Comprobado hoy, 15:53</div>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<a href="Cola13.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 30px; color: #E1B9F3; font-weight: 600; font-size: 14px; text-decoration: none">Volver a Descargar</a>
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: center">
+<svg role="img" aria-label="Portada de la lista" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" style="display: block; flex: none; width: 92px; height: 92px; border-radius: 14px"><rect width="320" height="200" fill="#1B2A5C"/><circle cx="236" cy="54" r="22" fill="#F6E7C1"/><path d="M0 112l70-34 66 30 58-44 126 58v80H0z" fill="#33498C"/><rect y="122" width="320" height="78" fill="#141C3E"/><path d="M146 122h28l78 78H68z" fill="#3A4168"/><path d="M160 130v12M160 152v16M160 180v20" stroke="#F4B65F" stroke-width="5"/></svg>
+<div style="flex: 1 1 340px; min-width: 0"><h1 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em">Noches de carretera</h1><span style="color: #CBC3DC">Lista de Spotify, 42 canciones. De Spotify solo se leen los títulos; el audio se busca en YouTube Music.</span><br><button type="button"  style="min-height: 36px; padding: 0 4px; border: 0; background: transparent; color: #E1B9F3; font-weight: 600; font-size: 14px; padding: 0">Ver la lista en Spotify</button></div>
+</div>
+<div role="group" aria-label="Filtrar canciones" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{filtros}}" as="f" hint-placeholder-count="4"><button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="min-height: 38px; padding: 0 16px; border: 0; border-radius: 19px; background: {{f.bg}}; color: {{f.fg}}; font-weight: 600; font-size: 14px">{{f.label}}</button></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; flex: 1">
+<div style="flex: 3 1 460px; min-width: 0; overflow-x: auto">
+<table class="t" style="width: 100%">
+<thead><tr><th scope="col" style="padding: 0 10px; height: 36px; text-align: left; font-size: 13px; font-weight: 600; color: #BEB4D1; border-bottom: 1px solid #483C5F; width: 38%">En tu lista</th><th scope="col" style="padding: 0 10px; height: 36px; text-align: left; font-size: 13px; font-weight: 600; color: #BEB4D1; border-bottom: 1px solid #483C5F; width: 40%">Encontrada</th><th scope="col" style="padding: 0 10px; height: 36px; text-align: left; font-size: 13px; font-weight: 600; color: #BEB4D1; border-bottom: 1px solid #483C5F; width: 22%">Coincidencia</th></tr></thead>
+<tbody><sc-for list="{{filas}}" as="c" hint-placeholder-count="6"><tr>
+<th scope="row" style="padding: 0 10px; height: 54px; border-bottom: 1px solid #483C5F; text-align: left; font-weight: 400; line-height: 1.25; background: {{c.bg}}"><button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="width: 100%; padding: 4px 0; border: 0; background: transparent; color: #F1EEF9; text-align: left; line-height: 1.25"><span style="font-weight: 600">{{c.t}}</span><br><span style="font-size: 13px; color: #BEB4D1">{{c.a}}</span></button></th>
+<td style="padding: 0 10px; height: 54px; border-bottom: 1px solid #483C5F; text-align: left; font-weight: 400; line-height: 1.25; background: {{c.bg}}; font-size: 14px; color: #CBC3DC">{{c.e}}<br><span style="font-size: 13px; color: #BEB4D1">{{c.ed}}</span></td>
+<td style="padding: 0 10px; height: 54px; border-bottom: 1px solid #483C5F; text-align: left; font-weight: 400; line-height: 1.25; background: {{c.bg}}"><span style="display: inline-block; padding: 4px 11px; border-radius: 12px; font-size: 13px; font-weight: 600; background: {{c.sb}}; color: {{c.sf}}">{{c.est}}</span></td>
+</tr></sc-for></tbody></table>
+<span style="display: block; padding: 12px 10px; font-size: 14px; color: #BEB4D1">{{pieTabla}}</span>
+</div>
+<aside aria-label="Elegir la canción" style="flex: 1 1 310px; min-width: 0; background: #2B2339C7; border-radius: 18px; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+<div><h2 style="margin: 0; font-size: 18px; font-weight: 600">{{pTit}}</h2><span style="font-size: 14px; color: #CBC3DC">{{pSub}}</span></div>
+<sc-for list="{{cands}}" as="k" hint-placeholder-count="3"><button type="button" onClick="{{k.pick}}" aria-pressed="{{k.on}}" style="padding: 10px 14px; border-radius: 12px; border: 2px solid {{k.borde}}; background: {{k.bg}}; color: #F1EEF9; text-align: left; line-height: 1.3"><span style="font-weight: 600">{{k.t}}</span><br><span style="font-size: 13px; color: #CBC3DC">{{k.d}}</span></button></sc-for>
+<label style="display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: #CBC3DC">O pega el enlace correcto<input type="text" placeholder="https://" style="height: 44px; box-sizing: border-box; width: 100%; border-radius: 10px; border: 1px solid #6A5D82; background: #171122; color: #F1EEF9; padding: 0 12px; font-size: 15px; height: 40px"></label>
+<div style="display: flex; gap: 10px"><button type="button" onClick="{{usar}}" style="min-height: 46px; padding: 0 24px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #F3A2F8, #BAA3FE); color: #230F25; font-weight: 700; flex: 1; padding: 0 12px">Usar esta</button><button type="button"  style="min-height: 44px; padding: 0 16px; border: 1px solid #6A5D82; border-radius: 12px; background: transparent; color: #F1EEF9; font-weight: 600; flex: 1; padding: 0 12px">Escuchar</button></div>
+<button type="button" onClick="{{saltar}}" style="min-height: 36px; padding: 0 4px; border: 0; background: transparent; color: #E1B9F3; font-weight: 600; font-size: 14px; align-self: flex-start; padding: 0">Dejarla sin descargar</button>
+</aside>
+</div>
+<div style="background: #2B2339; border-radius: 16px; padding: 14px 16px 14px 20px; display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center">
+<div style="display: flex; flex-wrap: wrap; gap: 0 22px; flex: 1 1 380px"><label style="display: flex; align-items: center; gap: 9px; min-height: 36px"><input type="checkbox" style="width: 18px; height: 18px; accent-color: #D4A2F9">Igualar el volumen entre canciones</label><label style="display: flex; align-items: center; gap: 9px; min-height: 36px"><input type="checkbox" checked="{{si}}" style="width: 18px; height: 18px; accent-color: #D4A2F9">Crear lista para el reproductor (.m3u8)</label><span style="flex-basis: 100%; font-size: 13px; color: #BEB4D1">Se guardan en la colección «Noches de carretera», numeradas y en su carpeta.</span></div>
+<select aria-label="Formato" style="height: 44px; border-radius: 10px; border: 1px solid #6A5D82; background: #1F182C; color: #F1EEF9; padding: 0 12px; font-size: 15px; height: 46px"><option>MP3, 320 kbps</option><option>M4A</option><option>OPUS, original</option></select>
+<button type="button"  style="min-height: 46px; padding: 0 24px; border: 0; border-radius: 12px; background: linear-gradient(135deg, #F3A2F8, #BAA3FE); color: #230F25; font-weight: 700; ">Descargar {{listas}} canciones</button>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":920}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { f: 'rev', sel: 0, c: 0, hecho: {} }; }
+renderVals() {
+const chip = (label, on, pick) => ({ label, on, pick, bg: on ? '#E2DCEF' : '#382D4C', fg: on ? '#1F182C' : '#E2DCEF' });
+const D = [
+['Luces largas', 'Nadir, 4:02', 'Luces largas', 'Nadir, 4:31', 'dudosa', [['Luces largas', 'Nadir, 4:31. Dura 29 s más'], ['Luces largas (en directo)', 'Nadir, 5:14. Es un directo'], ['Luces largas (remix)', 'DJ Orilla, 3:20. Es un remix']]],
+['Radio encendida', 'Vera Costa, 3:41', 'Radio encendida', 'Vera Costa, 3:58', 'dudosa', [['Radio encendida (videoclip)', 'Vera Costa, 3:58. Tiene introducción'], ['Radio encendida (con letra)', 'Letras y Más, 3:41. Otro canal']]],
+['Área de descanso', 'Miel Negra, 5:07', 'Área de descanso (2021)', 'Miel Negra, 5:20', 'dudosa', [['Área de descanso (2021)', 'Miel Negra, 5:20. Otra grabación'], ['Área de descanso (corta)', 'Miel Negra, 3:30. Dura 1:37 menos']]],
+['Retrovisor', 'Los Faros, 3:33', 'Retrovisor', 'Faros en Vivo, 3:36', 'dudosa', [['Retrovisor', 'Faros en Vivo, 3:36. Otro canal'], ['Retrovisor (acústica)', 'Los Faros, 3:12. Otra versión']]],
+['Kilómetro cero (maqueta)', 'Alba Rey, 2:48', 'Nada parecido', '', 'no', []],
+['Llegar tarde (interludio)', 'Nadir, 0:52', 'Nada parecido', '', 'no', []]];
+const B = [['Gasolinera', 'Los Faros, 2:58'], ['Peaje', 'Trío Asfalto, 3:12'], ['Curvas', 'Alba Rey, 3:50'], ['Kilómetro cero', 'Alba Rey, 3:24'], ['Mapa doblado', 'Vera Costa, 4:11'], ['Arcén', 'Miel Negra, 3:05']];
+const s = this.state, h = s.hecho, pend = D.map((_, i) => i).filter(i => !h[i]), ok = Object.values(h).filter(x => x === 'ok').length;
+const col = { segura: ['Segura', '#214638', '#A9EBC6'], dudosa: ['Dudosa', '#FFD59A', '#3A2405'], no: ['No encontrada', '#F3D3C7', '#3A1710'], salta: ['Sin descargar', '#382D4C', '#E2DCEF'] };
+const fila = (t, a, e, ed, est, on, pick) => ({ t, a, e, ed, on, pick, est: col[est][0], sb: col[est][1], sf: col[est][2], bg: on ? '#442C67' : 'transparent' });
+const rev = D.map((d, i) => { const c = h[i] === 'ok' && d[5][h['c' + i]]; return fila(d[0], d[1], c ? c[0] : h[i] === 'ok' ? 'Enlace tuyo' : d[2], c ? c[1].split('.')[0] : d[3], h[i] === 'ok' ? 'segura' : h[i] ? 'salta' : d[4], s.f !== 'seg' && s.sel === i, () => this.setState({ sel: i, c: 0 })); });
+const seg = B.map(b => fila(b[0], b[1], b[0], b[1].replace(',', ' - Topic,'), 'segura', false, () => {}));
+const d = D[s.sel], sig = v => { const n = { ...h, [s.sel]: v, ['c' + s.sel]: s.c }, q = D.findIndex((_, i) => !n[i]); this.setState({ hecho: n, sel: q < 0 ? s.sel : q, c: 0 }); };
+return {
+si: true, listas: 36 + ok, pTit: d[0], pSub: d[1] + (d[5].length ? '. ¿Cuál es?' : '. No se ha encontrado en YouTube Music.'),
+filtros: [['rev', 'Por revisar, ' + pend.length], ['seg', 'Seguras, ' + (36 + ok)], ['todas', 'Todas, 42']].map(([id, l]) => chip(l, s.f === id, () => this.setState({ f: id }))),
+filas: s.f === 'rev' ? rev : s.f === 'seg' ? seg : [...rev, ...seg.slice(0, 2)],
+pieTabla: s.f === 'rev' ? (pend.length ? 'Las dudosas no se descargan hasta que elijas una.' : 'Todo revisado. Ya puedes descargar.') : s.f === 'seg' ? 'Y ' + (30 + ok) + ' más' : 'Y 34 más',
+cands: d[5].map((k, i) => ({ t: k[0], d: k[1], on: s.c === i, borde: s.c === i ? '#F5ADF9' : '#483C5F', bg: s.c === i ? '#393346' : '#241C32', pick: () => this.setState({ c: i }) })),
+usar: () => sig('ok'), saltar: () => sig('no')
+};
+}
+}
+</script>
+</body>
+</html>
