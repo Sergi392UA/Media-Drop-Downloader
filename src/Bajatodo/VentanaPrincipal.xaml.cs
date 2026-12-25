@@ -18,6 +18,11 @@ public partial class VentanaPrincipal : Window
             var d = new OpenFolderDialog { Title = "Elige dónde guardar" };
             return d.ShowDialog(this) == true ? d.FolderName : null;
         };
+        modelo.Ajustes.ElegirArchivo = () =>
+        {
+            var d = new OpenFileDialog { Title = "Elige tu archivo de cookies", Filter = "Archivo de cookies (*.txt)|*.txt|Todos los archivos|*.*" };
+            return d.ShowDialog(this) == true ? d.FileName : null;
+        };
         modelo.Descargar.AlTerminarCola += (bien, mal) =>
         {
             if (!modelo.Ajustes.AvisarAlTerminar || IsActive) return;

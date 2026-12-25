@@ -14,6 +14,15 @@ if (yo is "yt-dlp" or "gallery-dl")
         File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "llamadas.txt"), yo + "\t" + string.Join('\t', args) + "\n");
         turno.ReleaseMutex();
     }
+    // Como los de verdad: lee el archivo de cookies y además escribe en él.
+    if (Array.IndexOf(args, "--cookies") is >= 0 and var c)
+    {
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "cookies-recibidas.txt"), File.ReadAllText(args[c + 1]));
+        File.AppendAllText(args[c + 1], "escrito por el motor");
+    }
+    // Se queda con la copia de las cookies de Firefox, para que la prueba vea qué ha recibido.
+    if (Array.IndexOf(args, "--cookies-from-browser") is >= 0 and var n)
+        File.Copy(Path.Combine(args[n + 1][(args[n + 1].IndexOf(':') + 1)..].Replace("::all", ""), "cookies.sqlite"), Path.Combine(AppContext.BaseDirectory, "recibida.sqlite"), true);
     string caso = new Uri(args[^1]).AbsolutePath.Trim('/');
     return yo == "yt-dlp" ? YtDlp(caso) : GalleryDl(caso);
 }
@@ -46,8 +55,12 @@ int Colgarse() // Abre un hijo, como yt-dlp, y ninguno de los dos termina.
     return 0;
 }
 
+bool FaltaSesion(string caso) => caso == "caducada" || caso == "sesion" && !args.Contains("--cookies") && !args.Contains("--cookies-from-browser")
+    || caso == "sesion-tarde" && !args.Contains("-J") && !args.Contains("--cookies-from-browser");
+
 int YtDlp(string caso)
 {
+    if (FaltaSesion(caso)) return Error("[x] 1: Login required. Use --cookies, --cookies-from-browser");
     if (args.Contains("-J"))
     {
         switch (caso)
@@ -84,6 +97,7 @@ int YtDlp(string caso)
 
 int GalleryDl(string caso)
 {
+    if (FaltaSesion(caso)) { Console.Error.WriteLine("[x][error] AuthRequired: authenticated cookies needed"); return 16; }
     if (caso == "nada") { Console.Error.WriteLine("[gallery-dl][error] Unsupported URL 'https://falso.test/nada'"); return 64; }
     if (args.Contains("-j")) { Console.WriteLine("""[[3,"https://falso.test/a.jpg",{"title":"Fotos","extension":"jpg"}],[3,"https://falso.test/b.jpg",{"title":"Fotos","extension":"jpg"}]]"""); return 0; }
     string carpeta = args[Array.IndexOf(args, "-D") + 1];

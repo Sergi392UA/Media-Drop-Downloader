@@ -16,26 +16,27 @@ public sealed class Motores(Ubicaciones sitio, FrenoRedes? freno = null)
     /// <summary>
     /// Prueba los motores de esa red en orden. Pasa al siguiente si uno no entiende el enlace, no encuentra
     /// nada o pide sesión; no insiste si la causa es definitiva (borrado, privado, sin conexión...).
+    /// Sin <paramref name="sesion"/> no se envía ninguna cookie.
     /// </summary>
-    public async Task<Busqueda> Buscar(Uri enlace, CancellationToken cancelar = default)
+    public async Task<Busqueda> Buscar(Uri enlace, CancellationToken cancelar = default, Sesion? sesion = null)
     {
         var red = Redes.Identificar(enlace);
         if (Freno.Queda(red.Nombre) != null) return new(enlace, red, new("", Fallo.DemasiadasPeticiones, ""), []);
         var intentos = new List<Analisis>();
-        foreach (var m in red.Motores)
+        foreach (var m in sesion is null ? red.Motores : red.MotoresConSesion ?? red.Motores)
         {
-            var a = await Analizar(m, enlace, cancelar);
+            var a = await Analizar(m, enlace, cancelar, sesion);
             intentos.Add(a);
             Freno.Anotar(red.Nombre, a.Fallo);
             if (a.Fallo is not (Fallo.NoCompatible or Fallo.SinContenido or Fallo.RequiereSesion or Fallo.Desconocido))
-                return new(enlace, red, a, intentos);
+                return new(enlace, red, a, intentos) { Sesion = sesion };
         }
         // Todos han fallado: se enseña el motivo más útil, no el del último.
         Fallo[] utiles = [Fallo.RequiereSesion, Fallo.Desconocido, Fallo.SinContenido, Fallo.NoCompatible];
-        return new(enlace, red, intentos.OrderBy(a => Array.IndexOf(utiles, a.Fallo)).First(), intentos);
+        return new(enlace, red, intentos.OrderBy(a => Array.IndexOf(utiles, a.Fallo)).First(), intentos) { Sesion = sesion };
     }
 
-    public async Task<Analisis> Analizar(string motor, Uri enlace, CancellationToken cancelar = default)
+    public async Task<Analisis> Analizar(string motor, Uri enlace, CancellationToken cancelar = default, Sesion? sesion = null)
     {
         if (motor == LectorReddit.Motor)
         {
@@ -45,8 +46,20 @@ public sealed class Motores(Ubicaciones sitio, FrenoRedes? freno = null)
             var v = await Analizar(Argumentos.YtDlp, publico.Video, cancelar);
             return v with { Motor = motor, Video = publico.Video, Titulo = publico.Titulo, Autor = publico.Autor, Clave = null };
         }
-        return LectorAnalisis.Leer(motor, await Ejecutor.Lanzar(Programa(motor), Argumentos.Analizar(motor, enlace),
+        return LectorAnalisis.Leer(motor, await Lanzar(motor, Argumentos.Analizar(motor, enlace), Redes.Identificar(enlace), sesion,
             limite: LimiteAnalisis, cancelar: cancelar));
+    }
+
+    /// <summary>Lanza un motor de descarga, con la sesión del usuario si se ha pedido. La copia de las cookies se borra al terminar.</summary>
+    internal async Task<Salida> Lanzar(string motor, IReadOnlyList<string> argumentos, Red red, Sesion? sesion,
+        TimeSpan? limite = null, Action<string>? alLeer = null, CancellationToken cancelar = default)
+    {
+        if (sesion is null) return await Ejecutor.Lanzar(Programa(motor), argumentos, limite: limite, alLeer: alLeer, cancelar: cancelar);
+        using var tmp = new CarpetaTemporal(sitio.Temporal);
+        IReadOnlyList<string> suyas;
+        try { suyas = sesion.Argumentos(motor, red, tmp.Ruta); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(-1, "", "ERROR: no se han podido leer las cookies: " + e.Message); }
+        return await Ejecutor.Lanzar(Programa(motor), [.. suyas, .. argumentos], limite: limite, alLeer: alLeer, cancelar: cancelar);
     }
 
     internal string Programa(string motor) => sitio.Motor(motor == Argumentos.GalleryDl ? motor : Argumentos.YtDlp);

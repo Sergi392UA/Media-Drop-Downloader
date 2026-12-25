@@ -65,6 +65,8 @@ public sealed record Analisis(string Motor, Fallo Fallo, string Detalle)
 /// <summary>Resultado de buscar un enlace con todos los motores que hagan falta.</summary>
 public sealed record Busqueda(Uri Enlace, Red Red, Analisis Mejor, IReadOnlyList<Analisis> Intentos)
 {
+    /// <summary>La sesión con la que se ha encontrado, para descargarlo con la misma. No pasa al historial.</summary>
+    public Sesion? Sesion { get; init; }
     /// <summary>Para saber si ya se descargó: youtu.be/X y youtube.com/watch?v=X son lo mismo.</summary>
     public string Clave => Mejor.Clave ?? Redes.Normalizar(Enlace);
 }

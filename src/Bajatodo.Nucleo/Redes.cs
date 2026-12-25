@@ -3,13 +3,30 @@ using System.Text.RegularExpressions;
 
 namespace Bajatodo.Nucleo;
 
-public sealed record Red(string Nombre, IReadOnlyList<string> Motores);
+public sealed record Red(string Nombre, IReadOnlyList<string> Motores)
+{
+    public IReadOnlyList<string> Dominios { get; init; } = [];
+    /// <summary>Motores que se prueban con la sesión del usuario, si no son los de siempre.</summary>
+    public IReadOnlyList<string>? MotoresConSesion { get; init; }
+    /// <summary>Cookies que solo existen con la sesión iniciada. Vacío si no se conocen.</summary>
+    public IReadOnlyList<string> CookiesSesion { get; init; } = [];
+
+    /// <summary>Si una cookie de ese dominio es de esta red.</summary>
+    public bool EsSuya(string dominio)
+    {
+        dominio = dominio.TrimStart('.').ToLowerInvariant();
+        return dominio.Length > 0 && Dominios.Any(d => dominio == d || dominio.EndsWith("." + d) || EsPadre(dominio, d));
+    }
+
+    /// <summary>En «videos.web.es» también valen las cookies de «web.es».</summary>
+    static bool EsPadre(string dominio, string d) => dominio.Contains('.') && d.EndsWith("." + dominio);
+}
 
 /// <summary>Asocia el dominio y la forma de un enlace con su red y con los motores que hay que probar, en orden.</summary>
 public static class Redes
 {
     sealed record Forma(string Patron, string[] Motores);
-    sealed record Fila(string Red, string[] Dominios, string[] Motores, Forma[]? Formas = null);
+    sealed record Fila(string Red, string[] Dominios, string[] Motores, Forma[]? Formas = null, string[]? Sesion = null, string[]? ConSesion = null);
 
     static readonly Fila[] Tabla = Cargar();
 
@@ -48,12 +65,21 @@ public static class Redes
         return host + u.AbsolutePath.TrimEnd('/') + (q.Length > 0 ? "?" + q : "");
     }
 
+    static Red Crear(Fila f, string[] motores) => new(f.Red, motores) { Dominios = f.Dominios, MotoresConSesion = f.ConSesion, CookiesSesion = f.Sesion ?? [] };
+
+    /// <summary>Las redes en las que se sabe reconocer una sesión iniciada.</summary>
+    public static IReadOnlyList<Red> ConSesion { get; } = [.. Tabla.Where(f => f.Sesion != null).Select(f => Crear(f, f.Motores))];
+
+    /// <summary>La red que tiene ese nombre; en las webs que no están en la tabla, el nombre es su dominio.</summary>
+    public static Red DeNombre(string nombre) => Tabla.FirstOrDefault(f => f.Red == nombre) is { } f ? Crear(f, f.Motores) : Identificar(new("https://" + nombre));
+
     public static Red Identificar(Uri enlace)
     {
         string host = enlace.Host.ToLowerInvariant();
         foreach (var f in Tabla)
             if (f.Dominios.Any(d => host == d || host.EndsWith("." + d)))
-                return new Red(f.Red, f.Formas?.FirstOrDefault(x => Regex.IsMatch(enlace.AbsolutePath, x.Patron))?.Motores ?? f.Motores);
-        return new Red(host.StartsWith("www.") ? host[4..] : host, ["yt-dlp", "gallery-dl"]);
+                return Crear(f, f.Formas?.FirstOrDefault(x => Regex.IsMatch(enlace.AbsolutePath, x.Patron))?.Motores ?? f.Motores);
+        host = host.StartsWith("www.") ? host[4..] : host;
+        return new Red(host, ["yt-dlp", "gallery-dl"]) { Dominios = [host] };
     }
 }

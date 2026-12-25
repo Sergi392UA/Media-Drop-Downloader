@@ -29,6 +29,22 @@ public sealed class FilaMotor : Observable
     public void Refrescar() => Avisar();
 }
 
+/// <summary>Una red en la tarjeta de la sesión.</summary>
+public sealed class FilaSesion : Observable
+{
+    public FilaSesion(Red red, Action<FilaSesion> olvidar) { Red = red; Olvidar = new(() => olvidar(this)); }
+    public Red Red { get; }
+    public string Nombre => Red.Nombre;
+    public Orden Olvidar { get; }
+    public EstadoSesion Sesion;
+    public bool Siempre { get; set; }
+    public bool Encontrada => Sesion == EstadoSesion.Disponible;
+    public string Estado => Sesion == EstadoSesion.SinMirar ? "" : Encontrada ? "Sesión encontrada"
+        : Sesion == EstadoSesion.Posible ? "Hay cookies de esta web" : "Solo contenido público";
+    public string TextoOlvidar => $"Se usa sin preguntar. Volver a preguntar en {Nombre}";
+    public void Refrescar() => Avisar();
+}
+
 public sealed class ModeloAjustes : Observable
 {
     readonly Servicios s;
@@ -41,6 +57,14 @@ public sealed class ModeloAjustes : Observable
         this.cola = cola;
         Motores = [.. Actualizador.Todos.Select(m => new FilaMotor(m, f => _ = Actualizar(f), f => _ = Restaurar(f)))];
         foreach (var f in Motores) f.Nueva = s.Ajustes.MotoresNuevos.GetValueOrDefault(f.Nombre);
+        Sesiones = Filas();
+        ElegirCookies = new(() =>
+        {
+            if (ElegirArchivo() is not { } f) return;
+            ErrorCookies = s.PonerArchivoCookies(f) ? "" : "Ese archivo no es un cookies.txt con el formato de Netscape, el que exportan los navegadores.";
+            _ = LeerSesiones();
+        });
+        QuitarCookies = new(() => { s.PonerArchivoCookies(null); ErrorCookies = ""; _ = LeerSesiones(); });
         BuscarActualizaciones = new(() => _ = Comprobar());
         CambiarCarpeta = new(() => { if (ElegirCarpeta() is { } c) PonerCarpeta(c); });
         CarpetaNormal = new(() => PonerCarpeta(null));
@@ -53,6 +77,46 @@ public sealed class ModeloAjustes : Observable
     public Orden CarpetaPrograma { get; }
     /// <summary>La pone la ventana.</summary>
     public Func<string?> ElegirCarpeta { get; set; } = () => null;
+
+    // ---------- Sesión ----------
+    static readonly string[] Primero = ["Instagram", "Facebook", "TikTok", "X", "YouTube", "Reddit"];
+    IReadOnlyList<FilaSesion> sesiones = [];
+    public IReadOnlyList<FilaSesion> Sesiones { get => sesiones; private set => Poner(ref sesiones, value); }
+
+    /// <summary>Las redes conocidas y, detrás, cualquier otra web en la que se eligió «siempre», para poder deshacerlo.</summary>
+    IReadOnlyList<FilaSesion> Filas()
+    {
+        var conocidas = Redes.ConSesion.OrderBy(r => Array.IndexOf(Primero, r.Nombre) is >= 0 and var i ? i : 9).ToArray();
+        var otras = s.Ajustes.RedesConSesion.Where(n => conocidas.All(r => r.Nombre != n)).Select(Redes.DeNombre);
+        return [.. conocidas.Concat(otras).Select(r => new FilaSesion(r, f => { s.PonerSiempre(f.Nombre, false); _ = LeerSesiones(); }))];
+    }
+    public Orden ElegirCookies { get; }
+    public Orden QuitarCookies { get; }
+    /// <summary>La pone la ventana.</summary>
+    public Func<string?> ElegirArchivo { get; set; } = () => null;
+    public bool SesionFirefox { get => s.Ajustes.SesionFirefox; set { s.Cambiar(a => a with { SesionFirefox = value }); _ = LeerSesiones(); } }
+    public string ArchivoCookies => s.Ajustes.ArchivoCookies is { } f ? $"Se usa «{System.IO.Path.GetFileName(f.Completa)}» en lugar de Firefox." : "";
+    public string TextoElegirCookies => s.UsaArchivo ? "Elegir otro archivo" : "Usar un archivo de cookies";
+    string errorCookies = "";
+    public string ErrorCookies { get => errorCookies; private set => Poner(ref errorCookies, value); }
+
+    int lectura;
+    public async Task LeerSesiones()
+    {
+        int esta = ++lectura;
+        foreach (var p in new[] { nameof(SesionFirefox), nameof(ArchivoCookies), nameof(TextoElegirCookies) }) Avisar(p);
+        var filas = Filas();
+        if (!filas.Select(f => f.Nombre).SequenceEqual(Sesiones.Select(f => f.Nombre))) Sesiones = filas;
+        var ajustes = s.Ajustes;
+        var estados = await Task.Run(() => s.Sesiones.Estados(ajustes, [.. Sesiones.Select(f => f.Red)]));
+        if (esta != lectura) return; // Se ha cambiado algo mientras tanto.
+        for (int i = 0; i < Sesiones.Count; i++)
+        {
+            Sesiones[i].Sesion = estados[i];
+            Sesiones[i].Siempre = s.SiempreConSesion(Sesiones[i].Nombre);
+            Sesiones[i].Refrescar();
+        }
+    }
 
     // ---------- Dónde y cómo se guarda ----------
     public string Carpeta => Textos.Ruta(s.Destino, "\\");

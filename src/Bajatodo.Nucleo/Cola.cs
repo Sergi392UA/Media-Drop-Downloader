@@ -7,7 +7,7 @@ public sealed class ElementoCola
 {
     internal ElementoCola(Busqueda b, Opciones o, string destino) { Busqueda = b; Opciones = o; Destino = destino; }
 
-    public Busqueda Busqueda { get; }
+    public Busqueda Busqueda { get; internal set; }
     public Opciones Opciones { get; internal set; }
     public string Destino { get; internal set; }
     public EstadoCola Estado { get; internal set; }
@@ -108,15 +108,16 @@ public sealed class Cola(Motores motores, int aLaVez = 2)
     }
 
     /// <summary>Continúa una descarga en pausa o reintenta una fallida, si hace falta con otras opciones o en otra carpeta.</summary>
-    public void Continuar(ElementoCola e, Opciones? otras = null, string? otroDestino = null)
+    public void Continuar(ElementoCola e, Opciones? otras = null, string? otroDestino = null, Sesion? sesion = null)
     {
         lock (elementos)
         {
             if (e.Estado is not (EstadoCola.Pausada or EstadoCola.Fallida)) return;
-            if (!e.EnMarcha && (otras != null || otroDestino != null))
+            if (!e.EnMarcha && (otras != null || otroDestino != null || sesion != null))
             {
                 Soltar(e); // Lo que haya a medias es de otro formato o está en otra carpeta.
                 e.Opciones = otras ?? e.Opciones;
+                if (sesion != null) e.Busqueda = e.Busqueda with { Sesion = sesion };
                 e.Destino = otroDestino ?? e.Destino;
                 e.Avance = null;
             }

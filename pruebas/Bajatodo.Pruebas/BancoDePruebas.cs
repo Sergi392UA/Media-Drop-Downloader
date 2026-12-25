@@ -9,6 +9,8 @@ public sealed class BancoDePruebas : IDisposable
     public Motores Motores { get; }
     public string Destino => Path.Combine(raiz, "destino");
     public string Bin => Path.Combine(raiz, "bin");
+    /// <summary>Perfiles inventados: las pruebas nunca miran el Firefox de quien las ejecuta.</summary>
+    public string Firefox => Path.Combine(raiz, "firefox");
     public string Datos => Path.Combine(raiz, "datos");
 
     public BancoDePruebas()
@@ -25,7 +27,7 @@ public sealed class BancoDePruebas : IDisposable
 
     Servicios? servicios;
     /// <summary>Lo que usan las pantallas. Se crea la primera vez que se pide.</summary>
-    public Servicios Servicios => servicios ??= new(new Ubicaciones(Bin, Datos), Destino);
+    public Servicios Servicios => servicios ??= new(new Ubicaciones(Bin, Datos), Destino, carpetaFirefox: Firefox);
 
     public void Dispose() { servicios?.Dispose(); Directory.Delete(raiz, true); }
 }

@@ -32,9 +32,14 @@ sealed class Sqlite : IDisposable
     readonly Lock cerrojo = new();
     nint db;
 
-    public Sqlite(string archivo)
+    public Sqlite(string archivo) : this(archivo, LeerEscribirCrear) { }
+
+    /// <summary>Abre sin bloquear ni crear nada al lado. Solo vale si nadie está escribiendo en él.</summary>
+    public static Sqlite SoloLeer(string archivo) => new(new Uri(archivo).AbsoluteUri + "?immutable=1", 1 | 0x40);
+
+    Sqlite(string archivo, int opciones)
     {
-        int c = sqlite3_open_v2(Utf8(archivo), out db, LeerEscribirCrear, 0);
+        int c = sqlite3_open_v2(Utf8(archivo), out db, opciones, 0);
         if (c != 0) { var e = Error(c); Dispose(); throw e; }
         sqlite3_busy_timeout(db, 3000); // Por si hay otra ventana abierta.
     }

@@ -5,7 +5,7 @@ namespace Bajatodo.Nucleo;
 public enum Fallo
 {
     Ninguno, RequiereSesion, Privado, Eliminado, LimiteEdad, BloqueoPais, DemasiadasPeticiones, Robot,
-    SinEspacio, SinConexion, Drm, FormatoNoDisponible, NoCompatible, SinContenido, TiempoAgotado, SinPermiso, EsLista, FaltaMotor, Desconocido
+    SinEspacio, SinConexion, Drm, FormatoNoDisponible, NoCompatible, SinContenido, TiempoAgotado, SinPermiso, EsLista, FaltaMotor, CookiesIlegibles, Desconocido
 }
 
 /// <summary>Lo que puede hacer el botón que acompaña al error.</summary>
@@ -19,6 +19,7 @@ public static partial class Fallos
     static readonly (Fallo Tipo, string Patron)[] Reglas =
     [
         (Fallo.FaltaMotor, "motor no disponible"),
+        (Fallo.CookiesIlegibles, "no se han podido leer las cookies|could not find firefox cookies|unable to find firefox cookies"),
         (Fallo.Robot, "not a bot|captcha"),
         (Fallo.DemasiadasPeticiones, @"\b429\b|too many requests|rate.?limit"),
         (Fallo.LimiteEdad, "confirm your age|age.?restricted|inappropriate for some"),
@@ -41,14 +42,39 @@ public static partial class Fallos
         var lineas = errores.Split('\n').Where(l => l.Trim().Length > 0 && !l.Contains("][info]") && !l.Contains("][debug]")).ToArray();
         if (lineas.Length == 0) return Fallo.SinContenido;
         var graves = lineas.Where(l => l.Contains("ERROR", StringComparison.OrdinalIgnoreCase)).ToArray();
-        string t = string.Join('\n', graves.Length > 0 ? graves : lineas);
-        foreach (var (tipo, patron) in Reglas)
-            if (Regex.IsMatch(t, patron, RegexOptions.IgnoreCase)) return tipo;
-        return Fallo.Desconocido;
+        var f = graves.Length > 0 ? Buscar(graves) : Fallo.Desconocido;
+        // gallery-dl a veces da el motivo en un aviso («401 Unauthorized») y en el error solo dice que ha fallado.
+        return f == Fallo.Desconocido ? Buscar(lineas) : f;
+
+        static Fallo Buscar(string[] lineas)
+        {
+            string t = string.Join('\n', lineas);
+            foreach (var (tipo, patron) in Reglas)
+                if (Regex.IsMatch(t, patron, RegexOptions.IgnoreCase)) return tipo;
+            return Fallo.Desconocido;
+        }
     }
 
     /// <summary>Qué ha pasado y qué se puede hacer, en palabras corrientes.</summary>
-    public static Mensaje Explicar(Fallo f, string red) => f switch
+    /// <param name="sesion">Si el fallo se arregla con la sesión iniciada, qué se sabe de ella.</param>
+    public static Mensaje Explicar(Fallo f, string red, EstadoSesion sesion = EstadoSesion.SinMirar, bool archivo = false)
+    {
+        var m = Explicar(f, red);
+        if (m.Remedio != Remedio.UsarSesion || sesion == EstadoSesion.SinMirar) return m;
+        string donde = archivo ? "tu archivo de cookies" : "Firefox";
+        return sesion switch
+        {
+            EstadoSesion.Disponible => m with { QueHacer = $"Tienes la sesión de {red} en {donde}. Se puede volver a intentar con ella, si tu cuenta tiene permiso para verlo." },
+            EstadoSesion.Posible => m with { QueHacer = $"Si has iniciado sesión en {red} con {(archivo ? "la cuenta de ese archivo de cookies" : "Firefox")}, se puede volver a intentar con ella." },
+            EstadoSesion.NoHay => m with { QueHacer = archivo ? $"En tu archivo de cookies no hay una sesión de {red}. Elige otro en Ajustes."
+                : $"No hay ninguna sesión de {red} en Firefox. Inicia sesión en {red} con Firefox y pulsa «Reintentar».", Remedio = Remedio.Reintentar },
+            EstadoSesion.Apagada => m with { QueHacer = "Activa la sesión de Firefox en Ajustes, o elige allí un archivo de cookies.", Remedio = Remedio.Reintentar },
+            _ => new(f == Fallo.RequiereSesion ? $"{red} no ha aceptado la sesión de {donde}." : $"Tampoco se puede ver con la sesión de {donde}.",
+                $"Abre el enlace en {(archivo ? "el navegador" : "Firefox")}. Si allí no se ve, tu cuenta no tiene permiso; si pide entrar, la sesión ha caducado.", Remedio.Reintentar)
+        };
+    }
+
+    static Mensaje Explicar(Fallo f, string red) => f switch
     {
         Fallo.Ninguno => new("Todo ha ido bien.", "", Remedio.Ninguno),
         Fallo.RequiereSesion => new($"{red} solo enseña esto con la sesión iniciada.",
@@ -85,6 +111,8 @@ public static partial class Fallos
             "Abre una publicación concreta y copia su enlace.", Remedio.Ninguno),
         Fallo.FaltaMotor => new("Falta un motor de descarga o Windows no lo ha dejado abrir.",
             "Extrae el ZIP completo y comprueba que el antivirus no haya apartado nada de la carpeta «bin».", Remedio.ActualizarMotores),
+        Fallo.CookiesIlegibles => new("No se han podido leer las cookies.",
+            "Comprueba en Ajustes el archivo elegido, o si Firefox sigue instalado.", Remedio.Reintentar),
         _ => new("Ha fallado por un motivo que la aplicación no reconoce.",
             "Actualiza los motores de descarga y reintenta. Si sigue igual, copia el detalle técnico.", Remedio.ActualizarMotores)
     };

@@ -26,6 +26,12 @@ public sealed class ModeloDescargar : Observable
         Buscar = new(() => _ = Lanzar());
         Cancelar = new(() => { busqueda?.Cancel(); Fichas = []; Indice = 0; buscado = ""; Avisar(); });
         Reintentar = new(() => { if (Actual is { } f) _ = BuscarFicha(f, busqueda!.Token); });
+        UsarSesion = new(() =>
+        {
+            if (Actual is not { SeOfreceSesion: true } f) return;
+            if (f.Siempre) servicios.PonerSiempre(f.Red, true);
+            _ = BuscarFicha(f, busqueda!.Token, conSesion: true);
+        });
         CopiarDetalle = new(() => Carpetas.Copiar(Actual?.Detalle ?? ""));
         Anterior = new(() => Indice = Math.Max(0, Indice - 1));
         Siguiente = new(() => Indice = Math.Min(Fichas.Count - 1, Indice + 1));
@@ -57,6 +63,7 @@ public sealed class ModeloDescargar : Observable
     public Orden Buscar { get; }
     public Orden Cancelar { get; }
     public Orden Reintentar { get; }
+    public Orden UsarSesion { get; }
     public Orden CopiarDetalle { get; }
     public Orden Anterior { get; }
     public Orden Siguiente { get; }
@@ -101,7 +108,7 @@ public sealed class ModeloDescargar : Observable
         Poner(ref texto, string.Join("\r\n", enlaces.Select(u => u.OriginalString)), nameof(Texto));
         buscado = texto.Trim();
         Aviso = "";
-        Fichas = [.. enlaces.Select(u => new Ficha(u))];
+        Fichas = [.. enlaces.Select(u => new Ficha(u, servicios))];
         Indice = 0;
         using var turno = new SemaphoreSlim(2);
         await Task.WhenAll(Fichas.Select(async f =>
@@ -119,9 +126,9 @@ public sealed class ModeloDescargar : Observable
         return Lanzar();
     }
 
-    async Task BuscarFicha(Ficha f, CancellationToken testigo)
+    async Task BuscarFicha(Ficha f, CancellationToken testigo, bool conSesion = false)
     {
-        try { await f.Buscar(servicios.Motores, servicios.Ajustes.UltimasOpciones, testigo); } catch (OperationCanceledException) { return; }
+        try { await f.Buscar(testigo, conSesion); } catch (OperationCanceledException) { return; }
         f.Repetida = f.SePuede && servicios.Ajustes.AvisarRepetidos && servicios.Historial.Ultima(f.Busqueda!.Clave) is { } antes
             ? $"Ya lo descargaste: {Textos.Dia(antes.Fecha, DateTime.Now).ToLower()} a las {antes.Fecha:H:mm}, en {antes.Formato}. Si lo descargas otra vez, no se sobrescribe." : "";
         if (!f.Lista) servicios.Registro.Anotar($"Buscar en {f.Red}: {f.Busqueda!.Mejor.Fallo}", f.Detalle);
@@ -149,7 +156,7 @@ public sealed class ModeloDescargar : Observable
             var o = f.Opciones() with { Nombre = servicios.Ajustes.Nombre, BytesPorSegundo = servicios.Ajustes.LimiteMB * 1048576L };
             var e = Cola.Anadir(f.Busqueda!, o, servicios.DestinoDe(f.Red), x => Apuntar(x, f.DatosMiniatura));
             e.Cambio += () => { if (pantalla is null) AvisarCola(); else pantalla.Post(_ => AvisarCola(), null); };
-            Tarjetas.Add(new TarjetaCola(Cola, e, t => { Tarjetas.Remove(t); AvisarCola(); }, () => ElegirCarpeta()));
+            Tarjetas.Add(new TarjetaCola(Cola, e, servicios, t => { Tarjetas.Remove(t); AvisarCola(); }, () => ElegirCarpeta()));
         }
         if (n == 0) return;
         servicios.Cambiar(a => a with { UltimasOpciones = preferidas! });

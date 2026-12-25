@@ -40,6 +40,12 @@ public sealed record Ajustes
     public int? LimiteMB { get; init; }
     public Aspecto Aspecto { get; init; }
     public bool AvisarAlTerminar { get; init; } = true;
+    /// <summary>Permite mirar si hay sesión en Firefox y ofrecerla. Usarla lo decide el usuario en cada red.</summary>
+    public bool SesionFirefox { get; init; } = true;
+    /// <summary>Solo la ruta: su contenido no se guarda en ningún sitio.</summary>
+    public RutaGuardada? ArchivoCookies { get; init; }
+    /// <summary>Redes en las que se ha elegido «Usar siempre en esta red».</summary>
+    public IReadOnlyList<string> RedesConSesion { get; init; } = [];
     public Opciones UltimasOpciones { get; init; } = new() { Alto = 1080 };
     public DateTime? MotoresComprobados { get; init; }
     /// <summary>Versiones nuevas encontradas en la última comprobación.</summary>

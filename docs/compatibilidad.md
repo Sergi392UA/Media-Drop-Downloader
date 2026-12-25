@@ -1,4 +1,6 @@
-# Compatibilidad sin sesión
+# Compatibilidad
+
+La tabla es sin sesión iniciada.
 
 Probado el 25-12-2026 desde una conexión, con yt-dlp 2026.12.12, gallery-dl 1.32.23, Deno
 2.9.10 y FFmpeg 9.1. Los enlaces son públicos y salen de las pruebas de yt-dlp y gallery-dl;
@@ -85,7 +87,25 @@ con FFmpeg y con archivos simulados.
 
 Copia portátil en una carpeta con espacios y tildes, renombrada después: el historial encuentra los archivos.
 
+## Sesión de Firefox y archivo de cookies (fase 4)
+
+Probado con un perfil de Firefox inventado, cookies falsas y un servidor local que exige sesión. **No se ha
+probado con ninguna cuenta real ni con ninguna red real.**
+
+- Con yt-dlp y gallery-dl de verdad: primero se intenta sin cookies, se ofrece la sesión y, al aceptarla, el
+  servidor la recibe y se descarga. También si la web la pide al descargar y no al buscar. No quedan copias en
+  `datos/tmp` ni el valor de la cookie en ajustes, historial o registro.
+- Mientras Firefox está abierto, lo último está en `cookies.sqlite-wal`, que los motores no leen. Por eso se les
+  da una copia completa, que además solo lleva las cookies de esa red y se borra al terminar.
+- El archivo cookies.txt solo se ha probado con el motor simulado.
+- Los nombres de las cookies de sesión (`sesion` en `redes.json`) no se han comprobado con cuentas reales. Si una
+  red cambia el suyo, Ajustes dirá «Solo contenido público» aunque haya sesión.
+
 ## Sin probar
+
+De la fase 4: todo lo que necesita una cuenta real, un Firefox de verdad (también el de la tienda de Microsoft),
+Reddit con sesión y el cuadro para elegir el archivo de cookies.
+
 
 De la fase 3: ver el aviso de cola terminada (Windows lo acepta, pero no se ha llegado a ver), el aspecto
 «Como Windows» al cambiar Windows de claro a oscuro, el cuadro «Cambiar» carpeta y un USB con otra letra.
@@ -95,5 +115,5 @@ De la ventana: el botón «Pegar y buscar» con el portapapeles real (se ha prob
 pantalla distintas del 125 %.
 
 Historias, perfiles, descarga de listas (se detectan, pero no se bajan), directos, carrusel mixto
-real, cualquier descarga con sesión, disco lleno de verdad, un 429 real, y los motores en un
+real, disco lleno de verdad, un 429 real, y los motores en un
 Windows sin Visual C++.

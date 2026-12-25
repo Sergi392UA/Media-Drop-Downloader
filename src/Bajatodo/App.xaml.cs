@@ -21,7 +21,7 @@ public partial class App : Application
             Avisar("Algo ha fallado, pero puedes seguir usando la aplicación.\n\n" + Fallos.Limpiar(x.Exception.Message));
         };
 
-        // «--destino CARPETA» y «--datos CARPETA» sirven para probar sin tocar las carpetas de verdad.
+        // «--destino», «--datos» y «--firefox» (perfiles), con una carpeta, sirven para probar sin tocar las de verdad.
         string? Opcion(string n) => Array.IndexOf(e.Args, n) is >= 0 and var i && i + 1 < e.Args.Length ? Path.GetFullPath(e.Args[i + 1]) : null;
         Ubicaciones sitio;
         try { sitio = Ubicaciones.Buscar(); if (Opcion("--datos") is { } d) sitio = sitio with { Datos = d }; }
@@ -40,7 +40,7 @@ public partial class App : Application
         }
         CarpetaTemporal.LimpiarRestos(sitio.Temporal);
 
-        servicios = new(sitio, Opcion("--destino"));
+        servicios = new(sitio, Opcion("--destino"), carpetaFirefox: Opcion("--firefox"));
         Tema.Poner(servicios.Ajustes.Aspecto);
         servicios.CambioAjustes += () => Tema.Poner(servicios.Ajustes.Aspecto);
         SystemEvents.UserPreferenceChanged += (_, x) => { if (x.Category == UserPreferenceCategory.General) Dispatcher.InvokeAsync(() => Tema.Poner(servicios.Ajustes.Aspecto)); };

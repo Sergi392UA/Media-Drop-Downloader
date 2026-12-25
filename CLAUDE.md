@@ -19,7 +19,8 @@ externos.
   claramente lo que no se haya podido probar.
 - Comprobar en la documentación actual las opciones de yt-dlp y gallery-dl.
 - Hablar en español y explicar los términos técnicos.
-- Hechas la 0 (motores), la 1 (núcleo), la 2 (pantalla Descargar y cola) y la 3 (Historial y Ajustes).
+- Hechas la 0 (motores), la 1 (núcleo), la 2 (pantalla Descargar y cola), la 3 (Historial y Ajustes) y la 4
+  (sesión de Firefox y cookies).
 
 ## Núcleo (`src/Bajatodo.Nucleo`)
 
@@ -43,6 +44,7 @@ dotnet run --project src/Bajatodo.Consola -- descargar "<enlace>" [carpeta]
 dotnet run --project src/Bajatodo.Consola -- probar <lista.txt> [carpeta]
 dotnet run --project src/Bajatodo -- --destino C:\pruebas          # la ventana, sin tocar Descargas
 dotnet run --project src/Bajatodo -- --datos C:\pruebas\datos      # con otros ajustes e historial
+dotnet run --project src/Bajatodo -- --firefox C:\pruebas\perfiles # sin mirar el Firefox de verdad
 dotnet publish src/Bajatodo -c Release -r win-x64 --self-contained # sin probar todavía
 ```
 
@@ -63,6 +65,16 @@ Resultados por red: `docs/compatibilidad.md`.
   con `DynamicResource`; con `StaticResource` no cambian al elegir otro aspecto.
 - No crear `App` en las pruebas: ejecuta el arranque y abre otra ventana.
 - La letra se toma de `src/Bajatodo/Fuentes/*.ttf`; si no está, se usa Segoe UI.
+
+## Sesión
+
+- Orden fijo en `Ficha.Buscar`: primero sin sesión; con ella solo si la red la exige y el usuario acepta o marcó
+  «siempre». `Busqueda.Sesion` lleva la misma a la descarga. `TarjetaCola` hace lo mismo si la piden al descargar.
+- `Sesiones` dice si existe la cookie de sesión (`sesion` en `redes.json`), sin pedir nunca la columna `value`.
+- `Sesion.Argumentos` da al motor una copia temporal con solo las cookies de esa red. Los motores no leen
+  `cookies.sqlite-wal`, donde Firefox abierto guarda lo último: no pasarles nunca el perfil original.
+- En `ajustes.json` solo van la ruta del archivo de cookies y los nombres de las redes con «siempre».
+- Las pruebas usan perfiles inventados (`BancoDePruebas.Firefox`). No leer el Firefox de quien las ejecuta.
 
 ## Datos (`datos/`)
 

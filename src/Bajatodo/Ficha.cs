@@ -12,7 +12,7 @@ public sealed record OpcionFormato(string Texto, object Valor) { public override
 public sealed record OpcionSubtitulo(string Texto, Subtitulo? Valor) { public override string ToString() => Texto; }
 
 /// <summary>Un enlace buscado: lo que contiene y lo que el usuario elige de él.</summary>
-public sealed class Ficha(Uri enlace) : Observable
+public sealed class Ficha(Uri enlace, Servicios servicios) : Observable
 {
     static readonly OpcionFormato[] Fotos = [new("Original, sin convertir", FormatoFoto.Original), new("JPG", FormatoFoto.Jpg), new("PNG", FormatoFoto.Png)];
     static readonly OpcionFormato[] Audios = [new("MP3, el más compatible", FormatoAudio.Mp3), new("M4A", FormatoAudio.M4a),
@@ -26,16 +26,21 @@ public sealed class Ficha(Uri enlace) : Observable
     // ---------- Estado ----------
     public bool Buscando => Busqueda is null;
     public bool Lista => Busqueda?.Mejor.Fallo == Fallo.Ninguno;
-    public Mensaje? Error => Busqueda is { Mejor.Fallo: not Fallo.Ninguno } b ? Fallos.Explicar(b.Mejor.Fallo, Red) : null;
+    public Mensaje? Error => Busqueda is { Mejor.Fallo: not Fallo.Ninguno } b ? Fallos.Explicar(b.Mejor.Fallo, Red, Sesion, servicios.UsaArchivo) : null;
     public string Detalle => Busqueda is null ? "" : string.Join("\n", Busqueda.Intentos.Select(i => $"[{i.Motor}] {i.Fallo}: {i.Detalle}"));
-    public bool SeOfreceSesion => Error?.Remedio == Remedio.UsarSesion;
+    public EstadoSesion Sesion { get; private set; }
+    public bool SeOfreceSesion => Error?.Remedio == Remedio.UsarSesion && Sesion is EstadoSesion.Disponible or EstadoSesion.Posible;
+    public string TextoUsarSesion => servicios.TextoUsarSesion;
+    /// <summary>«Usar siempre en esta red». Se guarda al pulsar el botón, no al marcar la casilla.</summary>
+    public bool Siempre { get; set; }
+    public string TextoSiempre => $"Usarla siempre que {Red} la pida, sin preguntar";
 
     /// <summary>Por qué todavía no se puede descargar algo que sí se ha encontrado.</summary>
     public string Impedimento => A is not { } a ? "" : a.EsLista ? "Es una lista. Por ahora solo se pueden descargar publicaciones sueltas: abre una y copia su enlace."
         : a.Directo ? "Está en directo. Todavía no se pueden grabar directos: cuando termine, busca el enlace otra vez." : "";
     public bool SePuede => Lista && Impedimento.Length == 0;
 
-    public string Cabecera => A is { } a ? $"{Red}, {Textos.Contenido(a)}" : Red;
+    public string Cabecera => A is { } a ? $"{Red}, {Textos.Contenido(a)}" + (Busqueda!.Sesion != null ? ", con tu sesión" : "") : Red;
     public string Titulo => A?.Titulo?.ReplaceLineEndings(" ") ?? "Sin título";
     public string Autor => A?.Autor ?? "";
 
@@ -47,13 +52,35 @@ public sealed class Ficha(Uri enlace) : Observable
     ImageSource? imagen;
     public ImageSource? Imagen { get => imagen; private set => Poner(ref imagen, value); }
 
-    public async Task Buscar(Motores motores, Opciones preferidas, CancellationToken cancelar)
+    /// <summary>
+    /// Primero siempre sin sesión. Con ella solo si se ha pedido (<paramref name="conSesion"/>) o si la red la
+    /// exige y el usuario eligió usarla siempre ahí.
+    /// </summary>
+    public async Task Buscar(CancellationToken cancelar, bool conSesion = false)
     {
+        var motores = servicios.Motores;
         Busqueda = null;
         Avisar();
-        var b = await motores.Buscar(enlace, cancelar);
+        Busqueda? b = null;
+        if (!conSesion)
+        {
+            Sesion = EstadoSesion.SinMirar;
+            b = await motores.Buscar(enlace, cancelar);
+            conSesion = Fallos.Explicar(b.Mejor.Fallo, Red).Remedio == Remedio.UsarSesion;
+        }
+        if (conSesion)
+        {
+            var (estado, origen) = await Task.Run(() => servicios.Sesion(Redes.Identificar(enlace)), cancelar);
+            if (origen != null && (b is null || servicios.SiempreConSesion(Red)))
+            {
+                b = await motores.Buscar(enlace, cancelar, origen);
+                estado = EstadoSesion.Usada;
+            }
+            Sesion = estado;
+            b ??= await motores.Buscar(enlace, cancelar); // La sesión ha desaparecido entre medias.
+        }
         Busqueda = b;
-        if (Lista) Preparar(preferidas);
+        if (Lista) Preparar(servicios.Ajustes.UltimasOpciones);
         Avisar();
         if (A?.Miniatura is { } m && await motores.Bajar(m, cancelar) is { } datos) { DatosMiniatura = datos; Imagen = Imagenes.Leer(datos, 560); }
     }

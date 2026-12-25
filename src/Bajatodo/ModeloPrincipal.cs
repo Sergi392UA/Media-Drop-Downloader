@@ -34,6 +34,7 @@ public sealed class ModeloPrincipal : Observable
         seccion = cual;
         Avisar(nameof(EnDescargar)); Avisar(nameof(EnHistorial)); Avisar(nameof(EnAjustes));
         if (cual == 1) Historial.Refrescar();
+        if (cual == 2) _ = Ajustes.LeerSesiones();
         if (cual == 2 && Ajustes.Motores.Any(f => !f.Leida)) _ = Ajustes.LeerVersiones();
     }
 

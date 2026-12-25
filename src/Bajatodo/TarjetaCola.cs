@@ -7,7 +7,10 @@ namespace Bajatodo;
 public sealed class TarjetaCola : Observable
 {
     readonly Cola cola;
+    readonly Servicios servicios;
     readonly string descripcion;
+    EstadoSesion sesion;
+    Sesion? origen;
     double tope;
 
     public ElementoCola E { get; }
@@ -20,13 +23,22 @@ public sealed class TarjetaCola : Observable
     public Orden CopiarDetalle { get; }
 
     /// <param name="elegirCarpeta">Pregunta por otra carpeta; devuelve null si se cancela.</param>
-    public TarjetaCola(Cola cola, ElementoCola e, Action<TarjetaCola> alQuitar, Func<string?> elegirCarpeta)
+    public TarjetaCola(Cola cola, ElementoCola e, Servicios servicios, Action<TarjetaCola> alQuitar, Func<string?> elegirCarpeta)
     {
         this.cola = cola;
+        this.servicios = servicios;
         E = e;
         descripcion = Ficha.Describir(e.Busqueda, e.Opciones);
         // WPF admite estos avisos desde cualquier hilo.
-        e.Cambio += () => Avisar();
+        e.Cambio += () =>
+        {
+            if (e.Estado == EstadoCola.Fallida && e.Resultado is { } r && Fallos.Explicar(r.Fallo, Red).Remedio == Remedio.UsarSesion)
+            {
+                (sesion, origen) = e.Busqueda.Sesion != null ? (EstadoSesion.Usada, null) : servicios.Sesion(e.Busqueda.Red);
+                if (origen != null && servicios.SiempreConSesion(Red)) { cola.Continuar(e, sesion: origen); return; }
+            }
+            Avisar();
+        };
         Pausar = new(() => cola.Pausar(e));
         Continuar = new(() => cola.Continuar(e));
         Quitar = new(() => { cola.Quitar(e); alQuitar(this); });
@@ -38,13 +50,15 @@ public sealed class TarjetaCola : Observable
             tope = 0;
             if (Remedio == Remedio.CambiarFormato && !EsMp4) cola.Continuar(e, e.Opciones with { Video = FormatoVideo.Mp4 });
             else if (Remedio == Remedio.CambiarCarpeta) { if (elegirCarpeta() is { } otra) cola.Continuar(e, otroDestino: otra); }
+            else if (Remedio == Remedio.UsarSesion && origen != null) cola.Continuar(e, sesion: origen);
             else cola.Continuar(e);
         });
     }
 
     Avance? V => E.Avance;
     bool EsMp4 => E.Opciones.Tipo != TipoDescarga.Video || E.Opciones.Video == FormatoVideo.Mp4;
-    Mensaje? Mensaje => E.Estado == EstadoCola.Fallida && E.Resultado is { } r ? Fallos.Explicar(r.Fallo, E.Busqueda.Red.Nombre) : null;
+    Mensaje? Mensaje => E.Estado == EstadoCola.Fallida && E.Resultado is { } r ? Fallos.Explicar(r.Fallo, Red, sesion, servicios.UsaArchivo) : null;
+    string Red => E.Busqueda.Red.Nombre;
     Remedio Remedio => Mensaje?.Remedio ?? Remedio.Ninguno;
 
     public string Titulo => E.Busqueda.Mejor.Titulo?.ReplaceLineEndings(" ") ?? E.Busqueda.Mejor.Autor ?? "Sin título";
@@ -87,11 +101,12 @@ public sealed class TarjetaCola : Observable
     }
 
     public string QueHaPasado => Mensaje?.QueHaPasado ?? "";
-    public string QueHacer => Remedio == Remedio.UsarSesion ? "Usar tu sesión de Firefox todavía no está disponible." : Mensaje?.QueHacer ?? "";
+    public string QueHacer => Mensaje?.QueHacer ?? "";
     public string TextoResolver => Remedio switch
     {
         Remedio.CambiarFormato when !EsMp4 => "Descargar en MP4",
         Remedio.CambiarCarpeta => "Elegir otra carpeta",
+        Remedio.UsarSesion when origen != null => servicios.TextoUsarSesion,
         _ => "Reintentar"
     };
     public bool HayDetalle => Fallida && !string.IsNullOrEmpty(E.Resultado?.Detalle);

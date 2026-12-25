@@ -13,8 +13,38 @@
         <StackPanel>
           <Border Style="{StaticResource Bloque}">
             <StackPanel>
-              <TextBlock Text="Sesión de Firefox" Style="{StaticResource TituloBloque}" />
-              <TextBlock Text="Por ahora solo se descarga contenido público. Usar tu sesión de Firefox o un archivo de cookies llegará en una próxima versión." FontSize="14" Foreground="{DynamicResource Texto3}" TextWrapping="Wrap" Margin="0,4,0,0" />
+              <DockPanel>
+                <CheckBox DockPanel.Dock="Right" Style="{StaticResource Palanca}" IsChecked="{Binding SesionFirefox}" Margin="14,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="Usar la sesión de Firefox" />
+                <StackPanel>
+                  <TextBlock Text="Sesión de Firefox" Style="{StaticResource TituloBloque}" />
+                  <TextBlock Text="Primero se prueba sin sesión. Solo se usa si la red lo pide y tú lo aceptas." FontSize="14" Foreground="{DynamicResource Texto3}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DockPanel>
+              <ItemsControl ItemsSource="{Binding Sesiones}" Focusable="False" Margin="0,14,0,0">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border BorderBrush="{DynamicResource Apagado}" BorderThickness="0,1,0,0" Padding="0,11">
+                      <StackPanel>
+                        <DockPanel>
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding Estado}">
+                            <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Texto3}" />
+                              <Style.Triggers><DataTrigger Binding="{Binding Encontrada}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Enlace}" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                          </TextBlock>
+                          <TextBlock Text="{Binding Nombre}" FontWeight="SemiBold" />
+                        </DockPanel>
+                        <Button Style="{StaticResource Llano}" HorizontalAlignment="Right" Margin="0,0,-6,0" Content="Se usa sin preguntar. Volver a preguntar" Command="{Binding Olvidar}" AutomationProperties.Name="{Binding TextoOlvidar}" Visibility="{Binding Siempre, Converter={StaticResource HayAlgo}}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding ArchivoCookies}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding ArchivoCookies, Converter={StaticResource HayAlgo}}" />
+              <TextBlock Text="{Binding ErrorCookies, NotifyOnTargetUpdated=True}" TargetUpdated="AlAnunciar" AutomationProperties.LiveSetting="Assertive" Foreground="{DynamicResource AvisoLetra}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding ErrorCookies, Converter={StaticResource HayAlgo}}" />
+              <WrapPanel Margin="-6,4,0,0">
+                <Button Style="{StaticResource Llano}" Margin="0,0,4,0" Content="{Binding TextoElegirCookies}" Command="{Binding ElegirCookies}" />
+                <Button Style="{StaticResource Llano}" Content="Volver a usar Firefox" Command="{Binding QuitarCookies}" Visibility="{Binding ArchivoCookies, Converter={StaticResource HayAlgo}}" />
+              </WrapPanel>
+              <TextBlock Style="{StaticResource Menor}" Margin="0,8,0,0" Text="Aquí solo se mira si la sesión existe. Nunca se piden contraseñas ni se guardan cookies. Descargar con tu sesión puede ir contra las condiciones de cada red." />
             </StackPanel>
           </Border>
 

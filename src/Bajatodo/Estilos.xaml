@@ -222,6 +222,22 @@
     </Setter>
   </Style>
 
+  <Style x:Key="Palanca" TargetType="CheckBox">
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Foco}" /><Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <Border x:Name="Pista" Width="56" Height="32" CornerRadius="16" Padding="4" Background="{DynamicResource PalancaNo}">
+            <Ellipse x:Name="Bola" Width="24" Height="24" HorizontalAlignment="Left" Fill="{DynamicResource PalancaBola}" />
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="Pista" Property="Background" Value="{DynamicResource Accion}" /><Setter TargetName="Bola" Property="HorizontalAlignment" Value="Right" /></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style TargetType="ComboBoxItem">
     <Setter Property="Foreground" Value="{DynamicResource Texto}" /><Setter Property="Padding" Value="12,8" /><Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="Template">

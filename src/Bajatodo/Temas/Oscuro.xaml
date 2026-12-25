@@ -37,4 +37,5 @@
   <SolidColorBrush x:Key="ChipOn" Color="#D5E3E2" />
   <SolidColorBrush x:Key="ChipOnTexto" Color="#0F1F24" />
   <SolidColorBrush x:Key="PalancaNo" Color="#6F8C93" />
+  <SolidColorBrush x:Key="PalancaBola" Color="#0F1F24" />
 </ResourceDictionary>
