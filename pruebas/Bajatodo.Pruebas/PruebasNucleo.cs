@@ -69,8 +69,8 @@ public sealed class PruebasNucleo : IDisposable
     public void Mover_no_sobrescribe_nunca()
     {
         string Nuevo(string t) { string f = Path.Combine(raiz, "origen.mp4"); File.WriteAllText(f, t); return f; }
-        string a = Nombres.MoverSinPisar(Nuevo("1"), raiz, "vídeo"), b = Nombres.MoverSinPisar(Nuevo("2"), raiz, "vídeo"),
-            c = Nombres.MoverSinPisar(Nuevo("3"), raiz, "vídeo");
+        string Mover(string t) => Nombres.MoverSinPisar([(Nuevo(t), ".mp4")], raiz, "vídeo").Single();
+        string a = Mover("1"), b = Mover("2"), c = Mover("3");
         Assert.Equal(["vídeo.mp4", "vídeo (2).mp4", "vídeo (3).mp4"], new[] { a, b, c }.Select(Path.GetFileName));
         Assert.Equal("1", File.ReadAllText(a));
     }
@@ -109,22 +109,6 @@ public sealed class PruebasNucleo : IDisposable
     [InlineData("--exec calc")]
     public void Rechaza_lo_que_no_es_un_enlace(string texto) => Assert.Null(Redes.LeerEnlace(texto));
 
-    [Theory]
-    [InlineData("yt-dlp")]
-    [InlineData("yt-dlp-fotos")]
-    [InlineData("gallery-dl")]
-    public void El_enlace_va_detras_de_los_guiones_y_se_ignora_la_configuracion(string motor)
-    {
-        var u = new Uri("https://e.com/v?a=1");
-        var m = new Motores(new Ubicaciones(@"C:\m", @"C:\d"));
-        foreach (var args in new[] { m.ParaAnalizar(motor, u), m.ParaDescargar(motor, u, @"C:\t") })
-        {
-            Assert.Equal(["--", u.AbsoluteUri], args.TakeLast(2));
-            Assert.Contains(motor != "gallery-dl" ? "--ignore-config" : "--config-ignore", args);
-            Assert.DoesNotContain(args, a => a.StartsWith("--cookies"));
-        }
-    }
-
     [Fact]
     public void El_detalle_tecnico_no_lleva_cookies_ni_firmas()
     {
@@ -138,9 +122,28 @@ public sealed class PruebasNucleo : IDisposable
     [Fact]
     public void Lee_el_progreso()
     {
-        Assert.Equal("50 %", Motores.Porcentaje("@P|50|100"));
-        Assert.Null(Motores.Porcentaje("@P|50|NA"));
-        Assert.Null(Motores.Porcentaje("[download] 50%"));
+        Assert.Equal(0.5, LectorAvance.Leer("@P|50|100|2048|3|avc1|mp4a|mp4")!.Fraccion);
+        Assert.Equal(0.45, LectorAvance.Leer("@P|50|100|NA|NA|avc1|none|mp4")!.Fraccion);
+        Assert.Equal(0.95, LectorAvance.Leer("@P|50|100|NA|NA|none|mp4a|m4a")!.Fraccion!.Value, 6);
+        Assert.Null(LectorAvance.Leer("@P|50|NA|NA|NA|avc1|mp4a|mp4")!.Fraccion);
+        Assert.Null(LectorAvance.Leer("@P|50|100|NA|NA|NA|NA|vtt"));
+        Assert.Null(LectorAvance.Leer("[download] 50%"));
+        Assert.Equal(Etapa.Convirtiendo, LectorAvance.Leer("@C")!.Etapa);
+    }
+
+    [Fact]
+    public void El_tamano_es_el_de_la_version_que_se_bajaria()
+    {
+        string json = """
+            {"title":"t","duration":10,"formats":[
+              {"vcodec":"none","acodec":"opus","filesize":900,"abr":900},{"vcodec":"none","acodec":"mp4a.40.2","filesize":10,"abr":128},
+              {"vcodec":"avc1","acodec":"none","height":1080,"width":1920,"fps":60,"filesize":100,"protocol":"https"},
+              {"vcodec":"avc1","acodec":"none","height":1080,"width":1920,"fps":60,"filesize_approx":700,"protocol":"m3u8_native"},
+              {"vcodec":"av01","acodec":"none","height":1080,"width":1920,"fps":60,"filesize":50,"protocol":"https"},
+              {"vcodec":"avc1","acodec":"mp4a","height":640,"width":360,"fps":30,"tbr":8}]}
+            """;
+        var c = LectorAnalisis.Leer("yt-dlp", new Salida(0, json, "")).Calidades;
+        Assert.Equal([(1080, 110L), (360, 10000L)], c.Select(x => (x.Alto, x.Bytes!.Value)));
     }
 
     // Mensajes reales recogidos en la fase 0.
@@ -167,8 +170,8 @@ public sealed class PruebasNucleo : IDisposable
               }]
             ]
             """;
-        var a = Motores.LeerGalleryDl(new Salida(1, json, ""));
-        Assert.Equal(Fallo.RequiereSesion, a!.Fallo);
+        var a = LectorAnalisis.Leer("gallery-dl", new Salida(1, json, ""));
+        Assert.Equal(Fallo.RequiereSesion, a.Fallo);
         Assert.Contains("blocked by network security", a.Detalle);
     }
 
@@ -181,12 +184,13 @@ public sealed class PruebasNucleo : IDisposable
               {"playlist_index":2,"formats":[{"vcodec":"h264","acodec":"aac","height":1920,"width":1080}],"thumbnails":[{"url":"b"}]},
               {"playlist_index":3,"thumbnails":[{"url":"c"}]}]}
             """;
-        var a = Motores.LeerYtDlp(new Salida(0, json, ""), "yt-dlp-fotos")!;
+        var a = LectorAnalisis.Leer("yt-dlp-fotos", new Salida(0, json, ""));
         Assert.Equal([1, 3], a.SoloFotos);
         Assert.Equal(1080, Assert.Single(a.Calidades).Alto);
-        var pasos = new Motores(new Ubicaciones(@"C:\m", @"C:\d")).Pasos(a, new Uri("https://e.com/p"), @"C:\t");
+        var pasos = new Argumentos(new Ubicaciones(@"C:\m", @"C:\d")).Descargar(a, new Uri("https://e.com/p"), new Opciones(), @"C:\t");
         Assert.Equal(["--skip-download", "--write-thumbnail", "-I", "1,3", "--", "https://e.com/p"], pasos[0].TakeLast(6));
         Assert.Equal(["-I", "2", "--", "https://e.com/p"], pasos[1].TakeLast(4));
+        Assert.Contains("--remux-video", pasos[1]);
         Assert.DoesNotContain("--skip-download", pasos[1]);
     }
 

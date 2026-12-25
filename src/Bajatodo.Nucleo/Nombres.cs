@@ -34,18 +34,25 @@ public static class Nombres
         return Reservados.Contains(s.Split('.')[0].TrimEnd()) ? "_" + s : s;
     }
 
-    /// <summary>Mueve sin sobrescribir nunca: añade « (2)», « (3)»... (lección 2).</summary>
-    public static string MoverSinPisar(string origen, string carpeta, string nombre)
+    /// <summary>
+    /// Mueve sin sobrescribir nunca: añade « (2)», « (3)»... (lección 2). Un vídeo y sus subtítulos o su
+    /// miniatura van juntos y reciben el mismo número. Cada archivo se da con lo que sigue al nombre.
+    /// </summary>
+    public static IReadOnlyList<string> MoverSinPisar(IReadOnlyList<(string Origen, string Final)> archivos, string carpeta, string nombre)
     {
         Directory.CreateDirectory(carpeta);
-        string ext = Path.GetExtension(origen);
+        var hechos = new List<string>();
         for (int n = 1; ; n++)
         {
-            string destino = Path.Combine(carpeta, nombre + (n == 1 ? "" : $" ({n})") + ext);
-            if (File.Exists(destino)) continue;
+            string Destino((string, string Final) a) => Path.Combine(carpeta, nombre + (n == 1 ? "" : $" ({n})") + a.Final);
+            if (archivos.Skip(hechos.Count).Any(a => File.Exists(Destino(a)))) continue;
             // Si otra descarga crea el mismo nombre justo ahora, Move falla y se prueba el siguiente.
-            try { File.Move(origen, destino, overwrite: false); return destino; }
-            catch (IOException) when (File.Exists(destino)) { }
+            try
+            {
+                foreach (var a in archivos.Skip(hechos.Count).ToArray()) { File.Move(a.Origen, Destino(a), overwrite: false); hechos.Add(Destino(a)); }
+                return hechos;
+            }
+            catch (IOException) when (archivos.Skip(hechos.Count).Any(a => File.Exists(Destino(a)))) { }
         }
     }
 }

@@ -5,24 +5,30 @@ namespace Bajatodo.Nucleo;
 public enum Fallo
 {
     Ninguno, RequiereSesion, Privado, Eliminado, LimiteEdad, BloqueoPais, DemasiadasPeticiones, Robot,
-    SinEspacio, SinConexion, Drm, FormatoNoDisponible, NoCompatible, SinContenido, TiempoAgotado, Desconocido
+    SinEspacio, SinConexion, Drm, FormatoNoDisponible, NoCompatible, SinContenido, TiempoAgotado, SinPermiso, EsLista, FaltaMotor, Desconocido
 }
+
+/// <summary>Lo que puede hacer el botón que acompaña al error.</summary>
+public enum Remedio { Ninguno, Reintentar, UsarSesion, CambiarFormato, CambiarCarpeta, ActualizarMotores }
+
+public sealed record Mensaje(string QueHaPasado, string QueHacer, Remedio Remedio);
 
 public static partial class Fallos
 {
     // El orden importa: lo más concreto va primero.
     static readonly (Fallo Tipo, string Patron)[] Reglas =
     [
+        (Fallo.FaltaMotor, "motor no disponible"),
         (Fallo.Robot, "not a bot|captcha"),
         (Fallo.DemasiadasPeticiones, @"\b429\b|too many requests|rate.?limit"),
         (Fallo.LimiteEdad, "confirm your age|age.?restricted|inappropriate for some"),
         (Fallo.Drm, @"\bdrm\b"),
-        (Fallo.BloqueoPais, "in your country|geo.?restrict|from your location"),
-        (Fallo.Privado, "private video|is private|account is protected|protected tweet"),
+        (Fallo.BloqueoPais, "in your country|geo.?restrict|from your location|your region"),
+        (Fallo.Privado, "private video|is private|account is protected|protected tweet|members.?only|join this channel"),
         (Fallo.RequiereSesion, @"\b401\b|blocked by network security|log.?in|authrequired|authentication|authorization|--cookies|sign in|account is required"),
-        (Fallo.SinEspacio, "no space left|not enough space"),
+        (Fallo.SinEspacio, "no space left|not enough space|errno 28"),
         (Fallo.SinConexion, "getaddrinfo|failed to resolve|nameresolution|connection refused|network is unreachable|timed out"),
-        (Fallo.FormatoNoDisponible, "requested format is not available"),
+        (Fallo.FormatoNoDisponible, "requested format is not available|conversion failed|codec not currently supported in container"),
         (Fallo.NoCompatible, "unsupported url|no suitable extractor|unable to find extractor"),
         (Fallo.SinContenido, "no video|there is no media|no formats found|no results for"),
         (Fallo.Eliminado, @"\b404\b|\b410\b|not found|notfound|unavailable|not available|removed|deleted|does not exist"),
@@ -41,24 +47,46 @@ public static partial class Fallos
         return Fallo.Desconocido;
     }
 
-    public static string Explicar(Fallo f, string red) => f switch
+    /// <summary>Qué ha pasado y qué se puede hacer, en palabras corrientes.</summary>
+    public static Mensaje Explicar(Fallo f, string red) => f switch
     {
-        Fallo.Ninguno => "Funciona.",
-        Fallo.RequiereSesion => $"{red} solo enseña esta publicación con la sesión iniciada.",
-        Fallo.Privado => "La publicación es privada.",
-        Fallo.Eliminado => "La publicación no existe o se ha eliminado.",
-        Fallo.LimiteEdad => $"Tiene límite de edad: {red} pide iniciar sesión para comprobarlo.",
-        Fallo.BloqueoPais => "No está disponible en tu país.",
-        Fallo.DemasiadasPeticiones => $"{red} ha recibido demasiadas peticiones. Espera un rato antes de seguir.",
-        Fallo.Robot => $"{red} pide comprobar que no eres un robot. Espera un rato o prueba desde otra conexión.",
-        Fallo.SinEspacio => "No queda espacio en el disco.",
-        Fallo.SinConexion => $"No se ha podido conectar con {red}. Revisa tu internet.",
-        Fallo.Drm => "Está protegido contra copia (DRM) y no se puede descargar.",
-        Fallo.FormatoNoDisponible => "Esa calidad o ese formato no existen en este enlace.",
-        Fallo.NoCompatible => "Este motor no reconoce el enlace.",
-        Fallo.SinContenido => "Este motor no ha encontrado nada que descargar en el enlace.",
-        Fallo.TiempoAgotado => $"{red} ha tardado demasiado en contestar.",
-        _ => "Ha fallado por un motivo que no reconozco. Mira el detalle técnico."
+        Fallo.Ninguno => new("Todo ha ido bien.", "", Remedio.Ninguno),
+        Fallo.RequiereSesion => new($"{red} solo enseña esto con la sesión iniciada.",
+            $"Si tienes cuenta en {red}, puedes usar tu sesión de Firefox.", Remedio.UsarSesion),
+        Fallo.Privado => new("La publicación es privada.",
+            $"Solo se puede descargar si tu cuenta de {red} tiene permiso para verla.", Remedio.UsarSesion),
+        Fallo.Eliminado => new("La publicación no existe o se ha eliminado.",
+            "Abre el enlace en el navegador para comprobarlo.", Remedio.Ninguno),
+        Fallo.LimiteEdad => new($"Tiene límite de edad y {red} pide iniciar sesión.",
+            "Puedes usar tu sesión de Firefox si tu cuenta tiene acceso.", Remedio.UsarSesion),
+        Fallo.BloqueoPais => new("No está disponible en tu país.",
+            "Lo ha decidido quien lo publicó. Desde aquí no se puede descargar.", Remedio.Ninguno),
+        Fallo.DemasiadasPeticiones => new($"{red} ha recibido demasiadas peticiones y ha pedido parar.",
+            $"Las descargas de {red} se detienen unos {FrenoRedes.Espera.TotalMinutes} minutos. Prueba después.", Remedio.Reintentar),
+        Fallo.Robot => new($"{red} quiere comprobar que no eres un robot.",
+            "Espera un rato antes de volver a intentarlo.", Remedio.Reintentar),
+        Fallo.SinEspacio => new("No queda espacio en el disco.",
+            "Libera espacio o elige otra carpeta y reintenta.", Remedio.CambiarCarpeta),
+        Fallo.SinPermiso => new("No se puede guardar en la carpeta elegida.",
+            "Elige otra carpeta en la que puedas escribir.", Remedio.CambiarCarpeta),
+        Fallo.SinConexion => new($"No se ha podido conectar con {red}.",
+            "Revisa tu internet y reintenta.", Remedio.Reintentar),
+        Fallo.TiempoAgotado => new($"{red} ha tardado demasiado en contestar.",
+            "Reintenta dentro de un momento.", Remedio.Reintentar),
+        Fallo.Drm => new("Está protegido contra copia (DRM).",
+            "Esta aplicación no descarga contenido protegido.", Remedio.Ninguno),
+        Fallo.FormatoNoDisponible => new("Ese formato no existe en este enlace.",
+            "Elige otro formato; MP4 es el más seguro.", Remedio.CambiarFormato),
+        Fallo.NoCompatible => new("Esta página no es compatible.",
+            "Comprueba que el enlace sea el de una publicación concreta.", Remedio.Ninguno),
+        Fallo.SinContenido => new("No se ha encontrado nada que descargar en el enlace.",
+            "Comprueba que la publicación tenga vídeo, audio o fotos propios y no un enlace a otra web.", Remedio.Ninguno),
+        Fallo.EsLista => new("El enlace es de una lista o un perfil.",
+            "Abre una publicación concreta y copia su enlace.", Remedio.Ninguno),
+        Fallo.FaltaMotor => new("Falta un motor de descarga o Windows no lo ha dejado abrir.",
+            "Extrae el ZIP completo y comprueba que el antivirus no haya apartado nada de la carpeta «bin».", Remedio.ActualizarMotores),
+        _ => new("Ha fallado por un motivo que la aplicación no reconoce.",
+            "Actualiza los motores de descarga y reintenta. Si sigue igual, copia el detalle técnico.", Remedio.ActualizarMotores)
     };
 
     /// <summary>

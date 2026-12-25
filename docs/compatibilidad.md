@@ -44,7 +44,31 @@ tabla orienta, pero no garantiza que funcione cualquier enlace de esa red.
 - **YouTube.** En un vídeo 4K se han leído las ocho calidades con su tamaño (analizado; la
   descarga se cortó a propósito para probar la cancelación).
 
+## Formatos probados (fase 1)
+
+Descargas reales con la consola, decodificadas enteras con FFmpeg, salvo los subtítulos sueltos,
+de los que solo se ha mirado que no estén vacíos.
+
+| Qué | Resultado |
+|---|---|
+| MP4, MKV, WEBM y MOV | correcto (YouTube); también MOV desde Facebook y MKV desde Reddit |
+| MP3, M4A, OPUS, FLAC y WAV | correcto (YouTube); también MP3 desde X y SoundCloud |
+| Carátula en MP3 y M4A | correcto |
+| Subtítulos del autor | dentro de MP4, WEBM y MOV; aparte (.srt) con MKV |
+| Subtítulos automáticos | dentro de MP4 |
+| Miniatura aparte | correcto, con el mismo nombre que el vídeo |
+| Fragmento de 7,5 s | correcto, dura 7,5 s |
+| Fotos a PNG y a JPG | PNG correcto (Instagram y TikTok). A JPG, las de Reddit |
+| Pausar y continuar | YouTube siguió desde el 41 % y una galería de Reddit desde el 33 % |
+
+- **WEBM no se fabrica.** Si la red no lo ofrece (TikTok, por ejemplo), la app dice que ese
+  formato no existe en el enlace. Convertir a WEBM sería muy lento.
+- **MOV.** yt-dlp baja un MKV y FFmpeg crea el MOV. Si el vídeo no es H.264 ni HEVC hay que
+  convertir la imagen, y en 4K eso tarda.
+- **Instagram** no da el tamaño de los vídeos: la calidad sale sin él.
+
 ## Sin probar
 
-Historias, perfiles, listas, directos, subtítulos, cualquier descarga con
-sesión y los motores en un Windows sin Visual C++.
+Historias, perfiles, descarga de listas (se detectan, pero no se bajan), directos, carrusel mixto
+real, cualquier descarga con sesión, disco lleno de verdad, un 429 real, y los motores en un
+Windows sin Visual C++.

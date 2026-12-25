@@ -1,13 +1,15 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Bajatodo.Nucleo;
 
 public sealed record Red(string Nombre, IReadOnlyList<string> Motores);
 
-/// <summary>Asocia el dominio de un enlace con su red y con los motores que hay que probar, en orden.</summary>
+/// <summary>Asocia el dominio y la forma de un enlace con su red y con los motores que hay que probar, en orden.</summary>
 public static class Redes
 {
-    sealed record Fila(string Red, string[] Dominios, string[] Motores);
+    sealed record Forma(string Patron, string[] Motores);
+    sealed record Fila(string Red, string[] Dominios, string[] Motores, Forma[]? Formas = null);
 
     static readonly Fila[] Tabla = Cargar();
 
@@ -33,7 +35,7 @@ public static class Redes
         string host = enlace.Host.ToLowerInvariant();
         foreach (var f in Tabla)
             if (f.Dominios.Any(d => host == d || host.EndsWith("." + d)))
-                return new Red(f.Red, f.Motores);
+                return new Red(f.Red, f.Formas?.FirstOrDefault(x => Regex.IsMatch(enlace.AbsolutePath, x.Patron))?.Motores ?? f.Motores);
         return new Red(host.StartsWith("www.") ? host[4..] : host, ["yt-dlp", "gallery-dl"]);
     }
 }

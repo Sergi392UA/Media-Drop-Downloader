@@ -1,14 +1,16 @@
 [
   { "red": "YouTube",     "dominios": ["youtube.com", "youtu.be", "youtube-nocookie.com"], "motores": ["yt-dlp"] },
-  { "red": "Instagram",   "dominios": ["instagram.com"],                     "motores": ["yt-dlp", "yt-dlp-fotos", "gallery-dl"] },
-  { "red": "Facebook",    "dominios": ["facebook.com", "fb.watch"],          "motores": ["yt-dlp", "gallery-dl"] },
-  { "red": "TikTok",      "dominios": ["tiktok.com"],                        "motores": ["yt-dlp", "gallery-dl"] },
-  { "red": "X",           "dominios": ["x.com", "twitter.com"],              "motores": ["yt-dlp", "gallery-dl"] },
-  { "red": "Reddit",      "dominios": ["reddit.com", "redd.it"],             "motores": ["reddit-publico", "yt-dlp", "gallery-dl"] },
-  { "red": "Pinterest",   "dominios": ["pinterest.com", "pin.it"],           "motores": ["yt-dlp", "gallery-dl"] },
-  { "red": "Bluesky",     "dominios": ["bsky.app"],                          "motores": ["yt-dlp", "gallery-dl"] },
-  { "red": "Twitch",      "dominios": ["twitch.tv"],                         "motores": ["yt-dlp"] },
-  { "red": "Vimeo",       "dominios": ["vimeo.com"],                         "motores": ["yt-dlp"] },
-  { "red": "SoundCloud",  "dominios": ["soundcloud.com"],                    "motores": ["yt-dlp"] },
-  { "red": "Dailymotion", "dominios": ["dailymotion.com", "dai.ly"],         "motores": ["yt-dlp"] }
+  { "red": "Instagram",   "dominios": ["instagram.com"],             "motores": ["yt-dlp", "yt-dlp-fotos", "gallery-dl"] },
+  { "red": "Facebook",    "dominios": ["facebook.com", "fb.watch"],  "motores": ["yt-dlp", "gallery-dl"],
+    "formas": [{ "patron": "/photo|/media/set|/albums?/", "motores": ["gallery-dl"] }] },
+  { "red": "TikTok",      "dominios": ["tiktok.com"],                "motores": ["yt-dlp", "gallery-dl"],
+    "formas": [{ "patron": "/photo/", "motores": ["gallery-dl"] }] },
+  { "red": "X",           "dominios": ["x.com", "twitter.com"],      "motores": ["yt-dlp", "gallery-dl"] },
+  { "red": "Reddit",      "dominios": ["reddit.com", "redd.it"],     "motores": ["reddit-publico"] },
+  { "red": "Pinterest",   "dominios": ["pinterest.com", "pinterest.es", "pin.it"], "motores": ["yt-dlp", "gallery-dl"] },
+  { "red": "Bluesky",     "dominios": ["bsky.app"],                  "motores": ["yt-dlp", "gallery-dl"] },
+  { "red": "Twitch",      "dominios": ["twitch.tv"],                 "motores": ["yt-dlp"] },
+  { "red": "Vimeo",       "dominios": ["vimeo.com"],                 "motores": ["yt-dlp"] },
+  { "red": "SoundCloud",  "dominios": ["soundcloud.com"],            "motores": ["yt-dlp"] },
+  { "red": "Dailymotion", "dominios": ["dailymotion.com", "dai.ly"], "motores": ["yt-dlp"] }
 ]

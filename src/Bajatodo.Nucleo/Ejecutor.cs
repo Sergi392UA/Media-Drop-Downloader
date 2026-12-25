@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
@@ -27,7 +28,10 @@ public sealed class Ejecutor(string carpetaTemporal)
         using var reloj = new CancellationTokenSource(limite ?? Timeout.InfiniteTimeSpan);
         using var parar = CancellationTokenSource.CreateLinkedTokenSource(cancelar, reloj.Token);
         using var trabajo = new TrabajoWindows();
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException("No arrancó " + programa);
+        using var p = new Process { StartInfo = psi };
+        // Falta el archivo, o un antivirus no lo deja abrir.
+        try { p.Start(); }
+        catch (Win32Exception e) { return new Salida(-1, "", $"ERROR: motor no disponible: {Path.GetFileName(programa)}: {e.Message}"); }
         trabajo.Agregar(p);
         p.StandardInput.Close(); // Ningún motor debe quedarse esperando a que alguien escriba.
 

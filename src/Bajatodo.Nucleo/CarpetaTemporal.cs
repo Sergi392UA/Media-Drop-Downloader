@@ -1,10 +1,12 @@
+using System.Text.RegularExpressions;
+
 namespace Bajatodo.Nucleo;
 
 /// <summary>
 /// Carpeta nueva y vacía para un solo uso (lección 1). Mientras se usa mantiene abierto un archivo
 /// testigo; así, al limpiar, se distinguen los restos de un cierre brusco de lo que otra ventana usa.
 /// </summary>
-public sealed class CarpetaTemporal : IDisposable
+public sealed partial class CarpetaTemporal : IDisposable
 {
     const string Prefijo = ".bajatodo-", NombreTestigo = ".en-uso";
     readonly FileStream testigo;
@@ -21,7 +23,7 @@ public sealed class CarpetaTemporal : IDisposable
     /// <summary>Archivos que ha dejado el motor, por orden de nombre y sin descargas a medias.</summary>
     public IReadOnlyList<string> Archivos() =>
         [.. Directory.EnumerateFiles(Ruta, "*", SearchOption.AllDirectories)
-            .Where(f => Path.GetFileName(f) != NombreTestigo && Path.GetExtension(f) is not (".part" or ".ytdl"))
+            .Where(f => Path.GetFileName(f) != NombreTestigo && !AMedias().IsMatch(f))
             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)];
 
     public void Dispose()
@@ -46,6 +48,8 @@ public sealed class CarpetaTemporal : IDisposable
             Borrar(d);
         }
     }
+
+    [GeneratedRegex(@"\.(part|ytdl|part-Frag\d+(\.part)?|temp\.\w+)$")] private static partial Regex AMedias();
 
     static void Borrar(string ruta)
     {

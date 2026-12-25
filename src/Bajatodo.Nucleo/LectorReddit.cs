@@ -63,7 +63,7 @@ public static partial class LectorReddit
                 using var r = await Web.GetAsync(enlace, HttpCompletionOption.ResponseHeadersRead, cancelar);
                 if (r.Headers.Location is { } l && new Uri(enlace, l) is var destino && EsReddit(destino)) enlace = destino;
             }
-            if (LeerId(enlace) is not { } id) return Mal(Fallo.NoCompatible, "El enlace no es de una publicación concreta de Reddit.");
+            if (LeerId(enlace) is not { } id) return Mal(Fallo.RequiereSesion, "Sin sesión solo se pueden leer publicaciones sueltas, no perfiles ni comunidades.");
 
             Pagina pagina;
             for (int intento = 1; ; intento++)
@@ -94,7 +94,7 @@ public static partial class LectorReddit
 
         static Analisis Bien(Uri? video, IReadOnlyList<Uri> imagenes) => new(Motor, Fallo.Ninguno, "")
         {
-            Video = video, Imagenes = imagenes, Elementos = video != null ? 1 : imagenes.Count
+            Video = video, Imagenes = imagenes, Elementos = video != null ? 1 : imagenes.Count, TieneImagenes = video is null
         };
     }
 
@@ -115,26 +115,30 @@ public static partial class LectorReddit
         }
     }
 
-    public static async Task<Descarga> DescargarImagenes(Analisis a, string carpeta, Action<string>? alAvanzar, CancellationToken cancelar)
+    /// <summary>Baja las imágenes que falten; si se pausó, no repite las que ya están completas.</summary>
+    public static async Task<(Fallo, string)> DescargarImagenes(Analisis a, string carpeta, Action<Avance>? alAvanzar, CancellationToken cancelar)
     {
-        var hechos = new List<string>();
         try
         {
-            foreach (var u in a.Imagenes)
+            for (int i = 0; i < a.Imagenes.Count; i++)
             {
-                using var r = await Web.GetAsync(u, HttpCompletionOption.ResponseHeadersRead, cancelar);
-                if (!r.IsSuccessStatusCode || r.Content.Headers.ContentType?.MediaType?.StartsWith("image/") != true)
-                    return new(Motor, r.StatusCode == HttpStatusCode.TooManyRequests ? Fallo.DemasiadasPeticiones : Fallo.Eliminado,
-                        $"{u.Host} ha contestado {(int)r.StatusCode} ({r.Content.Headers.ContentType?.MediaType}).", []);
-                string archivo = Path.Combine(carpeta, $"{hechos.Count + 1:00000}{Path.GetExtension(u.AbsolutePath)}");
-                await using (var f = File.Create(archivo)) await r.Content.CopyToAsync(f, cancelar);
-                hechos.Add(archivo);
-                alAvanzar?.Invoke($"{hechos.Count} de {a.Imagenes.Count}");
+                var u = a.Imagenes[i];
+                string archivo = Path.Combine(carpeta, $"{i + 1:00000}{Path.GetExtension(u.AbsolutePath)}");
+                if (!File.Exists(archivo))
+                {
+                    using var r = await Web.GetAsync(u, HttpCompletionOption.ResponseHeadersRead, cancelar);
+                    if (!r.IsSuccessStatusCode || r.Content.Headers.ContentType?.MediaType?.StartsWith("image/") != true)
+                        return (r.StatusCode == HttpStatusCode.TooManyRequests ? Fallo.DemasiadasPeticiones : Fallo.Eliminado,
+                            $"{u.Host} ha contestado {(int)r.StatusCode} ({r.Content.Headers.ContentType?.MediaType}).");
+                    await using (var f = File.Create(archivo + ".part")) await r.Content.CopyToAsync(f, cancelar);
+                    File.Move(archivo + ".part", archivo);
+                }
+                alAvanzar?.Invoke(new(Etapa.Descargando, (i + 1.0) / a.Imagenes.Count) { Hechos = i + 1 });
             }
-            return new(Motor, Fallo.Ninguno, "", hechos);
+            return (Fallo.Ninguno, "");
         }
-        catch (HttpRequestException e) { return new(Motor, Fallo.SinConexion, Fallos.Limpiar(e.Message), []); }
-        catch (TaskCanceledException) when (!cancelar.IsCancellationRequested) { return new(Motor, Fallo.TiempoAgotado, "", []); }
+        catch (HttpRequestException e) { return (Fallo.SinConexion, Fallos.Limpiar(e.Message)); }
+        catch (TaskCanceledException) when (!cancelar.IsCancellationRequested) { return (Fallo.TiempoAgotado, ""); }
     }
 
     [GeneratedRegex(@"/(?:comments|gallery)/([A-Za-z0-9]+)")] private static partial Regex IdLargo();

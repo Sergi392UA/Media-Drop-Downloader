@@ -19,7 +19,17 @@ externos.
   claramente lo que no se haya podido probar.
 - Comprobar en la documentación actual las opciones de yt-dlp y gallery-dl.
 - Hablar en español y explicar los términos técnicos.
-- No escribir interfaz hasta cerrar la fase 0.
+- Hechas la 0 (motores) y la 1 (núcleo). La interfaz empieza en la fase 2, con visto bueno.
+
+## Núcleo (`src/Bajatodo.Nucleo`)
+
+- `Motores.Buscar(enlace)` → `Busqueda`; `Motores.Preparar(busqueda, opciones, destino)` →
+  `DescargaActiva`. `Continuar` descarga; cancelar su testigo es PAUSAR; `Dispose` es CANCELAR.
+- `redes.json` decide el motor por dominio y forma del enlace. `Argumentos.cs` es el único sitio
+  donde se escriben opciones de yt-dlp y gallery-dl para analizar y descargar.
+- `Fallos.Explicar` da qué ha pasado, qué hacer y qué botón ofrecer.
+- `PruebasLecciones.cs` tiene una prueba por cada lección (L1 a L8). Usa `MotorFalso` con el
+  nombre de los motores; el enlace `https://falso.test/<caso>` decide qué ocurre.
 
 ## Comandos
 
@@ -52,7 +62,8 @@ Resultados por red: `docs/compatibilidad.md`.
   la carpeta portable. Desactivado con `-o cache.file=:memory:` (probado).
 - La salida de `yt-dlp -J` puede llevar cookies. No guardarla en el registro ni en el
   historial sin limpiarla.
-- `--embed-subs` solo funciona con mp4, webm y mkv, no con mov.
+- `--embed-subs` solo funciona con mp4, webm y mkv. MOV no admite VP9 al copiar. Por eso el MOV se
+  baja como MKV y lo crea FFmpeg (`DescargaActiva.CrearMov`).
 - `--live-from-start` es experimental y solo vale en unas pocas webs (YouTube, Twitch...).
 - `gallery-dl.exe` lleva dentro yt-dlp y las DLL de Visual C++. Falta probarlo en un Windows
   limpio.
