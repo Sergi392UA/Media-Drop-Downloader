@@ -254,10 +254,11 @@ propósito, firmadas con una clave de prueba. GitHub lo hacía una carpeta, porq
 | Otra ventana de la misma copia abierta | lo dice y no empieza |
 | Actualizar con un vídeo de 1,4 GB bajando | pregunta, lo pone en pausa y, ya en la 1.4.0, ofrece seguir con él; ningún motor se queda vivo |
 | Preguntar al GitHub de verdad, desde la 1.3.0 definitiva | contesta que no hay nada más nuevo que la 1.2.0 |
+| Actualizarse desde el GitHub de verdad, ya publicada la 1.3.0, con una copia de ensayo numerada 1.2.9 y la clave real (26-12-2026, Windows Sandbox) | la encuentra, la instala en 20 s y los archivos son los publicados; lo de la persona queda igual |
 | Traer los datos de la 1.2.0 publicada, con dos descargas | aparecen en el historial; en la carpeta antigua no cambia ni un byte |
 
 - Las pruebas automáticas cortan el cambio en cada paso, uno a uno, y comprueban que siempre queda una versión entera que se abre.
-- Sin probar: descargar e instalar desde GitHub de verdad (hace falta publicar dos versiones), un corte de luz real, un antivirus que se meta por medio y una carpeta en un USB.
+- Sin probar: un corte de luz real, un antivirus que se meta por medio y una carpeta en un USB.
 
 ## Pantalla de Spotify (fase C de la 1.3)
 
